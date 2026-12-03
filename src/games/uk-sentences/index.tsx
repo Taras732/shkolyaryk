@@ -65,6 +65,13 @@ const SENTENCE = { fontSize: 30, fontWeight: 800, textAlign: 'center' as const, 
 function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
+  // повне речення звучить лише після правильної відповіді (режим із пропуском)
+  useEffect(() => {
+    if (p.mode !== 'fill' || answerState !== 'correct') return;
+    const full = { key: `sen_${p.id}`, text: p.full };
+    if (hasUkAudio(full.key)) sayUkSeq([full]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answerState]);
   if (p.mode === 'kind' || p.mode === 'caps') {
     // читання очима: озвучуємо лише питання (голос підказав би відповідь)
     const sayQ = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
@@ -85,11 +92,6 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const say = p.mode === 'fill'
     ? (hasUkAudio(phrase.key) ? (again?: boolean) => (first || again ? sayUkSeq([phrase]) : undefined) : undefined)
     : (hasUkAudio(sentence.key) ? (again?: boolean) => sayUkSeq(again || !first ? [sentence] : [phrase, sentence]) : undefined);
-
-  useEffect(() => {
-    if (p.mode === 'fill' && answerState === 'correct' && hasUkAudio(sentence.key)) sayUkSeq([sentence]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answerState]);
 
   if (p.mode === 'count') {
     return (

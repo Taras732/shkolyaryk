@@ -50,3 +50,8 @@ app-example
 
 # сімейний код для сторінки «Що в завданні?» — локально, не в git
 .family-code
+
+# browser checks
+dist-e2e/
+test-results/
+playwright-report/
