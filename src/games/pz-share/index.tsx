@@ -86,7 +86,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
                   <Items emoji={t.emoji} n={p} size={p > 4 ? 18 : 24} />
                 </motion.button>
                 <button type="button" onClick={() => put(i, -1)} disabled={p === 0} aria-label="забрати з тарілки"
-                  style={{ width: 40, height: 32, borderRadius: 16, border: 0, background: '#fff', boxShadow: '0 3px 0 #EED9BF', fontSize: 20, fontWeight: 900, color: '#B08A4A', cursor: 'pointer', opacity: p === 0 ? 0.3 : 1 }}>
+                  style={{ width: 44, height: 44, borderRadius: 22, border: 0, background: '#fff', boxShadow: '0 3px 0 #EED9BF', fontSize: 20, fontWeight: 900, color: '#B08A4A', cursor: 'pointer', opacity: p === 0 ? 0.3 : 1 }}>
                   −
                 </button>
               </div>

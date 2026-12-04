@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { asChild, expect, test, type ClassLevel } from './app';
 
 // Проходження ігор до екрана фінішу. Не входить у `npm run check` (довго):
-//   PLAY_CLASS=preschool npx playwright test e2e/playthrough.spec.ts
+//   PLAY_CLASS=preschool npm run e2e:play   (окремі ігри: PLAY_ONLY='id1|id2')
 // Грає лише ігри класу PLAY_CLASS, яких немає в попередніх класах (список із реєстру).
 // «Бот» тисне кнопки по черзі; клік, після якого морквинка не додалась, рахується неправильною відповіддю.
 
@@ -34,27 +34,30 @@ for (const [id, cl] of GAMES) {
     const carrots = () =>
       page.evaluate(() => [...document.querySelectorAll('span')]
         .filter((s) => s.textContent === '🥕' && getComputedStyle(s).opacity === '1').length);
+    // Один локатор і для списку, і для кліку: індекс c.i вказує на ту саму кнопку.
+    const btns = page.locator('button:visible:not([disabled]), [role="button"]:visible');
     const candidates = () =>
-      page.locator('button:visible:not([disabled]), [role="button"]:visible').filter({
-        hasNot: page.locator('[aria-label="Назад"]'),
-      }).evaluateAll((els) => els
+      btns.evaluateAll((els) => els
         .map((e, i) => ({ i, label: e.getAttribute('aria-label') ?? '', title: e.getAttribute('title') ?? '', w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
-        .filter((c) => c.label !== 'Назад' && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло|Карта екранів/.test(c.label)));
+        .filter((c) => !['Назад', 'Вийти'].includes(c.label) && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло|Карта екранів/.test(c.label)));
 
-    let clicks = 0, wrong = 0, k = 0, minSide = 999, last = await carrots();
+    // Ліміт за часом, а не за кліками: знімок і рядок звіту мають записатися до таймауту тесту.
+    const until = Date.now() + 100_000;
+    let clicks = 0, wrong = 0, k = 0, minSide = 999, last = await carrots(), idle = 0;
     let done = false;
-    while (clicks < 150 && !done) {
+    while (Date.now() < until && !done) {
       if (await finish.isVisible()) { done = true; break; }
       const list = await candidates();
-      if (!list.length) break;
+      // Під час підсвітки відповіді кнопки бувають вимкнені: чекаємо до 5 с, а не здаємось одразу.
+      if (!list.length) { if (++idle > 10) break; await page.waitForTimeout(500); continue; }
+      idle = 0;
       const c = list[k % list.length];
-      const all = page.locator('button:visible:not([disabled]), [role="button"]:visible');
-      const el = all.nth(c.i);
-      // «Чому так?» і «Зрозуміло» тут не потрібні: чекаємо, поки підсвітка зникне
-      await el.click({ timeout: 3000, trial: false }).catch(() => undefined);
+      const clicked = await btns.nth(c.i).click({ timeout: 3000 }).then(() => true, () => false);
+      if (!clicked) { k++; continue; }
       clicks++;
       minSide = Math.min(minSide, c.w, c.h);
       await page.waitForTimeout(1000);
+      // «Чому так?» бот не відкриває; якщо пояснення з'явилось само, закриваємо його.
       const why = page.getByRole('button', { name: 'Зрозуміло →' });
       if (await why.isVisible().catch(() => false)) await why.click().catch(() => undefined);
       await page.waitForTimeout(1300);
@@ -66,7 +69,8 @@ for (const [id, cl] of GAMES) {
     mkdirSync(new URL('.', SHOTS), { recursive: true });
     mkdirSync(new URL('.', OUT), { recursive: true });
     await page.screenshot({ path: new URL(`${id}-${info.project.name}.png`, SHOTS).pathname });
-    appendFileSync(OUT, JSON.stringify({ id, cl, width: info.project.name, done, clicks, wrong, minSide }) + '\n');
+    const textLen = await page.evaluate(() => document.body.innerText.trim().length);
+    appendFileSync(OUT, JSON.stringify({ id, cl, width: info.project.name, done, clicks, wrong, minSide, textLen }) + '\n');
     expect(done, 'гра не дійшла до екрана фінішу').toBe(true);
   });
 }

@@ -41,7 +41,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, 
         {path.length ? `${path.map((i) => grid[i]).join(' + ')} = ${sum}` : '…'}
         {over && ' — забагато!'}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, maxWidth: 76 * n, margin: '0 auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, width: '100%', maxWidth: 76 * n, margin: '0 auto' }}>
         {grid.map((v, i) => {
           const idx = path.indexOf(i);
           const active = idx !== -1;
@@ -53,6 +53,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, 
               onClick={() => tap(i)}
               style={{
                 aspectRatio: '1',
+                minWidth: 44,
                 borderRadius: 14,
                 fontSize: 28,
                 fontWeight: 900,

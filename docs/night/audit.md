@@ -1,13 +1,13 @@
 # Підсумок ночі 1
 
 - Пройдено ботом до фінішу на обох ширинах: 92 з 119 ігор (дошкілля 42 з 54, 1 клас 17 з 28, 2 клас 10 з 13, 3 клас 14 з 15, 4 клас 9 з 9). Решта 27 — межа бота (перетягування, пам'ять, ввід цифр), не доведені помилки.
-- Помилок виправлено: 0. Однозначних помилок (виняток, обрізання, кнопка відповіді менша за 44 px) не знайдено. Перевірка відкриття всіх ігор (`e2e/games.spec.ts`, 600 тестів) зелена.
+- Помилок виправлено: 4. Кнопки відповіді менші за 44 px у `pz-path`, `pz-scales` (і «← до предмета» на рівні 3), `pz-jugs`, `pz-share`; перевірка `e2e/answer-size.spec.ts` падала до виправлення й зелена після. Перевірка відкриття всіх ігор (`e2e/games.spec.ts`, 578 перевірок: 289 пар «гра, клас» × 2 ширини) зелена.
 - «Одна неправильна відповідь по дорозі» не гарантована: бот не знає правильної відповіді.
 
 П'ять найважливіших невиправлених (деталі в found.md):
 1. 27 ігор, яких бот не пройшов (пазли, судоку, `times-tables`, `column-arithmetic`, `magic-square` та ін.): їх треба пройти вручну.
 2. Дошкілля: кнопки 38 px у `math-compare`, `pz-heavier`, `digit-span`: не з'ясовано, чи це кнопки відповіді.
-3. `uk-reading`, `pz-scales`, `pz-path` (1 клас): елементи 40–42 px, так само не з'ясовано.
+3. `uk-reading` (1 клас): елемент 40 px, так само не з'ясовано (`pz-scales`, `pz-path` виправлено).
 4. Кнопка виходу в усіх іграх 40–42 px (не кнопка відповіді, серйозність низька).
 5. Бот не перевіряє правильність відповіді, тож «правильна зарахована як неправильна» не перевірена.
 
@@ -24,7 +24,7 @@
 | counting | preschool | так | так |  | shots/counting-phone.png, shots/counting-tablet.png |
 | addition | preschool | так | так |  | shots/addition-phone.png, shots/addition-tablet.png |
 | compare | preschool | так | так |  | shots/compare-phone.png, shots/compare-tablet.png |
-| pz-share | preschool | так | так |  | shots/pz-share-phone.png, shots/pz-share-tablet.png |
+| pz-share | preschool | так | так | «−» 40×32 px — виправлено до 44 px | shots/pz-share-phone.png, shots/pz-share-tablet.png |
 | pour-kids | preschool | так | так |  | shots/pour-kids-phone.png, shots/pour-kids-tablet.png |
 | math-examples | preschool | ні | ні | бот не дійшов до фінішу за 2 хв (потрібні пам'ять, послідовність чи перетягування); вручну не перевірено | shots/math-examples-phone.png, shots/math-examples-tablet.png |
 | math-compare | preschool | так | так | найменша кнопка 38 px, див. found.md | shots/math-compare-phone.png, shots/math-compare-tablet.png |
@@ -84,8 +84,8 @@
 
 | Гра | Клас | Телефон 390 | Планшет 820 | Що не так | Знімок |
 |---|---|---|---|---|---|
-| pz-scales | grade1 | ні | так | бот не дійшов до фінішу за 2 хв; вручну не перевірено; найменша натиснута кнопка 40 px, див. found.md | shots/pz-scales-phone.png, shots/pz-scales-tablet.png |
-| pz-path | grade1 | так | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; найменша натиснута кнопка 42 px, див. found.md | shots/pz-path-phone.png, shots/pz-path-tablet.png |
+| pz-scales | grade1 | ні | так | бот не дійшов до фінішу за 2 хв; вручну не перевірено; кнопки відповіді 40 px — виправлено до 44 px | shots/pz-scales-phone.png, shots/pz-scales-tablet.png |
+| pz-path | grade1 | так | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; клітинки 42 px — виправлено до 44 px | shots/pz-path-phone.png, shots/pz-path-tablet.png |
 | geo-lines | grade1 | так | так |  | shots/geo-lines-phone.png, shots/geo-lines-tablet.png |
 | number-parts | grade1 | так | так |  | shots/number-parts-phone.png, shots/number-parts-tablet.png |
 | number-line | grade1 | так | так |  | shots/number-line-phone.png, shots/number-line-tablet.png |
@@ -107,7 +107,7 @@
 | grammar-parts | grade1 | так | так |  | shots/grammar-parts-phone.png, shots/grammar-parts-tablet.png |
 | en-reading | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/en-reading-phone.png, shots/en-reading-tablet.png |
 | en-instructions | grade1 | так | так |  | shots/en-instructions-phone.png, shots/en-instructions-tablet.png |
-| pz-jugs | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-jugs-phone.png, shots/pz-jugs-tablet.png |
+| pz-jugs | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; «Налити/Вилити» 32–34 px — виправлено до 44 px | shots/pz-jugs-phone.png, shots/pz-jugs-tablet.png |
 | pz-hanoi | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-hanoi-phone.png, shots/pz-hanoi-tablet.png |
 | pz-lights | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-lights-phone.png, shots/pz-lights-tablet.png |
 | pz-river | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-river-phone.png, shots/pz-river-tablet.png |

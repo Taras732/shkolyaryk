@@ -51,10 +51,10 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
             <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--c-mut)' }}>{cap} л</div>
             {t.tap && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: 90 }}>
-                <button className="g-btn soft" style={{ padding: '7px 4px', fontSize: 13 }} onClick={() => act(fill(t, s, i))}>
+                <button className="g-btn soft" style={{ padding: '7px 4px', fontSize: 13, minHeight: 44 }} onClick={() => act(fill(t, s, i))}>
                   💧 Налити
                 </button>
-                <button className="g-btn ghost" style={{ padding: '7px 4px', fontSize: 13 }} onClick={() => act(empty(s, i))}>
+                <button className="g-btn ghost" style={{ padding: '7px 4px', fontSize: 13, minHeight: 44 }} onClick={() => act(empty(s, i))}>
                   Вилити
                 </button>
               </div>

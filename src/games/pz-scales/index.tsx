@@ -4,7 +4,7 @@ import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { balance, makeTasks, type ScaleTask, type Side } from './core';
 
 const Weight = ({ w, onTap }: { w: number; onTap?: () => void }) => (
-  <button type="button" onClick={onTap} style={{ minWidth: 44, height: 40, borderRadius: '10px 10px 6px 6px', background: '#475569', color: '#fff', fontWeight: 900, fontSize: 15, border: 'none', cursor: onTap ? 'pointer' : 'default', padding: '0 6px' }}>
+  <button type="button" onClick={onTap} style={{ minWidth: 44, height: 44, borderRadius: '10px 10px 6px 6px', background: '#475569', color: '#fff', fontWeight: 900, fontSize: 15, border: 'none', cursor: onTap ? 'pointer' : 'default', padding: '0 6px' }}>
     {w} кг
   </button>
 );
@@ -68,7 +68,7 @@ function Component({ round, onAnswer }: GameComponentProps<{ tasks: ScaleTask[] 
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
                 <Weight w={w} onTap={() => setSide(i, 1)} />
                 {t.twoSided && (
-                  <button className="g-btn ghost" style={{ width: 'auto', padding: '4px 6px', fontSize: 11 }} onClick={() => setSide(i, -1)}>
+                  <button className="g-btn ghost" style={{ width: 'auto', minWidth: 44, minHeight: 44, padding: '4px 8px', fontSize: 12 }} onClick={() => setSide(i, -1)}>
                     ← до предмета
                   </button>
                 )}
