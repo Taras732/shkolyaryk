@@ -26,51 +26,57 @@ test.skip(!CLASS, 'задайте PLAY_CLASS');
 
 for (const [id, cl] of GAMES) {
   test(`пройти гру: ${id}, ${cl}`, async ({ page }, info) => {
-    await asChild(page, cl);
-    await page.goto(`/game/${id}`);
-    await expect(page.getByRole('button').nth(1)).toBeVisible();
+    // Ліміт за часом, а не за кліками; рахуємо від самого початку, щоб знімок і рядок звіту
+    // встигли записатися (у finally) до таймауту тесту, навіть якщо гра не відкрилась.
+    const until = Date.now() + 95_000;
+    let clicks = 0, wrong = 0, minSide = 999, done = false, error = '';
+    try {
+      await asChild(page, cl);
+      await page.goto(`/game/${id}`);
+      await expect(page.getByRole('button').nth(1)).toBeVisible();
 
-    const finish = page.getByRole('button', { name: /^(Ще раз|Зіграти ще раз)/ });
-    const carrots = () =>
-      page.evaluate(() => [...document.querySelectorAll('span')]
-        .filter((s) => s.textContent === '🥕' && getComputedStyle(s).opacity === '1').length);
-    // Один локатор і для списку, і для кліку: індекс c.i вказує на ту саму кнопку.
-    const btns = page.locator('button:visible:not([disabled]), [role="button"]:visible');
-    const candidates = () =>
-      btns.evaluateAll((els) => els
-        .map((e, i) => ({ i, label: e.getAttribute('aria-label') ?? '', title: e.getAttribute('title') ?? '', w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
-        .filter((c) => !['Назад', 'Вийти'].includes(c.label) && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло|Карта екранів/.test(c.label)));
+      const finish = page.getByRole('button', { name: /^(Ще раз|Зіграти ще раз)/ });
+      const carrots = () =>
+        page.evaluate(() => [...document.querySelectorAll('span')]
+          .filter((s) => s.textContent === '🥕' && getComputedStyle(s).opacity === '1').length);
+      // Один локатор і для списку, і для кліку: індекс c.i вказує на ту саму кнопку.
+      const btns = page.locator('button:visible:not([disabled]), [role="button"]:visible');
+      const candidates = () =>
+        btns.evaluateAll((els) => els
+          .map((e, i) => ({ i, label: e.getAttribute('aria-label') ?? '', title: e.getAttribute('title') ?? '', w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
+          .filter((c) => !['Назад', 'Вийти'].includes(c.label) && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло|Карта екранів/.test(c.label)));
 
-    // Ліміт за часом, а не за кліками: знімок і рядок звіту мають записатися до таймауту тесту.
-    const until = Date.now() + 100_000;
-    let clicks = 0, wrong = 0, k = 0, minSide = 999, last = await carrots(), idle = 0;
-    let done = false;
-    while (Date.now() < until && !done) {
-      if (await finish.isVisible()) { done = true; break; }
-      const list = await candidates();
-      // Під час підсвітки відповіді кнопки бувають вимкнені: чекаємо до 5 с, а не здаємось одразу.
-      if (!list.length) { if (++idle > 10) break; await page.waitForTimeout(500); continue; }
-      idle = 0;
-      const c = list[k % list.length];
-      const clicked = await btns.nth(c.i).click({ timeout: 3000 }).then(() => true, () => false);
-      if (!clicked) { k++; continue; }
-      clicks++;
-      minSide = Math.min(minSide, c.w, c.h);
-      await page.waitForTimeout(1000);
-      // «Чому так?» бот не відкриває; якщо пояснення з'явилось само, закриваємо його.
-      const why = page.getByRole('button', { name: 'Зрозуміло →' });
-      if (await why.isVisible().catch(() => false)) await why.click().catch(() => undefined);
-      await page.waitForTimeout(1300);
-      if (await finish.isVisible()) { done = true; break; }
-      const now = await carrots();
-      if (now > last) { last = now; k = 0; } else { wrong++; k++; }
+      let k = 0, last = await carrots(), idle = 0;
+      while (Date.now() < until && !done) {
+        if (await finish.isVisible()) { done = true; break; }
+        const list = await candidates();
+        // Під час підсвітки відповіді кнопки бувають вимкнені: чекаємо до 5 с, а не здаємось одразу.
+        if (!list.length) { if (++idle > 10) break; await page.waitForTimeout(500); continue; }
+        idle = 0;
+        const c = list[k % list.length];
+        const clicked = await btns.nth(c.i).click({ timeout: 3000 }).then(() => true, () => false);
+        if (!clicked) { k++; continue; }
+        clicks++;
+        minSide = Math.min(minSide, c.w, c.h);
+        await page.waitForTimeout(1000);
+        // «Чому так?» бот не відкриває; якщо пояснення з'явилось само, закриваємо його.
+        const why = page.getByRole('button', { name: 'Зрозуміло →' });
+        if (await why.isVisible().catch(() => false)) await why.click().catch(() => undefined);
+        await page.waitForTimeout(1300);
+        if (await finish.isVisible()) { done = true; break; }
+        const now = await carrots();
+        if (now > last) { last = now; k = 0; } else { wrong++; k++; }
+      }
+    } catch (e) {
+      error = e instanceof Error ? e.message.split('\n')[0] : String(e);
+    } finally {
+      mkdirSync(new URL('.', SHOTS), { recursive: true });
+      mkdirSync(new URL('.', OUT), { recursive: true });
+      await page.screenshot({ path: new URL(`${id}-${info.project.name}.png`, SHOTS).pathname }).catch(() => undefined);
+      const textLen = await page.evaluate(() => document.body.innerText.trim().length).catch(() => -1);
+      appendFileSync(OUT, JSON.stringify({ id, cl, width: info.project.name, done, clicks, wrong, minSide, textLen, error }) + '\n');
     }
-
-    mkdirSync(new URL('.', SHOTS), { recursive: true });
-    mkdirSync(new URL('.', OUT), { recursive: true });
-    await page.screenshot({ path: new URL(`${id}-${info.project.name}.png`, SHOTS).pathname });
-    const textLen = await page.evaluate(() => document.body.innerText.trim().length);
-    appendFileSync(OUT, JSON.stringify({ id, cl, width: info.project.name, done, clicks, wrong, minSide, textLen }) + '\n');
+    expect(error, 'бот упав посеред гри').toBe('');
     expect(done, 'гра не дійшла до екрана фінішу').toBe(true);
   });
 }
