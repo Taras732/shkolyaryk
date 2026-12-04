@@ -30,7 +30,7 @@ for (const [id, cl] of GAMES) {
     await page.goto(`/game/${id}`);
     await expect(page.getByRole('button').nth(1)).toBeVisible();
 
-    const finish = page.getByRole('button', { name: 'Ще раз' });
+    const finish = page.getByRole('button', { name: /^(Ще раз|Зіграти ще раз)/ });
     const carrots = () =>
       page.evaluate(() => [...document.querySelectorAll('span')]
         .filter((s) => s.textContent === '🥕' && getComputedStyle(s).opacity === '1').length);
@@ -39,7 +39,7 @@ for (const [id, cl] of GAMES) {
         hasNot: page.locator('[aria-label="Назад"]'),
       }).evaluateAll((els) => els
         .map((e, i) => ({ i, label: e.getAttribute('aria-label') ?? '', title: e.getAttribute('title') ?? '', w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
-        .filter((c) => c.label !== 'Назад' && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло/.test(c.label)));
+        .filter((c) => c.label !== 'Назад' && !c.title.startsWith('Рівень') && !/Чому так|Зрозуміло|Карта екранів/.test(c.label)));
 
     let clicks = 0, wrong = 0, k = 0, minSide = 999, last = await carrots();
     let done = false;

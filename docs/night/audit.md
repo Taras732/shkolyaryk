@@ -62,3 +62,40 @@
 | find-same | preschool | так | так |  | shots/find-same-phone.png, shots/find-same-tablet.png |
 | odd-one-out | preschool | так | так |  | shots/odd-one-out-phone.png, shots/odd-one-out-tablet.png |
 | tap-the-dot | preschool | ні | ні | бот не дійшов до фінішу за 2 хв (потрібні пам'ять, послідовність чи перетягування); вручну не перевірено | shots/tap-the-dot-phone.png, shots/tap-the-dot-tablet.png |
+
+# Аудит ігор: 1 клас
+
+Запуск: `PLAY_CLASS=grade1 npx playwright test e2e/playthrough.spec.ts --workers=3` (ігри, яких не було в дошкіллі).
+
+Підсумок: 17 з 28 ігор пройдено до фінішу на обох ширинах; 11 ботом не пройдено (межа бота: бот тисне кнопки по черзі, а ці ігри потребують послідовності чи перетягування). Помилок гри виправлено: 0. Бот знає лише клік без морквинки як «неправильна», тож «одна неправильна по дорозі» не гарантована.
+
+| Гра | Клас | Телефон 390 | Планшет 820 | Що не так | Знімок |
+|---|---|---|---|---|---|
+| pz-scales | grade1 | ні | так | бот не дійшов до фінішу за 2 хв; вручну не перевірено; найменша натиснута кнопка 40 px, див. found.md | shots/pz-scales-phone.png, shots/pz-scales-tablet.png |
+| pz-path | grade1 | так | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; найменша натиснута кнопка 42 px, див. found.md | shots/pz-path-phone.png, shots/pz-path-tablet.png |
+| geo-lines | grade1 | так | так |  | shots/geo-lines-phone.png, shots/geo-lines-tablet.png |
+| number-parts | grade1 | так | так |  | shots/number-parts-phone.png, shots/number-parts-tablet.png |
+| number-line | grade1 | так | так |  | shots/number-line-phone.png, shots/number-line-tablet.png |
+| geo-shapes | grade1 | так | так |  | shots/geo-shapes-phone.png, shots/geo-shapes-tablet.png |
+| tens-ones | grade1 | так | так |  | shots/tens-ones-phone.png, shots/tens-ones-tablet.png |
+| pictograms | grade1 | так | так |  | shots/pictograms-phone.png, shots/pictograms-tablet.png |
+| space-time | grade1 | так | так |  | shots/space-time-phone.png, shots/space-time-tablet.png |
+| write-digits | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/write-digits-phone.png, shots/write-digits-tablet.png |
+| make-problem | grade1 | так | так |  | shots/make-problem-phone.png, shots/make-problem-tablet.png |
+| clock-time | grade1 | так | так |  | shots/clock-time-phone.png, shots/clock-time-tablet.png |
+| money-basics | grade1 | так | так |  | shots/money-basics-phone.png, shots/money-basics-tablet.png |
+| measures | grade1 | так | так |  | shots/measures-phone.png, shots/measures-tablet.png |
+| number-tiles | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/number-tiles-phone.png, shots/number-tiles-tablet.png |
+| word-problems | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/word-problems-phone.png, shots/word-problems-tablet.png |
+| uk-reading | grade1 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/uk-reading-phone.png, shots/uk-reading-tablet.png |
+| uk-sounds | grade1 | так | так |  | shots/uk-sounds-phone.png, shots/uk-sounds-tablet.png |
+| uk-sentences | grade1 | так | так |  | shots/uk-sentences-phone.png, shots/uk-sentences-tablet.png |
+| uk-words | grade1 | так | так |  | shots/uk-words-phone.png, shots/uk-words-tablet.png |
+| grammar-parts | grade1 | так | так |  | shots/grammar-parts-phone.png, shots/grammar-parts-tablet.png |
+| en-reading | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/en-reading-phone.png, shots/en-reading-tablet.png |
+| en-instructions | grade1 | так | так |  | shots/en-instructions-phone.png, shots/en-instructions-tablet.png |
+| pz-jugs | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-jugs-phone.png, shots/pz-jugs-tablet.png |
+| pz-hanoi | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-hanoi-phone.png, shots/pz-hanoi-tablet.png |
+| pz-lights | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-lights-phone.png, shots/pz-lights-tablet.png |
+| pz-river | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-river-phone.png, shots/pz-river-tablet.png |
+| sudoku | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/sudoku-phone.png, shots/sudoku-tablet.png |

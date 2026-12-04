@@ -15,3 +15,15 @@
 
 ## Ще 10 ігор без проходження
 - `math-examples`, `english-words`, `command-machine`, `memory-pairs`, `whats-changed`, `reverse-sequence`, `life-scenarios`, `breathing`, `find-shadow`, `tap-the-dot`: бот не дійшов до фінішу за 2 хв. Потрібен розумніший бот або ручне проходження.
+
+## 1 клас: ігри без проходження ботом
+- Що: `write-digits`, `number-tiles`, `word-problems`, `en-reading`, `pz-jugs`, `pz-hanoi`, `pz-lights`, `pz-river`, `sudoku` (обидві ширини), `pz-scales` (телефон), `pz-path` (планшет) бот не пройшов за 2 хв.
+- Де: `/game/<id>` (клас grade1).
+- Як відтворити: `PLAY_CLASS=grade1 PLAY_ONLY="write-digits|number-tiles" npx playwright test e2e/playthrough.spec.ts`.
+- Наскільки серйозно: невідомо. Це або межа бота (потрібні послідовність, малювання, перетягування), або гру неможливо пройти. Вручну не перевірено.
+
+## 1 клас: кнопки менші за 44 px
+- Що: бот натиснув елемент 40 px у `uk-reading` і `pz-scales`, 42 px у `pz-path`.
+- Де: `/game/uk-reading`, `/game/pz-scales`, `/game/pz-path`.
+- Як відтворити: поле `minSide` у `test-results/playthrough.jsonl` після запуску вище.
+- Наскільки серйозно: середньо. Не з'ясовано, чи це кнопка відповіді. Не виправляв: без перевірки, що падає, правити не можна.
