@@ -5,6 +5,7 @@ const PORT = 4173;
 // Перевіряємо зібраний застосунок, а не dev-сервер: саме його бачать діти.
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: ['solve/**'], // сценарії розв'язувачів: `npm run e2e:solve`
   outputDir: 'test-results',
   timeout: 30_000,
   workers: 3,

@@ -29,11 +29,11 @@
 - [x] На кожне виправлення є перевірка в `e2e/`, яка без нього падає
 
 ### Task 2: Ввід цифр
-- [ ] Команда `npm run e2e:solve` і перший сценарій: `math-examples` (`preschool`)
-- [ ] `reverse-sequence` (`preschool`)
-- [ ] `word-problems` (`grade1`)
-- [ ] `times-tables` (`grade2`)
-- [ ] `column-arithmetic` (`grade2`)
+- [x] Команда `npm run e2e:solve` і перший сценарій: `math-examples` (`preschool`)
+- [x] `reverse-sequence` (`preschool`)
+- [x] `word-problems` (`grade1`)
+- [x] `times-tables` (`grade2`)
+- [x] `column-arithmetic` (`grade2`)
 
 ### Task 3: Пам'ять, увага, порядок
 - [ ] `memory-pairs` (`preschool`)
