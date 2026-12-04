@@ -28,7 +28,7 @@ test('sudoku (grade1): рівень 1, заповнити поле до фіні
   const empties = start.flatMap((row, r) => row.map((v, c) => ({ v, r, c }))).filter((x) => !x.v);
   expect(empties.length).toBe(6);
   const sols = solutions(start.map((r) => [...r]));
-  expect(sols.length).toBeGreaterThan(0);
+  expect(sols.length, 'у поля один розв\'язок').toBe(1);
   const sol = sols[0];
 
   // Помилка: цифра, що вже стоїть у рядку, не вписується.

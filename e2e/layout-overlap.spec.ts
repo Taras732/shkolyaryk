@@ -9,15 +9,20 @@ for (const level of [1, 2, 3]) {
     if (level !== 1) await page.locator(`button[title="Рівень ${level}"]`).click();
     const hint = page.locator('button:has-text("Підказка")');
     if (await hint.count()) await hint.click();
-    for (let i = 0; i < 2; i++) {
-      if (!(await page.locator('button.g-choice').count()) || (await page.locator('text=✓ Дія').count())) break;
-      await page.locator('button.g-choice').nth(i).click();
+    // Крок «Яка тут дія?» є лише в задачах на одну дію (на рівні 3 бувають задачі на дві дії).
+    const opButtons = page.locator('div:has-text("Яка тут дія?") + .g-choices button');
+    const ops = await opButtons.count();
+    for (let i = 0; i < ops; i++) {
+      if (await page.locator('text=✓ Дія').count()) break;
+      await opButtons.nth(i).click();
       await page.waitForTimeout(400);
     }
+    if (level === 1) expect(ops, 'на рівні 1 є крок «Яка тут дія?»').toBeGreaterThan(0);
+    if (ops) await expect(page.locator('text=✓ Дія'), 'правильну дію вибрано').toBeVisible();
     const text = page.locator('[data-testid="wp-text"]');
     await expect(text).toBeVisible();
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: `docs/night/shots/word-problems-L${level}-${info.project.name}.png` });
+    await page.screenshot({ path: info.outputPath(`word-problems-L${level}.png`) });
     const r = await text.evaluate((el) => {
       const t = el.getBoundingClientRect();
       const card = el.parentElement!.getBoundingClientRect();
@@ -40,7 +45,7 @@ test('compare: 5 предметів лежать на килимку', async ({ 
   const rugs = page.locator('button:has(img[src*="/count/bunny"]) > div, button:has(img[src*="/count/bear"]) > div');
   await expect(rugs).toHaveCount(2);
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `docs/night/shots/compare-5-${info.project.name}.png` });
+  await page.screenshot({ path: info.outputPath('compare-5.png') });
   for (const rug of await rugs.all()) {
     const bad = await rug.evaluate((el) => {
       const b = el.getBoundingClientRect();

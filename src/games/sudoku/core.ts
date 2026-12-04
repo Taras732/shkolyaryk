@@ -6,8 +6,8 @@ export function boxDims(size: Size): { br: number; bc: number } {
   return size === 4 ? { br: 2, bc: 2 } : { br: 2, bc: 3 };
 }
 
-/** Скільки розв'язків має поле (рахуємо до `limit`: нам досить знати «один чи більше»). */
-export function countSolutions(puzzle: Cell[][], size: Size, limit = 2): number {
+/** Скільки розв'язків має поле: 0, 1 чи 2 (далі не рахуємо, досить знати «один чи більше»). */
+export function countSolutions(puzzle: Cell[][], size: Size): number {
   const { br, bc } = boxDims(size);
   const g = puzzle.map((row) => row.map((v) => v ?? 0));
   const ok = (r: number, c: number, v: number) => {
@@ -19,7 +19,7 @@ export function countSolutions(puzzle: Cell[][], size: Size, limit = 2): number 
   };
   let found = 0;
   const go = (pos: number) => {
-    if (found >= limit) return;
+    if (found >= 2) return;
     if (pos === size * size) { found++; return; }
     const r = Math.floor(pos / size);
     const c = pos % size;

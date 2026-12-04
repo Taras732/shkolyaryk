@@ -1,31 +1,20 @@
 import { expect, test } from '../app';
+import { move, neighbours } from '../../src/games/slide-puzzle/core';
 import { finishButton, midShot, note, openGame } from './helpers';
-
-const neighbours = (pos: number, n: number) => {
-  const r = Math.floor(pos / n), c = pos % n, out: number[] = [];
-  if (r > 0) out.push(pos - n);
-  if (r < n - 1) out.push(pos + n);
-  if (c > 0) out.push(pos - 1);
-  if (c < n - 1) out.push(pos + 1);
-  return out;
-};
 
 /** Найкоротший шлях (BFS): послідовність позицій плиток, які треба натиснути. */
 function solve(start: number[], n: number): number[] {
   const hole = n * n - 1, goal = start.map((_, i) => i).join();
   const prev = new Map<string, { from: string; tap: number } | null>([[start.join(), null]]);
-  const boards = new Map<string, number[]>([[start.join(), start]]);
   let frontier = [start];
   while (frontier.length && !prev.has(goal)) {
     const next: number[][] = [];
     for (const b of frontier) {
       const e = b.indexOf(hole);
       for (const p of neighbours(e, n)) {
-        const nb = [...b];
-        [nb[e], nb[p]] = [nb[p], nb[e]];
+        const nb = move(b, p, n);
         if (prev.has(nb.join())) continue;
         prev.set(nb.join(), { from: b.join(), tap: p });
-        boards.set(nb.join(), nb);
         next.push(nb);
       }
     }

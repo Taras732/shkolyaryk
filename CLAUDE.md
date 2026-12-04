@@ -20,6 +20,7 @@ src/school/      навчальне ядро: навички, план дня, �
 src/rules/       уроки «Правило» · src/pets/ друг-звірятко · src/stores/ профіль і вхід
 worker/homework/ окремий пакет зі своїм package.json
 e2e/             перевірки в браузері (Playwright)
+e2e/solve/       сценарії-розв'язувачі: одна гра = <id>.spec.ts; знімки посеред гри пише в docs/night/shots/
 ```
 
 ## Команди
@@ -29,11 +30,12 @@ npm run dev      # http://localhost:3000
 npm test         # лише тести логіки
 npm run e2e      # лише браузер: телефон 390×844 і планшет 820×1180
 npm run e2e:play # бот проходить ігри до фінішу: PLAY_CLASS=preschool|grade1..4, PLAY_ONLY='id1|id2'. Не входить у check
+npm run e2e:solve # сценарії e2e/solve/: гра проходить рівень 1 до фінішу на обох ширинах. Не входить у check
 npm run build
 ```
 - Для `check` `.env` не потрібен: тести мають власні заглушки й не ходять у справжню базу.
 - Браузер для `e2e` на новій машині: `npx playwright install chromium`.
-- Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play`, а не голим `npx playwright test`.
+- Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play` / `e2e:solve`, а не голим `npx playwright test`.
 - Як відкрити застосунок за дитину без входу — `asChild()` в `e2e/app.ts`; гра за адресою `/game/<id>`.
 - На localhost у грі є перемикач рівня складності 1/2/3.
 
