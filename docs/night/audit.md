@@ -99,3 +99,25 @@
 | pz-lights | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-lights-phone.png, shots/pz-lights-tablet.png |
 | pz-river | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/pz-river-phone.png, shots/pz-river-tablet.png |
 | sudoku | grade1 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено | shots/sudoku-phone.png, shots/sudoku-tablet.png |
+
+# Аудит ігор: 2 клас
+
+Запуск: `PLAY_CLASS=grade2 npx playwright test e2e/playthrough.spec.ts --workers=3` (ігри, яких не було в дошкіллі та 1 класі).
+
+Підсумок: 10 з 13 ігор пройдено до фінішу на обох ширинах; 3 ботом не пройдено (таймаут 2 хв, знімка немає). Помилок гри виправлено: 0. Найменша натиснута кнопка в усіх пройдених іграх 40 px, див. found.md.
+
+| Гра | Клас | Телефон 390 | Планшет 820 | Що не так | Знімок |
+|---|---|---|---|---|---|
+| mult-meaning | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/mult-meaning-phone.png, shots/mult-meaning-tablet.png |
+| window-ops | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/window-ops-phone.png, shots/window-ops-tablet.png |
+| geo-2 | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/geo-2-phone.png, shots/geo-2-tablet.png |
+| words-2 | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/words-2-phone.png, shots/words-2-tablet.png |
+| text-2 | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/text-2-phone.png, shots/text-2-tablet.png |
+| reading-2 | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/reading-2-phone.png, shots/reading-2-tablet.png |
+| perimeter-area | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/perimeter-area-phone.png, shots/perimeter-area-tablet.png |
+| uk-spelling | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/uk-spelling-phone.png, shots/uk-spelling-tablet.png |
+| reading-speed | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/reading-speed-phone.png, shots/reading-speed-tablet.png |
+| world-flags | grade2 | так | так | найменша натиснута кнопка 40 px, див. found.md | shots/world-flags-phone.png, shots/world-flags-tablet.png |
+| times-tables | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
+| alpha-hyphen | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
+| column-arithmetic | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
