@@ -3,8 +3,7 @@ import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round }
 import { BOARD_DONE } from '../types';
 import { shuffle } from '../shared/ui';
 
-type Cell = number | null;
-type Size = 4 | 6;
+import { boxDims, buildUniquePuzzle, type Cell, type Size } from './core';
 
 interface Payload {
   size: Size;
@@ -13,11 +12,6 @@ interface Payload {
 }
 
 type Answer = typeof BOARD_DONE;
-
-/** Розмір блоку (рядків×стовпців) для перевірки/розмітки. 4×4 → 2×2, 6×6 → 2×3. */
-function boxDims(size: Size): { br: number; bc: number } {
-  return size === 4 ? { br: 2, bc: 2 } : { br: 2, bc: 3 };
-}
 
 /** Розв'язана дошка через рандомізований backtracking (мала дошка — швидко). */
 function generateSolvedGrid(size: Size): number[][] {
@@ -57,18 +51,11 @@ function generateSolvedGrid(size: Size): number[][] {
   return grid;
 }
 
-/** Прибрати випадкові клітинки, лишивши givenCount підказок. */
+/** Прибрати випадкові клітинки, лишивши ~givenCount підказок і єдиний розв'язок. */
 function buildPuzzle(solution: number[][], size: Size, givenCount: number): Cell[][] {
-  const puzzle: Cell[][] = solution.map((row) => [...row]);
   const positions: [number, number][] = [];
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) positions.push([r, c]);
-  const shuffled = shuffle(positions);
-  const toRemove = size * size - givenCount;
-  for (let i = 0; i < toRemove; i++) {
-    const [r, c] = shuffled[i];
-    puzzle[r][c] = null;
-  }
-  return puzzle;
+  return buildUniquePuzzle(solution, size, givenCount, shuffle(positions));
 }
 
 function configFor(difficulty: Difficulty): { size: Size; given: number } {

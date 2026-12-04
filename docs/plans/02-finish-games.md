@@ -50,8 +50,8 @@
 - [x] `pz-river` (`grade1`)
 
 ### Task 5: Числові головоломки й підсумок
-- [ ] `pz-lights` (`grade1`)
-- [ ] `number-tiles` (`grade1`)
-- [ ] `sudoku` (`grade1`)
-- [ ] `magic-square` (`grade3`)
-- [ ] На початку `docs/night/audit-2.md` підсумок: скільки з 19 пройдено, що виправлено, що лишилось і чому
+- [x] `pz-lights` (`grade1`)
+- [x] `number-tiles` (`grade1`)
+- [x] `sudoku` (`grade1`)
+- [x] `magic-square` (`grade3`)
+- [x] На початку `docs/night/audit-2.md` підсумок: скільки з 19 пройдено, що виправлено, що лишилось і чому

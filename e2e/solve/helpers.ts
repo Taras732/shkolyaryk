@@ -66,3 +66,18 @@ export async function expectWrongNotCounted(page: Page, wrong: () => Promise<voi
   await page.waitForTimeout(2600); // підсвітка помилки до 2.3 с
   expect(await progress(page), 'неправильну відповідь зараховано').toBe(before);
 }
+
+/** Цифрова кнопка гри-сітки (судоку, магічний квадрат): без title й aria-label, щоб не плутати з клітинками і з «Рівень 1/2/3» (лише localhost). */
+export const digitButton = (page: Page, d: number) =>
+  page.locator('button:not([title]):not([aria-label])').filter({ hasText: new RegExp(`^${d}$`) });
+
+/** Значення клітинки з aria-label «Клітинка r,c: v» (0 — порожня). */
+export async function readCells(page: Page, n: number): Promise<number[][]> {
+  const g: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const labels = await page.locator('button[aria-label^="Клітинка "]').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? ''));
+  for (const l of labels) {
+    const m = /^Клітинка (\d+),(\d+): (\d+|порожня)$/.exec(l);
+    if (m) g[+m[1] - 1][+m[2] - 1] = m[3] === 'порожня' ? 0 : +m[3];
+  }
+  return g;
+}
