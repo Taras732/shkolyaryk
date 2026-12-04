@@ -1,3 +1,16 @@
+# Підсумок ночі 1
+
+- Пройдено ботом до фінішу на обох ширинах: 92 з 119 ігор (дошкілля 42 з 54, 1 клас 17 з 28, 2 клас 10 з 13, 3 клас 14 з 15, 4 клас 9 з 9). Решта 27 — межа бота (перетягування, пам'ять, ввід цифр), не доведені помилки.
+- Помилок виправлено: 0. Однозначних помилок (виняток, обрізання, кнопка відповіді менша за 44 px) не знайдено. Перевірка відкриття всіх ігор (`e2e/games.spec.ts`, 600 тестів) зелена.
+- «Одна неправильна відповідь по дорозі» не гарантована: бот не знає правильної відповіді.
+
+П'ять найважливіших невиправлених (деталі в found.md):
+1. 27 ігор, яких бот не пройшов (пазли, судоку, `times-tables`, `column-arithmetic`, `magic-square` та ін.): їх треба пройти вручну.
+2. Дошкілля: кнопки 38 px у `math-compare`, `pz-heavier`, `digit-span`: не з'ясовано, чи це кнопки відповіді.
+3. `uk-reading`, `pz-scales`, `pz-path` (1 клас): елементи 40–42 px, так само не з'ясовано.
+4. Кнопка виходу в усіх іграх 40–42 px (не кнопка відповіді, серйозність низька).
+5. Бот не перевіряє правильність відповіді, тож «правильна зарахована як неправильна» не перевірена.
+
 # Аудит ігор: дошкілля
 
 Запуск: `PLAY_CLASS=preschool npx playwright test e2e/playthrough.spec.ts` (бот тисне кнопки по черзі, див. `e2e/playthrough.spec.ts`).
@@ -121,3 +134,38 @@
 | times-tables | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
 | alpha-hyphen | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
 | column-arithmetic | grade2 | ні | ні | бот не дійшов до фінішу за 2 хв; вручну не перевірено; знімка немає | |
+
+# Аудит ігор: 3 і 4 клас
+
+Запуск: `PLAY_CLASS=grade3 npx playwright test e2e/playthrough.spec.ts --workers=3`, потім те саме з `grade4` (ігри, яких не було в попередніх класах).
+
+Підсумок: 3 клас: 14 з 15 ігор пройдено на обох ширинах, `magic-square` ні. 4 клас: 9 з 9. Помилок гри виправлено: 0.
+
+Кнопка 40 px у кожній грі: це кнопка виходу «Вийти» (✕), а не кнопка відповіді. Кнопки відповідей 171×66 px. Див. found.md.
+
+| Гра | Клас | Телефон 390 | Планшет 820 | Що не так | Знімок |
+|---|---|---|---|---|---|
+| numbers-1000 | grade3 | так | так |  | shots/numbers-1000-phone.png, shots/numbers-1000-tablet.png |
+| remainder-eq | grade3 | так | так |  | shots/remainder-eq-phone.png, shots/remainder-eq-tablet.png |
+| shop-time | grade3 | так | так |  | shots/shop-time-phone.png, shots/shop-time-tablet.png |
+| circle-3 | grade3 | так | так |  | shots/circle-3-phone.png, shots/circle-3-tablet.png |
+| parts-3 | grade3 | так | так |  | shots/parts-3-phone.png, shots/parts-3-tablet.png |
+| sentence-3 | grade3 | так | так |  | shots/sentence-3-phone.png, shots/sentence-3-tablet.png |
+| words-3 | grade3 | так | так |  | shots/words-3-phone.png, shots/words-3-tablet.png |
+| reading-3 | grade3 | так | так |  | shots/reading-3-phone.png, shots/reading-3-tablet.png |
+| fraction-strip | grade3 | так | так |  | shots/fraction-strip-phone.png, shots/fraction-strip-tablet.png |
+| data-charts | grade3 | так | так |  | shots/data-charts-phone.png, shots/data-charts-tablet.png |
+| word-parts | grade3 | так | так |  | shots/word-parts-phone.png, shots/word-parts-tablet.png |
+| fractions-compare | grade3 | так | так |  | shots/fractions-compare-phone.png, shots/fractions-compare-tablet.png |
+| cube-net | grade3 | так | так |  | shots/cube-net-phone.png, shots/cube-net-tablet.png |
+| magic-square | grade3 | ні | ні | тест впав за таймаутом 2 хв, знімка немає; вручну не перевірено | |
+| continents-oceans | grade3 | так | так |  | shots/continents-oceans-phone.png, shots/continents-oceans-tablet.png |
+| big-numbers | grade4 | так | так |  | shots/big-numbers-phone.png, shots/big-numbers-tablet.png |
+| written-ops | grade4 | так | так |  | shots/written-ops-phone.png, shots/written-ops-tablet.png |
+| equations-4 | grade4 | так | так |  | shots/equations-4-phone.png, shots/equations-4-tablet.png |
+| motion-4 | grade4 | так | так |  | shots/motion-4-phone.png, shots/motion-4-tablet.png |
+| geometry-4 | grade4 | так | так |  | shots/geometry-4-phone.png, shots/geometry-4-tablet.png |
+| cases-4 | grade4 | так | так |  | shots/cases-4-phone.png, shots/cases-4-tablet.png |
+| verbs-4 | grade4 | так | так |  | shots/verbs-4-phone.png, shots/verbs-4-tablet.png |
+| text-4 | grade4 | так | так |  | shots/text-4-phone.png, shots/text-4-tablet.png |
+| words-4 | grade4 | так | так |  | shots/words-4-phone.png, shots/words-4-tablet.png |
