@@ -36,11 +36,11 @@
 - [x] `column-arithmetic` (`grade2`)
 
 ### Task 3: Пам'ять, увага, порядок
-- [ ] `memory-pairs` (`preschool`)
-- [ ] `tap-the-dot` (`preschool`)
-- [ ] `breathing` (`preschool`): кнопок немає, дочекатись кінця
-- [ ] `alpha-hyphen` (`grade2`)
-- [ ] `write-digits` (`grade1`): обвести цифру рухом вказівника
+- [x] `memory-pairs` (`preschool`)
+- [x] `tap-the-dot` (`preschool`)
+- [x] `breathing` (`preschool`): кнопок немає, дочекатись кінця
+- [x] `alpha-hyphen` (`grade2`)
+- [x] `write-digits` (`grade1`): обвести цифру рухом вказівника
 
 ### Task 4: Пазли з ходами
 - [ ] `pic-puzzle` (`preschool`)
