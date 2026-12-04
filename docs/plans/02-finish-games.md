@@ -43,11 +43,11 @@
 - [x] `write-digits` (`grade1`): обвести цифру рухом вказівника
 
 ### Task 4: Пазли з ходами
-- [ ] `pic-puzzle` (`preschool`)
-- [ ] `slide-puzzle` (`preschool`)
-- [ ] `pz-jugs` (`grade1`)
-- [ ] `pz-hanoi` (`grade1`)
-- [ ] `pz-river` (`grade1`)
+- [x] `pic-puzzle` (`preschool`)
+- [x] `slide-puzzle` (`preschool`)
+- [x] `pz-jugs` (`grade1`)
+- [x] `pz-hanoi` (`grade1`)
+- [x] `pz-river` (`grade1`)
 
 ### Task 5: Числові головоломки й підсумок
 - [ ] `pz-lights` (`grade1`)
