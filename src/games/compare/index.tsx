@@ -5,7 +5,7 @@ import { PromptCard, ChoiceGrid } from '../shared/ui';
 import { sayUk } from '../shared/uk-audio';
 import { usePreschool } from '../shared/preschool';
 import { Objects, SceneTask, itemFor } from '../shared/count-ui';
-import { generate, type Payload } from './generate';
+import { generate, rugObjSize, type Payload } from './generate';
 
 function Bunch({ n, emoji }: { n: number; emoji: string }) {
   return (
@@ -50,7 +50,7 @@ function PreschoolCompare({ round, disabled, answerState, onAnswer }: GameCompon
   }, [answerState]);
   const say = (again?: boolean) => (again || round.id === 'r0') && sayUk('p_more_who', 'У кого більше?');
   const m = Math.max(l, r);
-  const size = m <= 3 ? 40 : m <= 5 ? 30 : m <= 8 ? 26 : 21;
+  const size = rugObjSize(m);
   return (
     <SceneTask question="У кого більше?" say={say} sayKey={round.id} peek={false} sceneBg="linear-gradient(180deg, #FFF4E3 0%, #FFE9D2 55%, #DDEFC9 55%, #CFE8B8 100%)">
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', position: 'relative', zIndex: 1 }}>

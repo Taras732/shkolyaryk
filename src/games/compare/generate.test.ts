@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generate, MAX_BY_BAND } from './generate';
+import { generate, MAX_BY_BAND, RUG_ROW_SPACE, rowWidth, rugObjSize } from './generate';
 
 describe('compare: MAX_BY_BAND (D5 шкала L0-L4)', () => {
   it('монотонно зростає від L0 (найлегше) до L4 (найважче)', () => {
@@ -34,6 +34,16 @@ describe('compare: generate', () => {
       const { rounds } = generate(3, 'L0');
       for (const r of rounds) {
         expect(Math.max(r.payload.l, r.payload.r)).toBeLessThanOrEqual(MAX_BY_BAND.L2);
+      }
+    }
+  });
+});
+
+describe('compare: предмети на килимку', () => {
+  it('ряд (до 5 предметів) влазить у килимок для всіх кількостей, які дає генератор', () => {
+    for (const max of Object.values(MAX_BY_BAND)) {
+      for (let m = 1; m <= max; m++) {
+        expect(rowWidth(Math.min(5, m), rugObjSize(m)), `m=${m}`).toBeLessThanOrEqual(RUG_ROW_SPACE);
       }
     }
   });

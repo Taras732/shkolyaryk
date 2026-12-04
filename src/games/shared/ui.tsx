@@ -9,6 +9,7 @@ export function PromptCard({
   children,
   say,
   sayKey,
+  plain,
 }: {
   question: string;
   answerState: AnswerState;
@@ -18,8 +19,10 @@ export function PromptCard({
   say?: (again?: boolean) => void;
   /** Зміна ключа = новий раунд = звучить знову. */
   sayKey?: string | number;
+  /** true — завжди звичайна картка, без сцени й звірятка (довгий текст умови не має ні з чим перекриватись). */
+  plain?: boolean;
 }) {
-  const preschool = usePreschool();
+  const preschool = usePreschool() && !plain;
   useEffect(() => {
     say?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
