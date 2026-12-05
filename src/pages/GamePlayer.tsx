@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { getGame, profileLevel, profileClass } from '@/games/registry';
 import GameShell from '@/games/GameShell';
+import GameErrorBoundary from '@/analytics/GameErrorBoundary';
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -64,15 +65,19 @@ export default function GamePlayer() {
   const list = place ? (isEn ? place.en! : place.games) : [];
   const nextId = place && list.includes(game.id) ? list[(list.indexOf(game.id) + 1) % list.length] : undefined;
 
+  const exit = () => navigate(place ? `/place/${place.id}${isEn ? '?lang=en' : ''}` : '/hub');
+
   return (
+    <GameErrorBoundary key={game.id} gameId={game.id} onExit={exit}>
     <GameShell
       key={game.id}
       game={game}
       level={profileLevel(activeProfile)}
       classLevel={profileClass(activeProfile)}
       profileId={activeProfile.id}
-      onExit={() => navigate(place ? `/place/${place.id}${isEn ? '?lang=en' : ''}` : '/hub')}
+      onExit={exit}
       onNext={nextId ? () => navigate(`/game/${nextId}?from=${place!.id}`) : undefined}
     />
+    </GameErrorBoundary>
   );
 }
