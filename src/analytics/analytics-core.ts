@@ -92,11 +92,15 @@ export interface FlushResult {
   sent: number;
   left: number;
   failed: boolean;
+  /** Події, які база відхилила назавжди і які прибрано з черги. */
+  dropped?: number;
 }
 
 /**
  * Відправляє чергу пакетами по порядку. Пакет, що не дійшов, лишається в черзі
  * (разом з усім, що після нього); id не змінюється, тож повтор не створить дубля.
+ * Якщо база відхилила пакет назавжди (помилка з permanent: true), події шлються поодинці,
+ * а відхилені викидаються — інакше один поганий рядок зупинив би всю чергу.
  */
 export async function flushQueue(o: FlushOptions): Promise<FlushResult> {
   const size = o.batchSize ?? BATCH_SIZE;
@@ -107,17 +111,34 @@ export async function flushQueue(o: FlushOptions): Promise<FlushResult> {
   const mine = (e: AnalyticsEvent) => !e.uid || e.uid === user;
   let q = all.filter(mine);
   let sent = 0;
+  let dropped = 0;
   while (q.length > 0) {
     const batch = q.slice(0, size);
     try {
       await o.sender.send(batch.map((e) => toRow(e, user)));
-    } catch {
-      return { sent, left: readQueue(o.storage).length, failed: true };
+    } catch (err) {
+      if (!isPermanent(err)) return { sent, left: readQueue(o.storage).length, failed: true };
+      // пакет відхилено назавжди: шлемо поодинці, відхилені рядки викидаємо, щоб не блокували чергу
+      for (const e of batch) {
+        try {
+          await o.sender.send([toRow(e, user)]);
+          sent++;
+        } catch (one) {
+          if (!isPermanent(one)) return { sent, left: readQueue(o.storage).length, failed: true };
+          dropped++;
+        }
+        q = ack(o.storage, [e.id]).filter(mine);
+      }
+      continue;
     }
     q = ack(o.storage, batch.map((e) => e.id)).filter(mine);
     sent += batch.length;
   }
-  return { sent, left: readQueue(o.storage).length, failed: false };
+  return { sent, left: readQueue(o.storage).length, failed: false, ...(dropped ? { dropped } : {}) };
+}
+
+function isPermanent(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { permanent?: unknown }).permanent === true;
 }
 
 /** Затримка перед повтором: 2, 4, 8… до 5 хв. */

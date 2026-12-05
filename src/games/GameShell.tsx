@@ -181,6 +181,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const [explainOpen, setExplainOpen] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
   const pendingRef = useRef<'ADVANCE' | 'CLEAR_FEEDBACK'>('ADVANCE');
+  const explainAtRef = useRef(0);
   const [boardFilled, setBoardFilled] = useState(0);
 
   const round = state.levelData.rounds[Math.min(state.roundIndex, state.levelData.rounds.length - 1)];
@@ -267,16 +268,20 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   /** 💡 — пауза: таймер переходу зупиняємо, поки дитина читає. */
   const openExplain = useCallback(() => {
     window.clearTimeout(timerRef.current);
-    track('hint_used', { gameId: game.id, task: state.roundIndex + 1 });
+    // підказка — лише пояснення після помилки (далі нова спроба того самого); після правильної це не «важко»
+    if (pendingRef.current === 'CLEAR_FEEDBACK') track('hint_used', { gameId: game.id, task: state.roundIndex + 1 });
+    explainAtRef.current = Date.now();
     setExplainOpen(true);
   }, [game.id, state.roundIndex]);
 
   /** «Зрозуміло» — далі (правильно: наступне завдання; помилка: ще спроба того самого). */
   const dismissExplain = useCallback(() => {
+    if (explainAtRef.current) track('explain_view', { topic: game.id, seconds: Math.round((Date.now() - explainAtRef.current) / 1000) });
+    explainAtRef.current = 0;
     setExplain(null);
     setExplainOpen(false);
     dispatch({ type: pendingRef.current });
-  }, []);
+  }, [game.id]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 

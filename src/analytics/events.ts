@@ -53,6 +53,11 @@ export interface EventRow {
   created_at: string;
 }
 
+/** Пакет відхилено назавжди (тип даних, обмеження таблиці): повтор не допоможе. */
+export class RejectedError extends Error {
+  readonly permanent = true;
+}
+
 export interface EventSender {
   /** Кидає виняток, якщо пакет не дійшов: тоді він лишається в черзі. */
   send(rows: EventRow[]): Promise<void>;

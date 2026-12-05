@@ -172,7 +172,13 @@ export default {
     }
     if (image.length > MAX_IMAGE_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return json({ error: 'image' }, 413, headers);
 
-    const quota = await takeQuota(env, caller.account);
+    let quota: Awaited<ReturnType<typeof takeQuota>>;
+    try {
+      quota = await takeQuota(env, caller.account);
+    } catch {
+      // KV не прийняв запис (часті записи в один ключ): без лічильника модель не кличемо
+      return json({ error: 'busy' }, 503, headers);
+    }
     if (!quota.allowed) return json({ error: 'limit', limit: quota.limit }, 429, headers);
 
     try {

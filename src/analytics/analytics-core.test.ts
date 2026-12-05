@@ -119,4 +119,32 @@ describe('дрібниці', () => {
     expect(describeClient('Mozilla/5.0 (Linux; Android 14; Pixel) Mobile', false)).toEqual({ device: 'phone', os: 'android', surface: 'browser' });
     expect(describeClient('Mozilla/5.0 (iPad; CPU OS 17 like Mac OS X)', true)).toMatchObject({ device: 'tablet', os: 'ios', surface: 'pwa' });
   });
+  it('пакет відхилено назавжди: поганий рядок викинуто, решта дійшла', async () => {
+    const st = mem(); const got: string[] = [];
+    const s: EventSender = {
+      async send(rows) {
+        if (rows.some((r) => r.id === 'e1')) throw Object.assign(new Error('23502'), { permanent: true });
+        got.push(...rows.map((r) => r.id));
+      },
+    };
+    for (let i = 0; i < 4; i++) enqueue(st, ev(`e${i}`));
+    const r = await flushQueue({ storage: st, sender: s, userId: 'u', batchSize: 2 });
+    expect(got).toEqual(['e0', 'e2', 'e3']);
+    expect(r).toEqual({ sent: 3, left: 0, failed: false, dropped: 1 });
+    expect(readQueue(st)).toHaveLength(0);
+  });
+  it('звичайний збій під час поодинокої відправки лишає решту в черзі', async () => {
+    const st = mem(); let n = 0;
+    const s: EventSender = {
+      async send(rows) {
+        n++;
+        if (rows.length > 1) throw Object.assign(new Error('bad'), { permanent: true });
+        if (n === 3) throw new Error('network');
+      },
+    };
+    for (let i = 0; i < 3; i++) enqueue(st, ev(`e${i}`));
+    const r = await flushQueue({ storage: st, sender: s, userId: 'u', batchSize: 3 });
+    expect(r.failed).toBe(true);
+    expect(readQueue(st).map((e) => e.id)).toEqual(['e1', 'e2']);
+  });
 });
