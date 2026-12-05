@@ -97,7 +97,17 @@ test('політика приватності відкривається', async
   await expect(page.getByRole('heading', { name: 'Політика приватності' })).toBeVisible();
 });
 
+const signedIn = () => {
+  const now = Math.floor(Date.now() / 1000);
+  return JSON.stringify({
+    access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600,
+    user: { id: 'u-test', aud: 'authenticated', role: 'authenticated', email: 'parent@example.test', app_metadata: {}, user_metadata: { consent_privacy_at: '2026-12-01T00:00:00Z', consent_photo_ai: false }, created_at: '2026-12-01T00:00:00Z' },
+  });
+};
+
 test('профіль дитини: групи малята, дошкільнята, 1–4 клас; малята зберігаються як under_4', async ({ page }, info) => {
+  // дитину додає лише акаунт батьків (нових гостей не створюємо)
+  await page.addInitScript((s) => localStorage.setItem('sb-placeholder-auth-token', s), signedIn());
   await page.goto('/?add=1');
   await expect(page.getByRole('button', { name: 'малята' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'дошкіл.' })).toBeVisible();
@@ -109,7 +119,15 @@ test('профіль дитини: групи малята, дошкільнят
   await page.screenshot({ path: info.outputPath('auth-child-group.png') });
   await page.getByRole('button', { name: 'Готово' }).click();
   await page.waitForURL(/\/parents/); // ?add=1: після «Готово» повертаємось у «Батькам»
-  const kids = await page.evaluate(() => JSON.parse(localStorage.getItem('shk_guest_profiles') || '[]'));
+  const kids = await page.evaluate(() => JSON.parse(localStorage.getItem('shk_user_u-test_profiles') || '[]'));
   expect(kids[0].age_group).toBe('under_4');
   expect(kids[0].class_level).toBe('preschool');
+});
+
+test('без входу дитину не додати: ?add=1 веде на вхід, гостя нема', async ({ page }, info) => {
+  await page.goto('/?add=1');
+  await expect(page.getByPlaceholder('Імʼя дитини')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Google/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('shk_guest_profiles'))).toBeNull();
+  await page.screenshot({ path: `docs/night/shots/add-child-no-login-${info.project.name}.png` });
 });

@@ -67,6 +67,12 @@ describe('buildCabinet', () => {
     expect(c.hard.map((h) => h.skillId)).toEqual(['add']);
   });
 
+  it('💡 після помилки не рахується як друга помилка', () => {
+    // 2 помилки з 10, після кожної дитина відкрила 💡 (так шле GameShell) — це 20%, а не 40%
+    const c = run(play('g-add', NOW - H, [false, true, false, true, true, true, true, true, true, true], 2));
+    expect(c.hard).toEqual([]);
+  });
+
   it('найважча тема перша, не більше пʼяти', () => {
     const c = run([
       ...play('g-add', NOW - 3 * H, [false, false, true, true, true, true]),

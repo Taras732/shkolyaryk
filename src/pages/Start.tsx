@@ -183,7 +183,7 @@ export default function Start() {
     const own = mine ? profiles.find((p) => p.id === mine) : undefined;
     if (user && !hasPrivacyConsent(user)) setStep('consent'); // Google без галочок: спершу згода
     else if (wantLogin) setStep('hello');
-    else if (wantAdd) setStep('child');
+    else if (wantAdd) setStep(user ? 'child' : 'hello'); // нових гостей не створюємо: дитину додає лише акаунт
     else if (own && !wantPick) {
       // пристрій дитини (увійшла за кодом) — одразу її головна
       selectProfile(own.id);
@@ -249,13 +249,13 @@ export default function Start() {
 
   const create = async () => {
     if (!name.trim()) return;
+    if (!user) { setStep('hello'); return; } // без акаунта дитину не створюємо (план: нових гостей нема)
     const cls: ClassLevel = level === 'toddler' ? 'preschool' : level;
-    await createProfile(name.trim(), level === 'toddler' ? 'under_4' : AGE_GROUP[cls], friend, user?.id, cls);
+    await createProfile(name.trim(), level === 'toddler' ? 'under_4' : AGE_GROUP[cls], friend, user.id, cls);
     const made = useProfileStore.getState().profiles.find((p) => p.nickname === name.trim());
     if (made) selectProfile(made.id);
-    // батьківський акаунт — у «Батькам» з кодом для нової дитини; гість — одразу грати
-    if (wantAdd || user) navigate(made ? `/parents?code=${made.id}` : '/parents', { replace: true });
-    else navigate('/hub', { replace: true });
+    // батьківський акаунт — у «Батькам» з кодом для нової дитини
+    navigate(made ? `/parents?code=${made.id}` : '/parents', { replace: true });
   };
 
   const pick = (id: string) => {
@@ -465,7 +465,7 @@ export default function Start() {
                   </motion.button>
                 );
               })}
-              <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStep('child')}
+              <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStep(user ? 'child' : 'hello')}
                 style={{ ...big, border: '2px dashed var(--c-line)', borderRadius: 24, background: 'transparent', padding: '14px 8px', cursor: 'pointer', fontSize: 16, color: 'var(--c-mut)' }}>
                 + Ще дитина
               </motion.button>

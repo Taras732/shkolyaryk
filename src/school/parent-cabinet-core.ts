@@ -164,15 +164,18 @@ export function buildCabinet(input: CabinetInput): Cabinet {
 
   // навичка → підсумок за тиждень
   const titleOf = new Map(skills.map((s) => [s.id, s.title]));
-  const acc = new Map<string, { answers: number; wrong: number; hints: number; finished: number; trouble: Map<string, number> }>();
+  const acc = new Map<string, { answers: number; wrong: number; hints: number; struggled: number; finished: number; trouble: Map<string, number> }>();
   for (const f of week) {
     for (const sid of new Set(skillsOf(f.gameId, f.level))) {
-      const a = acc.get(sid) ?? { answers: 0, wrong: 0, hints: 0, finished: 0, trouble: new Map<string, number>() };
+      const a = acc.get(sid) ?? { answers: 0, wrong: 0, hints: 0, struggled: 0, finished: 0, trouble: new Map<string, number>() };
       a.answers += f.answers;
       a.wrong += f.wrong;
       a.hints += f.hints;
+      // 💡 відкривається лише після помилки, тож підказка — та сама відповідь, що й помилка: не рахуємо двічі
+      const struggled = Math.max(f.wrong, f.hints);
+      a.struggled += struggled;
       if (f.finished) a.finished++;
-      a.trouble.set(f.gameId, (a.trouble.get(f.gameId) ?? 0) + f.wrong + f.hints);
+      a.trouble.set(f.gameId, (a.trouble.get(f.gameId) ?? 0) + struggled);
       acc.set(sid, a);
     }
   }
@@ -184,7 +187,7 @@ export function buildCabinet(input: CabinetInput): Cabinet {
     const title = titleOf.get(skillId) ?? skillId;
     if (a.finished > 0) practiced.push({ skillId, title, answers: a.answers, mastered: masteredIds.has(skillId) });
     if (a.answers < MIN_ANSWERS_HARD) continue;
-    const share = Math.min(1, (a.wrong + a.hints) / a.answers);
+    const share = Math.min(1, a.struggled / a.answers);
     if (share < HARD_SHARE) continue;
     // потренувати там, де дитина найбільше помилялась; інакше — перша гра навички
     const played = [...a.trouble].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0]?.[0];
