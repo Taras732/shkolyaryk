@@ -156,7 +156,7 @@ const subTake: Template = (cfg) => {
   return {
     text: `У вазі було ${a} ${plural(a, f)}. Діти зʼїли ${b}. Скільки цукерок залишилось у вазі?`,
     emoji: '🍬', op: '−', x: a, y: b, answer: a - b,
-    cue: '«ЗÊ¼їли», «залишилось» — кількість зменшилась: віднімаємо',
+    cue: '«Зʼїли», «залишилось» — кількість зменшилась: віднімаємо',
     solution: [`${a} − ${b} = ${a - b}`],
     hint: { kind: 'bars', steps: [{ emoji: '🍬', count: a }, { emoji: '🍬', count: b, op: '−' }] },
   };
