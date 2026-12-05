@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Welcome from '@/pages/Welcome';
-import Auth from '@/pages/Auth';
+import ResetPassword from '@/pages/ResetPassword';
+import Privacy from '@/pages/Privacy';
 import Onboarding from '@/pages/Onboarding';
 import RoleSelect from '@/pages/RoleSelect';
 import Hub from '@/pages/Hub';
@@ -60,7 +61,10 @@ export default function App() {
         <Route path="/" element={<WebShell><Start /></WebShell>} />
         <Route path="/old/welcome" element={<PhoneFrame><Welcome /></PhoneFrame>} />
         <Route path="/welcome" element={<Navigate to="/" replace />} />
-        <Route path="/auth" element={<PhoneFrame><Auth /></PhoneFrame>} />
+        {/* гостей немає: старий /auth веде на вхід поштою */}
+        <Route path="/auth" element={<Navigate to="/?sheet=mail" replace />} />
+        <Route path="/reset-password" element={<WebShell><ResetPassword /></WebShell>} />
+        <Route path="/privacy" element={<WebShell><Privacy /></WebShell>} />
         <Route path="/role" element={<Navigate to="/" replace />} />
         <Route path="/old/role" element={<PhoneFrame><RoleSelect /></PhoneFrame>} />
         <Route path="/onboarding" element={<WebShell><Start /></WebShell>} />

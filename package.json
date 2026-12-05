@@ -28,6 +28,7 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "1.65.2",
     "@types/canvas-confetti": "^1.6.4",
     "@types/react": "^18.3.3",
