@@ -135,7 +135,7 @@ function Consents(props: { privacy: boolean; photo: boolean; onPrivacy: (v: bool
 export default function Start() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, signInWithGoogle, signIn, signUp, requestPasswordReset, saveConsent, clearPending, pendingEmail, loading: authBusy, error: authError } = useAuthStore();
+  const { user, signInWithGoogle, signIn, signUp, requestPasswordReset, saveConsent, clearPending, clearError, pendingEmail, loading: authBusy, error: authError } = useAuthStore();
   const { profiles, loading, loadProfiles, createProfile, selectProfile } = useProfileStore();
   const [step, setStep] = useState<Step | null>(null);
   const [role, setRole] = useState<Role>(readRole() ?? 'parent');
@@ -177,7 +177,8 @@ export default function Start() {
   // ?login=1 — показати вхід, як на новому пристрої (для перевірки коду на одному браузері)
   const wantLogin = new URLSearchParams(location.search).has('login');
   useEffect(() => {
-    if (loading || step !== null) return;
+    // чекаємо і вхід (сесію з памʼяті), і профілі саме цього акаунта: getState() — бо loadProfiles міняє loading у тому ж коміті
+    if (loading || authBusy || step !== null || useProfileStore.getState().loading) return;
     const mine = deviceChild();
     const own = mine ? profiles.find((p) => p.id === mine) : undefined;
     if (user && !hasPrivacyConsent(user)) setStep('consent'); // Google без галочок: спершу згода
@@ -200,7 +201,10 @@ export default function Start() {
     }
     else if (user && readRole() !== 'student') navigate('/parents', { replace: true }); // батьки без дітей — дашборд з підсвіченим «Додай дитину»
     else setStep(user ? 'child' : 'hello');
-  }, [loading, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
+  }, [loading, authBusy, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
+
+  // інший екран входу — стара помилка тут уже ні до чого
+  useEffect(() => { clearError(); }, [sheet, clearError]);
 
   // повернення з Google веде на /onboarding = цей самий екран; далі вирішує ефект маршруту
   const google = async () => {

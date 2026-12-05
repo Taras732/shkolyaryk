@@ -1,5 +1,5 @@
 import {
-  backoffMs, describeClient, enqueue, flushQueue, newId, readQueue,
+  backoffMs, describeClient, enqueue, flushQueue, newId,
   type KeyValueStorage,
 } from './analytics-core';
 import type { AnalyticsEvent, EventMap, EventName, EventSender } from './events';
@@ -22,7 +22,6 @@ declare global {
 
 const APP_VERSION = '1.0.0';
 let childId: string | null = null;
-let screen = '';
 let currentGame: string | undefined;
 let sessionStart = 0;
 let sessionGames = 0;
@@ -48,10 +47,7 @@ function userId(): string | null {
   return useAuthStore.getState().user?.id ?? null;
 }
 
-export function setChild(id: string | null): void { childId = id; }
-export function setScreen(s: string): void { screen = s; }
 export function setCurrentGame(id: string | undefined): void { currentGame = id; }
-export function currentContext(): { screen: string; gameId?: string } { return { screen, gameId: currentGame }; }
 
 export function track<N extends EventName>(name: N, props: EventMap[N], opts?: { childId?: string | null }): void {
   const st = storage();
@@ -59,7 +55,7 @@ export function track<N extends EventName>(name: N, props: EventMap[N], opts?: {
   try {
     const ev: AnalyticsEvent<N> = {
       id: newId(), name, at: new Date().toISOString(),
-      childId: opts?.childId !== undefined ? opts.childId : childId, props,
+      childId: opts?.childId !== undefined ? opts.childId : childId, uid: userId(), props,
     };
     enqueue(st, ev as AnalyticsEvent);
     if (name === 'game_start') sessionGames++;
@@ -83,11 +79,6 @@ export async function flush(force = false): Promise<void> {
   } finally {
     flushing = false;
   }
-}
-
-export function queueLength(): number {
-  const st = storage();
-  return st ? readQueue(st).length : 0;
 }
 
 /** Один раз при старті застосунку: app_open, session_*, perf, повторна відправка черги. */
@@ -150,6 +141,6 @@ export function installErrorCapture(): void {
 }
 
 export function reportError(kind: EventMap['error']['kind'], message: string, stack?: string): void {
-  const ctx = currentContext();
-  track('error', { kind, message: message.slice(0, 300), stack: stack?.slice(0, 1500), gameId: ctx.gameId, screen: ctx.screen || window.location.pathname });
+  // довжину обрізає scrub у черзі
+  track('error', { kind, message, stack, gameId: currentGame, screen: window.location.pathname });
 }

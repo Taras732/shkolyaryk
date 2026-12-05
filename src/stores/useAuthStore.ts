@@ -117,7 +117,9 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ error: describeAuthError(error.message).text, loading: false });
       return false;
     }
-    set({ user: data.user ?? null, loading: false });
+    // воркер читає згоду з токена: без нового токена він ще годину бачив би стару
+    const { data: fresh } = await supabase.auth.refreshSession();
+    set({ user: fresh.user ?? data.user ?? null, session: fresh.session ?? useAuthStore.getState().session, loading: false });
     return true;
   },
 
@@ -130,7 +132,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     // ⚠️ Кожен домен має бути доданий у Supabase → Auth → URL Configuration →
     // Redirect URLs, інакше OAuth поверне 404 після входу.
     const redirectTo = window.location.origin + '/onboarding';
-    track('sign_up_start', { method: 'google' });
+    // Google: невідомо, новий це акаунт чи старий, тож лише sign_in (після повернення)
     flag(OAUTH_FLAG, '1');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

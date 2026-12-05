@@ -1,2 +1,2 @@
-export { track, flush, startAnalytics, installErrorCapture, reportError, setChild, setScreen, setCurrentGame } from './analytics';
+export { track, flush, startAnalytics, installErrorCapture, reportError, setCurrentGame } from './analytics';
 export type { EventMap, EventName } from './events';

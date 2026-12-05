@@ -100,20 +100,24 @@ export interface FlushResult {
  */
 export async function flushQueue(o: FlushOptions): Promise<FlushResult> {
   const size = o.batchSize ?? BATCH_SIZE;
-  let q = readQueue(o.storage);
-  if (!o.userId || o.online === false || q.length === 0) return { sent: 0, left: q.length, failed: false };
+  const all = readQueue(o.storage);
+  const user = o.userId;
+  if (!user || o.online === false || all.length === 0) return { sent: 0, left: all.length, failed: false };
+  // події іншого акаунта на цьому пристрої не шлемо під поточним: чекають свого входу
+  const mine = (e: AnalyticsEvent) => !e.uid || e.uid === user;
+  let q = all.filter(mine);
   let sent = 0;
   while (q.length > 0) {
     const batch = q.slice(0, size);
     try {
-      await o.sender.send(batch.map((e) => toRow(e, o.userId as string)));
+      await o.sender.send(batch.map((e) => toRow(e, user)));
     } catch {
-      return { sent, left: q.length, failed: true };
+      return { sent, left: readQueue(o.storage).length, failed: true };
     }
-    q = ack(o.storage, batch.map((e) => e.id));
+    q = ack(o.storage, batch.map((e) => e.id)).filter(mine);
     sent += batch.length;
   }
-  return { sent, left: 0, failed: false };
+  return { sent, left: readQueue(o.storage).length, failed: false };
 }
 
 /** Затримка перед повтором: 2, 4, 8… до 5 хв. */

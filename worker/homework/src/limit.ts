@@ -53,10 +53,14 @@ export async function verifyCaller(authHeader: string | null, env: LimitEnv, now
     const p = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1]))) as {
       sub?: unknown;
       exp?: unknown;
+      role?: unknown;
+      is_anonymous?: unknown;
       user_metadata?: { consent_photo_ai?: unknown; consent_privacy_at?: unknown } | null;
     };
     if (typeof p.sub !== 'string' || !p.sub) return null;
     if (typeof p.exp !== 'number' || p.exp * 1000 <= now.getTime()) return null;
+    // лише справжній акаунт: анонімні входи й службові ролі ліміт на акаунт обходять
+    if (p.is_anonymous === true || (p.role !== undefined && p.role !== 'authenticated')) return null;
     const m = p.user_metadata;
     const privacy = typeof m?.consent_privacy_at === 'string' && m.consent_privacy_at.length > 0;
     return { account: p.sub, photoAi: privacy && m?.consent_photo_ai === true };

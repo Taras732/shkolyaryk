@@ -117,9 +117,59 @@ describe('ліміт ІІ-помічника', () => {
     expect(dayKey(new Date('2026-12-05T22:30:00Z'))).toBe('2026-12-06');
   });
 
-  it('відповідь помилки не містить ключа ІІ', async () => {
-    mockModel();
-    const r = await call(env(), null);
-    expect(await r.text()).not.toContain('fake');
+  it('відповідь помилки не містить ключа ІІ, навіть коли модель його повертає', async () => {
+    const KEY = 'sk-test-leak-123';
+    expect(await (await call(env({ DEEPSEEK_API_KEY: KEY }), null)).text()).not.toContain(KEY);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(`bad key ${KEY}`, { status: 500 })));
+    const r = await call(env({ DEEPSEEK_API_KEY: KEY }), await token(goodClaims()));
+    expect(r.status).toBeGreaterThanOrEqual(400);
+    expect(await r.text()).not.toContain(KEY);
+  });
+
+  it('анонімний вхід чи не та роль — 401', async () => {
+    const f = mockModel();
+    expect((await call(env(), await token({ ...goodClaims(), is_anonymous: true }))).status).toBe(401);
+    expect((await call(env(), await token({ ...goodClaims(), role: 'anon' }))).status).toBe(401);
+    expect((await call(env(), await token({ ...goodClaims(), role: 'authenticated' }))).status).toBe(200);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('галочка фото без згоди з політикою — 403 consent', async () => {
+    const f = mockModel();
+    const r = await call(env(), await token({ ...goodClaims(), user_metadata: { consent_photo_ai: true } }));
+    expect(r.status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('погане фото — 413 і не забирає запит з ліміту', async () => {
+    const f = mockModel();
+    const e = env({ DAILY_LIMIT: '1' });
+    const jwt = await token(goodClaims());
+    expect((await call(e, jwt, 'not base64 !!!')).status).toBe(413);
+    expect(f).not.toHaveBeenCalled();
+    expect((await call(e, jwt)).status).toBe(200);
+  });
+
+  it('збій моделі після ліміту теж рахується', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })));
+    const e = env({ DAILY_LIMIT: '1' });
+    const jwt = await token(goodClaims());
+    expect((await call(e, jwt)).status).toBe(502);
+    expect((await call(e, jwt)).status).toBe(429);
+  });
+
+  it('інші шляхи без X-Family-Code — 401 навіть з токеном', async () => {
+    const jwt = await token(goodClaims());
+    for (const [method, path] of [['POST', '/event'], ['POST', '/sync'], ['GET', '/report'], ['POST', '/telegram/link'], ['GET', '/explain']] as const) {
+      const r = await worker.fetch(
+        new Request(`https://w.test${path}`, {
+          method,
+          headers: { Origin: ORIGIN, Authorization: `Bearer ${jwt}`, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+          ...(method === 'POST' ? { body: '{}' } : {}),
+        }),
+        env(),
+      );
+      expect(r.status, `${method} ${path}`).toBe(401);
+    }
   });
 });

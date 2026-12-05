@@ -61,6 +61,12 @@ export function eventsToFacts(events: CabinetEvent[]): PlayFact[] {
     } else if (e.name === 'game_finish') {
       const f = current(gameId, e.at);
       f.finished = true;
+      // ігри-поля (BOARD_DONE) шлють лише помилки: правильних відповідей немає — беремо підсумок фінішу
+      if (f.answers === f.wrong && typeof e.props.tasks === 'number') {
+        const mistakes = num(e.props.mistakes, f.wrong);
+        f.wrong = Math.max(f.wrong, mistakes);
+        f.answers = Math.max(f.answers, num(e.props.tasks) + mistakes);
+      }
       f.durationMs = num(e.props.durationMs, 0);
       f.level = num(e.props.level, f.level);
       open.delete(gameId);
@@ -94,7 +100,7 @@ export interface CabinetInput {
   classLevel: string;
   /** Навички, які гра тренує на цьому рівні. */
   skillsOf: (gameId: string, level: number) => string[];
-  /** skillId → ігри, що його тренують (для кнопки «потренувати»). */
+  /** skillId → ігри класу дитини, що його тренують (запасний вибір для «потренувати»). */
   gamesBySkill: Map<string, string[]>;
 }
 
@@ -158,14 +164,15 @@ export function buildCabinet(input: CabinetInput): Cabinet {
 
   // навичка → підсумок за тиждень
   const titleOf = new Map(skills.map((s) => [s.id, s.title]));
-  const acc = new Map<string, { answers: number; wrong: number; hints: number; finished: number }>();
+  const acc = new Map<string, { answers: number; wrong: number; hints: number; finished: number; trouble: Map<string, number> }>();
   for (const f of week) {
     for (const sid of new Set(skillsOf(f.gameId, f.level))) {
-      const a = acc.get(sid) ?? { answers: 0, wrong: 0, hints: 0, finished: 0 };
+      const a = acc.get(sid) ?? { answers: 0, wrong: 0, hints: 0, finished: 0, trouble: new Map<string, number>() };
       a.answers += f.answers;
       a.wrong += f.wrong;
       a.hints += f.hints;
       if (f.finished) a.finished++;
+      a.trouble.set(f.gameId, (a.trouble.get(f.gameId) ?? 0) + f.wrong + f.hints);
       acc.set(sid, a);
     }
   }
@@ -179,7 +186,9 @@ export function buildCabinet(input: CabinetInput): Cabinet {
     if (a.answers < MIN_ANSWERS_HARD) continue;
     const share = Math.min(1, (a.wrong + a.hints) / a.answers);
     if (share < HARD_SHARE) continue;
-    hard.push({ skillId, title, answers: a.answers, wrong: a.wrong, hints: a.hints, share, gameId: gamesBySkill.get(skillId)?.[0] ?? null });
+    // потренувати там, де дитина найбільше помилялась; інакше — перша гра навички
+    const played = [...a.trouble].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0]?.[0];
+    hard.push({ skillId, title, answers: a.answers, wrong: a.wrong, hints: a.hints, share, gameId: played ?? gamesBySkill.get(skillId)?.[0] ?? null });
   }
   hard.sort((x, y) => y.share - x.share || y.answers - x.answers || x.skillId.localeCompare(y.skillId));
   practiced.sort((x, y) => Number(y.mastered) - Number(x.mastered) || y.answers - x.answers || x.skillId.localeCompare(y.skillId));

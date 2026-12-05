@@ -29,6 +29,15 @@ describe('eventsToFacts', () => {
     expect(f).toHaveLength(1);
     expect(f[0]).toMatchObject({ answers: 3, wrong: 1, hints: 2, durationMs: 120_000, finished: true });
   });
+  it('гра-поле без правильних відповідей: відповіді й помилки з game_finish', () => {
+    const [f] = eventsToFacts([
+      { name: 'game_start', at: NOW, props: { gameId: 'g-board', level: 1 } },
+      { name: 'task_answer', at: NOW + 1, props: { gameId: 'g-board', correct: false } },
+      { name: 'game_finish', at: NOW + 2, props: { gameId: 'g-board', level: 1, tasks: 6, mistakes: 3, durationMs: 1000 } },
+    ]);
+    expect(f).toMatchObject({ answers: 9, wrong: 3, finished: true });
+  });
+
   it('кидає чужі події без гри', () => {
     expect(eventsToFacts([{ name: 'app_open', at: NOW, props: {} }])).toEqual([]);
   });
@@ -64,6 +73,29 @@ describe('buildCabinet', () => {
       ...play('g-sub', NOW - 2 * H, [false, false, false, true, true, true]),
     ]);
     expect(c.hard.map((h) => h.skillId)).toEqual(['sub', 'add']);
+  });
+
+  it('не більше пʼяти тем у «де важко»', () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    const ev = many.flatMap((id, i) => play(`g-${id}`, NOW - (i + 1) * H, [false, false, false, false, false]));
+    const c = buildCabinet({
+      facts: eventsToFacts(ev), now: NOW, skills: SKILLS, mastery: [], classLevel: 'grade1',
+      skillsOf: (g) => [g.slice(2)], gamesBySkill: new Map(),
+    });
+    expect(c.hard).toHaveLength(5);
+  });
+
+  it('«потренувати» веде в ту гру навички, де дитина помилялась, а не в першу зі списку', () => {
+    const c = buildCabinet({
+      facts: eventsToFacts([
+        ...play('g-add2', NOW - 2 * H, [false, false, false, false, true]),
+        ...play('g-add', NOW - H, [true, true, true, true, true]),
+      ]),
+      now: NOW, skills: SKILLS, mastery: [], classLevel: 'grade1',
+      skillsOf: (g) => (g.startsWith('g-add') ? ['add'] : []),
+      gamesBySkill: new Map([['add', ['g-add', 'g-add2']]]),
+    });
+    expect(c.hard[0]).toMatchObject({ skillId: 'add', gameId: 'g-add2' });
   });
 
   it('дні й хвилини за тиждень; старіше тижня не рахується', () => {

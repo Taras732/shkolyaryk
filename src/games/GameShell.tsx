@@ -196,23 +196,24 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const attemptRef = useRef(0);
   const taskStartRef = useRef(Date.now());
   const runRef = useRef({ started: Date.now(), finishedEpoch: -1, task: 0, level: 1 });
-  const abandonRef = useRef<{ epoch: number; timer: number } | null>(null);
+  const abandonRef = useRef<{ epoch: number; timer: number; abandon: () => void } | null>(null);
   if (state.finished) runRef.current.finishedEpoch = state.epoch;
-  runRef.current.task = state.roundIndex + 1;
-  runRef.current.level = state.difficulty;
+  // завдання й рівень — в ефекті, не в рендері: прибирання запуску нижче має бачити старі значення
   useEffect(() => {
     attemptRef.current = 0;
     taskStartRef.current = Date.now();
-  }, [state.roundIndex, state.epoch]);
+    runRef.current.task = state.roundIndex + 1;
+    runRef.current.level = state.difficulty;
+  }, [state.roundIndex, state.epoch, state.difficulty]);
 
   // game_start на кожен запуск рівня; game_abandon, якщо пішли до фіналу (відкладено на тик:
   // StrictMode імітує розмонтування й одразу монтує знову — це не вихід).
   useEffect(() => {
     const pending = abandonRef.current;
-    if (pending && pending.epoch === state.epoch) {
-      window.clearTimeout(pending.timer);
-      abandonRef.current = null;
-    } else {
+    if (pending) window.clearTimeout(pending.timer);
+    abandonRef.current = null;
+    if (!pending || pending.epoch !== state.epoch) {
+      pending?.abandon(); // новий запуск (ще раз, інший рівень): попередній закриваємо одразу
       runRef.current.started = Date.now();
       const from = new URLSearchParams(window.location.search).get('from') ?? 'direct';
       track('game_start', { gameId: game.id, level: state.difficulty, from });
@@ -222,12 +223,15 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     const run = runRef.current;
     return () => {
       const payload = { gameId: game.id, level: run.level, task: run.task };
+      const abandon = () => {
+        if (run.finishedEpoch !== epoch) track('game_abandon', payload);
+      };
       const timer = window.setTimeout(() => {
         abandonRef.current = null;
-        if (run.finishedEpoch !== epoch) track('game_abandon', payload);
+        abandon();
         setCurrentGame(undefined);
       }, 0);
-      abandonRef.current = { epoch, timer };
+      abandonRef.current = { epoch, timer, abandon };
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.epoch]);
@@ -276,7 +280,12 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const handleMistake = useCallback(() => dispatch({ type: 'MISTAKE' }), []);
+  // ігри-поля повідомляють лише помилки; правильні рахує кабінет з game_finish (tasks, mistakes)
+  const handleMistake = useCallback(() => {
+    attemptRef.current += 1;
+    track('task_answer', { gameId: game.id, task: state.roundIndex + 1, correct: false, ms: Date.now() - taskStartRef.current, attempt: attemptRef.current });
+    dispatch({ type: 'MISTAKE' });
+  }, [game.id, state.roundIndex]);
 
   // Зберегти прогрес при завершенні.
   useEffect(() => {

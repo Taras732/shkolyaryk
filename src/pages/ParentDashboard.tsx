@@ -12,8 +12,8 @@ import { getOrCreateTodayPlan } from '@/school/planner';
 import { completeOfflineTask } from '@/school/offline';
 import { describeOfflineTask } from '@/school/offline-core';
 import { countCompleted, partitionPlanItems, sortPlanItems } from '@/pages/dayplan-core';
-import { GAMES, gameSkills, getGame, profileClass, SUBJECT_META } from '@/games/registry';
-import type { Subject } from '@/games/types';
+import { GAMES, gameSkills, gamesForClass, getGame, profileClass, SUBJECT_META } from '@/games/registry';
+import type { ClassLevel, Subject } from '@/games/types';
 import { CLASS_META } from '@/games/types';
 import type { WeeklyReport as WeeklyReportData } from '@/school/report-core';
 import WeeklyReportCard from '@/components/WeeklyReport';
@@ -37,10 +37,20 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 
+/** skillId → ігри, доступні класу дитини (з урахуванням skillsFor), для кнопки «потренувати». */
+function classGamesBySkill(cls: ClassLevel): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const g of gamesForClass(cls)) {
+    const ids = new Set([1, 2, 3].flatMap((d) => gameSkills(g, d, cls)));
+    for (const sid of ids) map.set(sid, [...(map.get(sid) ?? []), g.id]);
+  }
+  return map;
+}
+
 export default function ParentDashboard() {
   const navigate = useNavigate();
   const { user, deleteAccount, loading: authLoading } = useAuthStore();
-  const { profiles, activeProfile, deleteProfile, loadProfiles } = useProfileStore();
+  const { profiles, activeProfile, deleteProfile, loadProfiles, selectProfile } = useProfileStore();
 
   const [confirmDeleteType, setConfirmDeleteType] = useState<'none' | 'account' | 'profile'>('none');
   const [targetProfileId, setTargetProfileId] = useState<string | null>(null);
@@ -143,9 +153,9 @@ export default function ParentDashboard() {
         const g = getGame(gameId);
         return g ? gameSkills(g, level, cls) : [];
       },
-      gamesBySkill,
+      gamesBySkill: classGamesBySkill(cls),
     });
-  }, [cabinetFacts, selectedProfile, skills, masteryRows, gamesBySkill]);
+  }, [cabinetFacts, selectedProfile, skills, masteryRows]);
 
   const formatGameLabel = (gameId: string | null) => {
     if (!gameId) return 'Гра';
@@ -348,7 +358,11 @@ export default function ParentDashboard() {
                               <button
                                 className="pd-profile-tab"
                                 style={{ flexShrink: 0, fontSize: '12px', minHeight: '44px', padding: '4px 12px' }}
-                                onClick={() => navigate(`/game/${h.gameId}`)}
+                                onClick={() => {
+                                  // гра йде за активною дитиною — спершу та, чий кабінет відкрито
+                                  if (selectedProfileId) selectProfile(selectedProfileId);
+                                  navigate(`/game/${h.gameId}`);
+                                }}
                               >
                                 Потренувати
                               </button>

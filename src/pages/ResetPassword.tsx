@@ -26,6 +26,8 @@ export default function ResetPassword() {
             <div style={{ ...big, fontSize: 14, color: 'var(--c-ink)', textAlign: 'center' }}>Готово! Пароль змінено.</div>
             <button onClick={() => navigate('/', { replace: true })} style={{ ...big, border: 0, borderRadius: 20, padding: '15px 0', fontSize: 18, background: 'var(--c-primary)', color: '#fff', cursor: 'pointer', minHeight: 48 }}>Далі</button>
           </>
+        ) : !session && loading ? (
+          <div style={{ ...big, fontSize: 14, color: 'var(--c-mut)', textAlign: 'center' }}>Зачекайте…</div>
         ) : !session ? (
           <>
             <div style={{ ...big, fontSize: 14, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.4 }}>

@@ -85,7 +85,7 @@ export default function Homework() {
       <div className="g-card" data-testid="homework-off" style={{ color: 'var(--c-mut)', fontWeight: 700 }}>
         {access === 'no_login'
           ? '📷 Щоб користуватись помічником, батькам потрібно увійти в акаунт.'
-          : '📷 Помічник вимкнений: батьки не дозволили надсилати фото завдань..'}
+          : '📷 Помічник вимкнений: батьки не дозволили надсилати фото завдань.'}
       </div>
     );
   } else {

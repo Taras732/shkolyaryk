@@ -17,7 +17,7 @@ export const supabaseEventSource: CabinetEventSource = {
       .eq('child_profile_id', childId)
       .in('event_name', NAMES)
       .gte('created_at', new Date(sinceMs).toISOString())
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false }) // за лімітом губимо найстаріші, а не сьогоднішні
       .limit(5000);
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => ({

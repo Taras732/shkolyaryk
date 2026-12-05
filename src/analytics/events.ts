@@ -38,6 +38,8 @@ export interface AnalyticsEvent<N extends EventName = EventName> {
   name: N;
   at: string; // ISO
   childId: string | null;
+  /** Акаунт, під яким подію записано; null — до входу (піде з першим акаунтом, що увійде). */
+  uid?: string | null;
   props: EventMap[N];
 }
 

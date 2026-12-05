@@ -80,7 +80,26 @@ describe('відправка', () => {
   });
 });
 
+describe('кілька акаунтів на одному пристрої', () => {
+  it('події іншого акаунта не йдуть під поточним і лишаються в черзі; без акаунта — йдуть', async () => {
+    const st = mem(); const { s, got } = sink();
+    enqueue(st, ev('a1', { uid: 'A' }));
+    enqueue(st, ev('n1', { uid: null }));
+    enqueue(st, ev('b1', { uid: 'B' }));
+    const r = await flushQueue({ storage: st, sender: s, userId: 'B' });
+    expect(got.map((x) => x.id)).toEqual(['n1', 'b1']);
+    expect(got.every((x) => x.user_id === 'B')).toBe(true);
+    expect(r).toEqual({ sent: 2, left: 1, failed: false });
+    expect(readQueue(st).map((e) => e.id)).toEqual(['a1']);
+  });
+});
+
 describe('приватність', () => {
+  it('обрізає довгі тексти: повідомлення до 300, стек до 1500', () => {
+    const out = scrub({ message: 'м'.repeat(5000), stack: 's'.repeat(5000) });
+    expect(out.message).toHaveLength(300);
+    expect(out.stack).toHaveLength(1500);
+  });
   it('прибирає пошту й імена', () => {
     const out = scrub({ message: 'помилка для a.b@mail.com', nickname: 'Оля', name: 'x', nested: { email: 'a@b.cc', ok: 1 } });
     expect(JSON.stringify(out)).not.toMatch(/@|Оля/);

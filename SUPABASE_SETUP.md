@@ -34,11 +34,11 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
 
 ## 3. Застосувати SQL-міграцію
 
-**SQL Editor → New query** → вставити вміст `supabase/migrations/0001_analytics_events.sql` → **Run**.
+**SQL Editor → New query** → по черзі вставити й запустити всі файли `supabase/migrations/0001…0006` → **Run**.
 
 Перевірити:
 - **Table Editor** → має з'явитися `analytics_events`
-- **Authentication → Policies** → RLS enabled, 3 політики (insert/select/update own)
+- **Authentication → Policies** → RLS enabled; після `0006_analytics_v2.sql` на `analytics_events` лише insert/select own (update прибрано)
 
 ## 4. Налаштувати Auth
 
@@ -52,6 +52,7 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
   - `shkolyaryk://auth/callback`
   - `http://localhost:8081` (web dev)
   - `https://shkolyaryk.app` (майбутній prod web)
+  - `<домен>/reset-password` (лист «Забули пароль?») і `<домен>/?confirmed=1` (лист підтвердження) — для кожного домену застосунку
 
 **Authentication → Email Templates**:
 
