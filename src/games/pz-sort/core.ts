@@ -31,7 +31,7 @@ export function pour(t: Tubes, from: number, to: number, cap = CAP): Tubes {
 
 export const isSolved = (t: Tubes, cap = CAP) => t.every((x) => x.length === 0 || (x.length === cap && x.every((c) => c === x[0])));
 
-/** Пошук у глибину з пам'яттю станів — перевірити, що розкладку можна розв'язати. */
+/** Пошук у глибину з памʼяттю станів — перевірити, що розкладку можна розвʼязати. */
 export function isSolvable(start: Tubes, limit = 50000, cap = CAP): boolean {
   const key = (t: Tubes) => t.map((x) => x.join('')).sort().join('|');
   const seen = new Set<string>();

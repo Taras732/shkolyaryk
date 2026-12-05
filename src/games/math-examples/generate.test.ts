@@ -5,7 +5,7 @@ import { bandConfigFor, classBandConfigFor, generate } from './generate';
 
 const DIFFICULTIES: Difficulty[] = [1, 2, 3];
 
-/** Найбільше число, що фактично з'являється в раунді (операнд або відповідь) — проста метрика "ваги" прикладу. */
+/** Найбільше число, що фактично зʼявляється в раунді (операнд або відповідь) — проста метрика "ваги" прикладу. */
 function weight(payload: { a: number; b: number; correct: number }): number {
   return Math.max(payload.a, payload.b, payload.correct);
 }

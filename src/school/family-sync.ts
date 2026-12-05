@@ -1,7 +1,7 @@
 import { HOMEWORK_API, loadFamilyCode } from './homework';
 
 /**
- * Синхронізація прогресу дітей між пристроями сім'ї (через воркер і сімейний код).
+ * Синхронізація прогресу дітей між пристроями сімʼї (через воркер і сімейний код).
  *
  * Ігри пишуть свій прогрес у localStorage як і раніше — синхронізація їх не чіпає.
  * Вона сама помічає, які блоки змінились з минулого разу (порівнює відбиток значення),
@@ -108,7 +108,7 @@ function readBlocks(pid: string, isGuest: boolean): Record<string, string> {
     const v = get(prefix + pid);
     if (v !== null) out[name] = v;
   }
-  // рівні ігор і остання спроба (від цього залежить «Після школи»): у гостя — у спільному об'єкті
+  // рівні ігор і остання спроба (від цього залежить «Після школи»): у гостя — у спільному обʼєкті
   if (isGuest) {
     const p = guestProgress()[pid];
     if (p) out.progress = JSON.stringify(p);
@@ -147,7 +147,7 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
   return states;
 }
 
-/** Застосувати документ сім'ї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось. */
+/** Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось. */
 export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean): boolean {
   const meta = readMeta();
   let changed = false;

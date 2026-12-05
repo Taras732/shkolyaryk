@@ -226,7 +226,7 @@ function PlanEditor({ child }: { child: ChildProfile }) {
   );
 }
 
-/** Нагорода, яку ставлять батьки: «N днів «Після школи» — …». Дні не обов'язково поспіль. */
+/** Нагорода, яку ставлять батьки: «N днів «Після школи» — …». Дні не обовʼязково поспіль. */
 function RewardEditor({ child }: { child: ChildProfile }) {
   const [r, setR] = useState<Rewards>(() => loadRewards(child.id));
   const [text, setText] = useState(r.goal?.text ?? '');
@@ -299,7 +299,7 @@ function ReportPanel() {
   const [link, setLink] = useState<string | null>(null);
   if (!HOMEWORK_API) return null;
   const LINK_TEXT = {
-    ok: "✅ Telegram під'єднано — пробний звіт уже в чаті.",
+    ok: "✅ Telegram підʼєднано — пробний звіт уже в чаті.",
     no_start: 'Спершу напишіть боту /start у Telegram, потім натисніть ще раз.',
     no_token: 'Бот ще не налаштований на сервері.',
     error: 'Не вдалося. Спробуйте пізніше.',
@@ -309,7 +309,7 @@ function ReportPanel() {
       <div style={{ ...h, marginTop: 0 }}>Вечірній звіт у Telegram</div>
       {code ? (
         <>
-          <div style={small}>✅ Цей пристрій у сім'ї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
+          <div style={small}>✅ Цей пристрій у сімʼї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
           <SyncLine />
           <button
             className="g-btn soft"
@@ -325,7 +325,7 @@ function ReportPanel() {
             </div>
           )}
           <button className="g-btn soft" style={{ marginTop: 8, padding: 10, fontSize: 14 }} onClick={async () => setLink(LINK_TEXT[await linkTelegram()])}>
-            Під'єднати Telegram
+            Підʼєднати Telegram
           </button>
           {link && <div style={{ ...small, marginTop: 6, color: 'var(--c-ink)' }}>{link}</div>}
           <button className="g-btn ghost" style={{ marginTop: 8, padding: 8, fontSize: 12 }} onClick={() => { saveFamilyCode(''); setCode(''); }}>
@@ -335,8 +335,8 @@ function ReportPanel() {
       ) : (
         <>
           <div style={{ ...small, marginBottom: 8 }}>
-            Введіть сімейний код на цьому пристрої — тоді прогрес дітей стане спільним з іншими пристроями сім'ї, а ігри потраплять у вечірній звіт.
-            Дітей створюйте на одному пристрої: на інших вони з'являться самі після введення коду.
+            Введіть сімейний код на цьому пристрої — тоді прогрес дітей стане спільним з іншими пристроями сімʼї, а ігри потраплять у вечірній звіт.
+            Дітей створюйте на одному пристрої: на інших вони зʼявляться самі після введення коду.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input type="password" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: 'var(--c-r-sm)', border: '1.5px solid var(--c-line)', fontSize: 18, textAlign: 'center' }} />

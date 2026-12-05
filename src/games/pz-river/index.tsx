@@ -93,7 +93,7 @@ const pzRiver: GameDefinition<RiverTask, Answer> = {
   subject: 'puzzles',
   levels: ['L3'],
   icon: '⛵',
-  description: 'Перевези вовка, козу й капусту через річку — так, щоб ніхто нікого не з’їв.',
+  description: 'Перевези вовка, козу й капусту через річку — так, щоб ніхто нікого не зʼїв.',
   accent: '#CFFAFE',
   generate: (d: Difficulty) => boardLevel(d, TASKS[d]),
   Component,

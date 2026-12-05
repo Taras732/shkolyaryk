@@ -4,7 +4,7 @@ import { syncFamily } from './family-sync';
 
 /**
  * Запустити синхронізацію з поточним станом застосунку і, якщо з сервера прийшло
- * нове (інший пристрій сім'ї), перечитати профілі й прогрес у стор.
+ * нове (інший пристрій сімʼї), перечитати профілі й прогрес у стор.
  */
 export async function runFamilySync(): Promise<void> {
   const user = useAuthStore.getState().user;

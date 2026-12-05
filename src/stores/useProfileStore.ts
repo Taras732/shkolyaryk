@@ -365,7 +365,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
           // Insert у Supabase з ТИМ САМИМ локальним id (валідний UUID), щоб id
           // профілю був ЄДИНИЙ у localStorage і БД. Інакше запити кабінету/плану/
-          // mastery по локальному id б'ють по неіснуючому DB-рядку → порожньо.
+          // mastery по локальному id бʼють по неіснуючому DB-рядку → порожньо.
           const { error } = await supabase
             .from('profiles')
             .insert({

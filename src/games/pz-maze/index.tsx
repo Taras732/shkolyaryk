@@ -42,7 +42,7 @@ function SchoolMaze({ round, onAnswer }: GameComponentProps<P, Answer>) {
     if (!done) setPos((p) => step(walls, n, p, d));
   };
 
-  // стрілки клавіатури — для планшета з клавіатурою і комп'ютера
+  // стрілки клавіатури — для планшета з клавіатурою і компʼютера
   useEffect(() => {
     const keys: Record<string, Dir> = { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' };
     const h = (e: KeyboardEvent) => {

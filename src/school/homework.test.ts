@@ -51,7 +51,7 @@ describe('explainPhoto без мережі', () => {
     await expect(m.explainPhoto('AAAA', 't')).rejects.toBe('network');
   });
 
-  it('429 limit — limit; токен іде в Authorization, коду сім’ї нема', async () => {
+  it('429 limit — limit; токен іде в Authorization, коду сімʼї нема', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ error: 'limit', limit: 10 }), { status: 429 }));
     const m = await load(f as never);
     await expect(m.explainPhoto('AAAA', 'tok')).rejects.toBe('limit');

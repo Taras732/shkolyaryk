@@ -14,13 +14,13 @@ export default function Welcome() {
       overflowY: 'auto',
       position: 'relative'
     }}>
-      {/* фон-світ: м'який пагорб-«земля» */}
+      {/* фон-світ: мʼякий пагорб-«земля» */}
       <div style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, height: '200px',
         background: 'radial-gradient(150% 120% at 50% 145%, #BCEFCF 0%, #CFefdb 48%, transparent 74%)',
         zIndex: 0, pointerEvents: 'none'
       }} />
-      {/* м'яке сонячне сяйво за героєм */}
+      {/* мʼяке сонячне сяйво за героєм */}
       <div style={{
         position: 'absolute', top: '34%', left: '50%', transform: 'translate(-50%,-50%)',
         width: '320px', height: '320px', borderRadius: '50%',

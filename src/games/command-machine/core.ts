@@ -62,7 +62,7 @@ export function applyAll(state: State, commands: Command[]): State {
   return commands.reduce(applyCommand, state);
 }
 
-/** Стан після кожного кроку (для показу розв'язку). */
+/** Стан після кожного кроку (для показу розвʼязку). */
 export function trace(state: State, commands: Command[]): State[] {
   const out: State[] = [state];
   let cur = state;

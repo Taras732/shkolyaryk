@@ -25,7 +25,7 @@ import { loadParentTable } from '@/school/family-plan';
 
 /**
  * EP1 — чому саме так (контракт збережено для тестів і сумісності).
- * Множення як ПОВТОРЮВАНЕ ДОДАВАННЯ, для великих множників — «від п'ятірки».
+ * Множення як ПОВТОРЮВАНЕ ДОДАВАННЯ, для великих множників — «від пʼятірки».
  */
 export function explainMultiplication(round: Round<Payload, number>, answer: number): GameExplain | null {
   return explainMultiply(round.payload.a, round.payload.b, answer);
@@ -257,7 +257,7 @@ const timesTables: GameDefinition<BoardPayload, Answer> = {
   subject: 'math',
   levels: ['L3'],
   icon: '✖️',
-  description: 'Обери таблицю і тренуй, поки не запам’ятаєш.',
+  description: 'Обери таблицю і тренуй, поки не запамʼятаєш.',
   accent: '#FFEDD5',
   // Таблицю обирає дитина, тож skill за складністю приблизний: обидві половини таблиці,
   // на «Складно» — ще й табличне ділення.

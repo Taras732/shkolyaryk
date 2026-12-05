@@ -58,7 +58,7 @@ describe('buildCabinet', () => {
     expect(c.hard.map((h) => h.skillId)).toEqual(['add']);
   });
 
-  it('найважча тема перша, не більше п’яти', () => {
+  it('найважча тема перша, не більше пʼяти', () => {
     const c = run([
       ...play('g-add', NOW - 3 * H, [false, false, true, true, true, true]),
       ...play('g-sub', NOW - 2 * H, [false, false, false, true, true, true]),

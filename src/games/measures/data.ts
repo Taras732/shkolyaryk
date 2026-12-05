@@ -70,7 +70,7 @@ export const OBJECTS: ObjectFact[] = [
   { emoji: '🐘', name: 'Слон', category: 'mass', value: 5, unitKey: 't' },
   { emoji: '🚚', name: 'Вантажівка', category: 'mass', value: 10, unitKey: 't' },
 
-  // об'єм
+  // обʼєм
   { emoji: '💧', name: 'Крапля', category: 'volume', value: 1, unitKey: 'ml' },
   { emoji: '🥄', name: 'Чайна ложка', category: 'volume', value: 5, unitKey: 'ml' },
   { emoji: '🥤', name: 'Склянка соку', category: 'volume', value: 250, unitKey: 'ml' },
@@ -79,7 +79,7 @@ export const OBJECTS: ObjectFact[] = [
   { emoji: '🪣', name: 'Відро', category: 'volume', value: 10, unitKey: 'l' },
   { emoji: '🛁', name: 'Ванна', category: 'volume', value: 100, unitKey: 'l' },
 
-  // температура (без від'ємних значень — HardOnly)
+  // температура (без відʼємних значень — HardOnly)
   { emoji: '🧊', name: 'Лід', category: 'temp', value: 0, unitKey: 'c' },
   { emoji: '🌤️', name: 'Весняний день', category: 'temp', value: 15, unitKey: 'c' },
   { emoji: '🏠', name: 'Кімната', category: 'temp', value: 21, unitKey: 'c' },

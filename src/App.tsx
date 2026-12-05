@@ -40,7 +40,7 @@ function WebShell({ children }: { children: ReactNode }) {
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initialize);
 
-  // прогрес дітей між пристроями сім'ї: на старті і коли застосунок знову стає видимим
+  // прогрес дітей між пристроями сімʼї: на старті і коли застосунок знову стає видимим
   useEffect(() => {
     void runFamilySync();
     const onVisible = () => document.visibilityState === 'visible' && void runFamilySync();

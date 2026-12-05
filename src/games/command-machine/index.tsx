@@ -99,7 +99,7 @@ function CommandList({ commands }: { commands: Command[] }) {
   );
 }
 
-/** Розв'язок покроково — видно, як стан міняється після КОЖНОЇ команди. */
+/** Розвʼязок покроково — видно, як стан міняється після КОЖНОЇ команди. */
 function TraceView({ start, commands }: { start: State; commands: Command[] }) {
   const steps = trace(start, commands);
   return (
@@ -150,7 +150,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   if (showIntro) return <RulesIntro onStart={() => setShowIntro(false)} />;
 
-  // при помилці показуємо ВЕСЬ ланцюг станів — розв'язок, а не «невірно»
+  // при помилці показуємо ВЕСЬ ланцюг станів — розвʼязок, а не «невірно»
   const reveal = answerState === 'incorrect';
 
   return (

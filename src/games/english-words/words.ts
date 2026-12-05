@@ -18,7 +18,7 @@ export const TOPICS: { id: TopicId; title: string; emoji: string }[] = [
   { id: 'nature', title: 'Природа', emoji: '🌳' },
   { id: 'animals', title: 'Тварини', emoji: '🐾' },
   { id: 'food', title: 'Їжа', emoji: '🍎' },
-  { id: 'family', title: "Сім'я", emoji: '👨‍👩‍👧' },
+  { id: 'family', title: "Сімʼя", emoji: '👨‍👩‍👧' },
   { id: 'colors', title: 'Кольори', emoji: '🎨' },
   { id: 'numbers', title: 'Числа', emoji: '🔢' },
   { id: 'actions', title: 'Дії', emoji: '🏃' },
@@ -31,7 +31,7 @@ const w = (topic: TopicId, rows: [string, string, string][]): Word[] => rows.map
 
 export const WORDS: Word[] = [
   ...w('home', [
-    ['house', 'будинок', '🏠'], ['book', 'книжка', '📖'], ['ball', "м'яч", '⚽'], ['bag', 'сумка', '👜'],
+    ['house', 'будинок', '🏠'], ['book', 'книжка', '📖'], ['ball', "мʼяч", '⚽'], ['bag', 'сумка', '👜'],
     ['chair', 'стілець', '🪑'], ['door', 'двері', '🚪'], ['bed', 'ліжко', '🛏️'], ['car', 'машина', '🚗'],
     ['pen', 'ручка', '🖊️'], ['clock', 'годинник', '🕐'],
   ]),
@@ -56,7 +56,7 @@ export const WORDS: Word[] = [
   ]),
   ...w('family', [
     ['mom', 'мама', '👩'], ['dad', 'тато', '👨'], ['sister', 'сестра', '👧'], ['brother', 'брат', '👦'],
-    ['grandma', 'бабуся', '👵'], ['grandpa', 'дідусь', '👴'], ['baby', 'немовля', '👶'], ['family', "сім'я", '👨‍👩‍👧‍👦'],
+    ['grandma', 'бабуся', '👵'], ['grandpa', 'дідусь', '👴'], ['baby', 'немовля', '👶'], ['family', "сімʼя", '👨‍👩‍👧‍👦'],
   ]),
   ...w('colors', [
     ['red', 'червоний', '🔴'], ['blue', 'синій', '🔵'], ['yellow', 'жовтий', '🟡'], ['green', 'зелений', '🟢'],
@@ -65,8 +65,8 @@ export const WORDS: Word[] = [
   ]),
   ...w('numbers', [
     ['one', 'один', '1️⃣'], ['two', 'два', '2️⃣'], ['three', 'три', '3️⃣'], ['four', 'чотири', '4️⃣'],
-    ['five', "п'ять", '5️⃣'], ['six', 'шість', '6️⃣'], ['seven', 'сім', '7️⃣'], ['eight', 'вісім', '8️⃣'],
-    ['nine', "дев'ять", '9️⃣'], ['ten', 'десять', '🔟'],
+    ['five', "пʼять", '5️⃣'], ['six', 'шість', '6️⃣'], ['seven', 'сім', '7️⃣'], ['eight', 'вісім', '8️⃣'],
+    ['nine', "девʼять", '9️⃣'], ['ten', 'десять', '🔟'],
   ]),
   ...w('actions', [
     ['run', 'бігти', '🏃'], ['jump', 'стрибати', '🦘'], ['swim', 'плавати', '🏊'], ['sing', 'співати', '🎤'],

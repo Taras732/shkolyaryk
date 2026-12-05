@@ -443,7 +443,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
         <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '16px 16px 28px' }}>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <FiveStars filled={five} size={36} />
-            {/* друг v2: як гра сказалась на друзі — прокинувся, з'їв яблучко-знання, ласощі в кошик */}
+            {/* друг v2: як гра сказалась на друзі — прокинувся, зʼїв яблучко-знання, ласощі в кошик */}
             <PetFinish gameId={game.id} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>

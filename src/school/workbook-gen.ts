@@ -1,6 +1,6 @@
 // Glue-шар (C2): збирає WorkbookProblem[] у payload, сумісний з тим, як
 // offline-core.readWorkbookPayload() читає OfflineTask (type='workbook').
-// Чиста функція збірки — без IO/БД (немає обов'язкового запису; це MVP).
+// Чиста функція збірки — без IO/БД (немає обовʼязкового запису; це MVP).
 //
 // Форма payload узгоджена з readWorkbookPayload:
 //   icon/summary/instruction/estimatedMinutes/steps — читає й показує OfflineTaskCard
@@ -39,7 +39,7 @@ export function buildWorkbookPayload(input: GenerateWorkbookInput): WorkbookGenP
   return {
     icon: '📘',
     summary: `${count} ${pluralizeTasks(count)} · рівень ${input.gradeBand}`,
-    instruction: 'Розв’яжи приклади нижче та запиши відповіді.',
+    instruction: 'Розвʼяжи приклади нижче та запиши відповіді.',
     estimatedMinutes: Math.max(1, Math.ceil((count * SECONDS_PER_PROBLEM) / 60)),
     steps: problems.map((p) => p.prompt),
     problems,

@@ -30,6 +30,22 @@ const mockSkills: Skill[] = [
 ];
 
 describe('buildWeeklyReport', () => {
+  it('counts attempts made later on the end day', () => {
+    const report = buildWeeklyReport({
+      attempts: [
+        {
+          id: 'today', profile_id: 'p', skill_id: 'skill-ua-1', game_id: 'g', difficulty: null,
+          correct: 3, total: 4, duration_sec: 30, created_at: '2026-07-14T15:30:00Z',
+        } as Attempt,
+      ],
+      mastery: [],
+      skills: mockSkills,
+      weekEndISO: '2026-07-14',
+    });
+    expect(report.totalGames).toBe(1);
+    expect(report.perDay[6]).toEqual({ date: '2026-07-14', count: 1 });
+  });
+
   it('empty week returns zeros', () => {
     const report = buildWeeklyReport({
       attempts: [],

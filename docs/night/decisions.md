@@ -80,3 +80,11 @@
 - У застосунку прибрано поле сімейного коду зі сторінки `/homework`. Функції `loadFamilyCode`/`saveFamilyCode` лишились: ними користуються синхронізація й звіти.
 - Тести воркера: vitest у `worker/homework` (додано в devDependencies), скрипт `npm run test:worker` додано в `check`. На новій машині спершу `npm --prefix worker/homework install`.
 - e2e `homework.spec.ts`: другий тест іде лише зі збіркою, де задано `PW_HOMEWORK_API` (у звичайному `check` пропускається). Я його запускав так: `PW_HOMEWORK_API=https://w.invalid/explain npx playwright test e2e/homework.spec.ts` — 2 пройшли.
+
+## Задача 7 (🟠 вади)
+- Апостроф: усі `'` і `’` між двома українськими літерами в `src/**/*.ts(x)` замінено на `ʼ` (U+02BC), як у більшості програми. Замінено 252 місця, зокрема в коментарях. Скасувати: `git revert` коміту задачі 7.
+- Тиждень у звіті тепер включає весь останній день (до 23:59:59 UTC). Додано тест `counts attempts made later on the end day`.
+- Кабінет: гра підписана назвою з реєстру («Гра», якщо id невідомий); предмет — українською з `SUBJECT_META`.
+- Вада №2 (/parent напряму, «Учні 0») уже виправлена в задачі 5.
+- Не робив: 🟡 (за планом), прозові тексти без людського вичитування.
+- Перевірка: `npm run check` → 651 passed, 7 skipped. Знімок: `docs/night/shots/cabinet-phone.png` (і tablet), відкрив очима.

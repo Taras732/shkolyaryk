@@ -61,7 +61,7 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
     const slot = ITEMS[id].slot;
     const next = { ...outfit, [slot]: outfit[slot] === id ? undefined : id };
     setOutfit(next);
-    try { localStorage.setItem(okey(profileId), JSON.stringify(next)); } catch { /* без пам'яті — до перезавантаження */ }
+    try { localStorage.setItem(okey(profileId), JSON.stringify(next)); } catch { /* без памʼяті — до перезавантаження */ }
     setFace('laugh');
     window.setTimeout(() => setFace('smile'), 900);
   };

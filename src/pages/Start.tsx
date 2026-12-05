@@ -227,7 +227,7 @@ export default function Start() {
     try {
       localStorage.setItem(ROLE_KEY, r);
     } catch {
-      // без пам'яті — не біда
+      // без памʼяті — не біда
     }
     if (r === 'student' && (level === 'preschool' || level === 'toddler')) setLevel('grade1');
   };
@@ -236,7 +236,7 @@ export default function Start() {
     try {
       localStorage.setItem(ROLE_KEY, role);
     } catch {
-      // без пам'яті — не біда
+      // без памʼяті — не біда
     }
     await (mailNew ? signUp(email.trim(), pw, { photoAi: agreePhoto }) : signIn(email.trim(), pw));
     // увійшли — профілі підвантажаться під акаунт, далі вирішить той самий ефект маршруту

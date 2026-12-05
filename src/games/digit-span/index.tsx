@@ -97,7 +97,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   if (phase === 'show') {
     return (
-      <PromptCard question="Запам'ятай!" answerState="idle">
+      <PromptCard question="Запамʼятай!" answerState="idle">
         <div
           style={{
             textAlign: 'center',
@@ -180,15 +180,15 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
 const digitSpan: GameDefinition<Payload, string> = {
   id: 'digit-span',
-  title: "Запам'ятай цифри",
+  title: "Запамʼятай цифри",
   subject: 'memory',
   levels: ['L0', 'L3'],
   icon: '🔟',
-  description: "Запам'ятай ряд цифр і введи його.",
+  description: "Запамʼятай ряд цифр і введи його.",
   accent: '#EEEBFF',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default digitSpan;

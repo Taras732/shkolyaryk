@@ -4,7 +4,7 @@ import { BOARD_DONE } from '../types';
 
 /**
  * Спільне для ігор-головоломок: одне поле на рівень, гра сама вирішує, коли
- * розв'язано. «Помилок» тут майже немає — це пошук способу, а не тест;
+ * розвʼязано. «Помилок» тут майже немає — це пошук способу, а не тест;
  * помилкою рахується лише явна хибна перевірка («Готово», а не порівну).
  */
 export type Answer = typeof BOARD_DONE;
@@ -14,7 +14,7 @@ export function boardLevel<P>(difficulty: Difficulty, payload: P, id = 'board', 
   return { difficulty, rounds: Array.from({ length: rounds }, () => round) };
 }
 
-/** Коли задачу розв'язано — коротка пауза на радість, потім фініш. */
+/** Коли задачу розвʼязано — коротка пауза на радість, потім фініш. */
 export function useFinish(done: boolean, onAnswer: (a: Answer) => void, delay = 1400) {
   useEffect(() => {
     if (!done) return;

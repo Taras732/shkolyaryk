@@ -99,7 +99,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   return (
     <>
-      <PromptCard question="Розв'яжи задачу" answerState={answerState} plain>
+      <PromptCard question="Розвʼяжи задачу" answerState={answerState} plain>
         <div style={{ fontSize: 38, textAlign: 'center', marginBottom: 6 }}>{emoji}</div>
         <div data-testid="wp-text" style={{ fontSize: 16, fontWeight: 700, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.4 }}>{text}</div>
       </PromptCard>
@@ -173,7 +173,7 @@ const wordProblems: GameDefinition<WordProblemPayload, number> = {
   subject: 'math',
   levels: ['L3'],
   icon: '📚',
-  description: "Прочитай, обери дію і розв'яжи задачу.",
+  description: "Прочитай, обери дію і розвʼяжи задачу.",
   accent: '#FFE1EC',
   // skillIds по складності: легша → простіші текстові задачі (нижчий grade_band).
   skillIds: {

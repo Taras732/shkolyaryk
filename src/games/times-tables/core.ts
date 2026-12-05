@@ -197,7 +197,7 @@ export function buildSession(mode: Mode, difficulty: Difficulty, stats: FactStat
   return seq.map((f) => toQuestion(f, Math.max(2, difficulty) as Difficulty, rng));
 }
 
-/** Куди повернути помилкове питання в черзі: через 3 інших, щоб не відповідала з короткої пам'яті. */
+/** Куди повернути помилкове питання в черзі: через 3 інших, щоб не відповідала з короткої памʼяті. */
 export const REQUEUE_GAP = 3;
 
 export function requeue(queue: Question[], index: number): Question[] {
@@ -207,7 +207,7 @@ export function requeue(queue: Question[], index: number): Question[] {
 }
 
 /**
- * EP1 для множення: повторюване додавання + стратегія «від п'ятірки» для
+ * EP1 для множення: повторюване додавання + стратегія «від пʼятірки» для
  * великих множників (до ×5 діти зазвичай уже знають — спираємось на відоме).
  */
 export function explainMultiply(a: number, b: number, answer: number): GameExplain {
@@ -220,7 +220,7 @@ export function explainMultiply(a: number, b: number, answer: number): GameExpla
   } else {
     const chain = [`5 × ${value} = ${5 * value}`];
     for (let t = 6; t <= times; t++) chain.push(`ще ${value} → ${t * value}`);
-    steps.push(`Від п'ятірки: ${chain.join(', ')}`);
+    steps.push(`Від пʼятірки: ${chain.join(', ')}`);
   }
 
   if (answer === a + b) {

@@ -5,7 +5,7 @@ import { LOOK_ALIKE } from '../shared/look-alike';
 import { buildTasks as buildSameTasks } from '../find-same/generate';
 import { generate as shadowGen, SHADOW_SET } from '../find-shadow/generate';
 
-/** Розв'язати пошуком у ширину — доводить, що розкладка складна в принципі. */
+/** Розвʼязати пошуком у ширину — доводить, що розкладка складна в принципі. */
 function solvable(b: number[], n: number): boolean {
   const seen = new Set([b.join()]);
   let frontier = [b];
@@ -28,7 +28,7 @@ function solvable(b: number[], n: number): boolean {
   return frontier.some(isSolved);
 }
 
-describe("п'ятнашки", () => {
+describe("пʼятнашки", () => {
   it('розкладка не складена і розв\'язна', () => {
     for (let i = 0; i < 20; i++) {
       const b = shuffleByMoves(LEVELS[2].n, LEVELS[2].moves);

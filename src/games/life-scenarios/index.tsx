@@ -110,7 +110,7 @@ function Component({ round, disabled, answerState, onAnswer, onMistake }: GameCo
 
   // Наслідок показує САМ компонент, тому GameShell дізнається про вибір лише
   // після «Далі». Не найкращий вибір не фарбується червоним: у вчинках немає
-  // «помилки» — є наслідок, а червона рамка запам'яталась би замість уроку.
+  // «помилки» — є наслідок, а червона рамка запамʼяталась би замість уроку.
   const next = () => {
     if (!chosen) return;
     if (chosen.isBest) onAnswer(chosen.label);

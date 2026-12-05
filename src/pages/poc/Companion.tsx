@@ -12,7 +12,7 @@ import { resolvePlan } from '@/school/plan-resolve';
 /**
  * PoC звірятка v2 — «Друг-учень» (концепція B) + дотики з A.
  * «Дружимо»: дотики по зонах, морквина, сон. «Навчи зайчика»: дитина вчить звірятко
- * букв — шукає букву для нього або виправляє його помилку; звірятко запам'ятовує.
+ * букв — шукає букву для нього або виправляє його помилку; звірятко запамʼятовує.
  */
 type Mode = 'friend' | 'teach';
 const LETTERS = ['А', 'О', 'У', 'М', 'Т', 'Н', 'Л', 'С'];
@@ -43,7 +43,7 @@ const askText = (r: Round, first: boolean) =>
 export default function Companion() {
   const pet = usePet(); // друг дитини, обраний на вході
   const profile = useProfileStore((s) => s.activeProfile);
-  // їжа: зароблена сьогодні (кроки плану + вільні ігри) мінус уже з'їдена
+  // їжа: зароблена сьогодні (кроки плану + вільні ігри) мінус уже зʼїдена
   const earned = useMemo(() => (profile ? earnedToday(readLog(profile.id), resolvePlan(profile).slice(0, 3).map((s) => s.gameId)) : 0), [profile]);
   const [eaten, setEaten] = useState(() => (profile ? eatenToday(profile.id) : 0));
   const left = Math.max(0, earned - eaten);
@@ -122,7 +122,7 @@ export default function Companion() {
     if (!round || round.kind !== 'check') return;
     const right = round.shown === round.target;
     if (yes === right) {
-      react('happy', right ? `Так! Це ${round.target}! Запам'ятаю!` : `Дякую, що виправив! Це була буква ${round.shown}.`, 2000);
+      react('happy', right ? `Так! Це ${round.target}! Запамʼятаю!` : `Дякую, що виправив! Це була буква ${round.shown}.`, 2000);
       next(learned(right ? round.target : round.shown));
     } else react('sad', 'Ой, а мені здається інакше… Подивись уважніше!', 1500);
   };

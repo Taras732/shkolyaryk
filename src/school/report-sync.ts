@@ -54,7 +54,7 @@ export async function fetchTodayReport(): Promise<string | null> {
   }
 }
 
-/** Прив'язати Telegram: батько вже написав боту /start — воркер запам'ятовує чат і шле пробний звіт. */
+/** Привʼязати Telegram: батько вже написав боту /start — воркер запамʼятовує чат і шле пробний звіт. */
 export async function linkTelegram(): Promise<'ok' | 'no_start' | 'no_token' | 'error'> {
   const code = loadFamilyCode();
   if (!HOMEWORK_API || !code) return 'error';

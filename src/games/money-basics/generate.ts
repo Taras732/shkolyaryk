@@ -50,7 +50,7 @@ export const PRODUCTS: Product[] = [
   { emoji: '🥐', name: 'Круасан' },
   { emoji: '🧃', name: 'Сік' },
   { emoji: '🍫', name: 'Шоколадка' },
-  { emoji: '⚽', name: "М'яч" },
+  { emoji: '⚽', name: "Мʼяч" },
   { emoji: '📕', name: 'Книга' },
   { emoji: '🎈', name: 'Кулька' },
   { emoji: '🧸', name: 'Іграшка' },
@@ -105,7 +105,7 @@ export type MoneyScale = Pick<BandConfig, 'hrnPool' | 'kopChance' | 'countRange'
  * зі старого `denominationsForClass`/`paramsFor` у main). На відміну від
  * `CONFIG_BY_BAND` (band-вісь), ця вісь масштабує суми/номінали за НАВЧАЛЬНИМ
  * КЛАСОМ: 1 клас — монети+банкноти до 20 грн (без копійок), 2 клас — до 100 грн,
- * 3 клас — до 500 грн + копійки (як у старому коді, копійки з'являлись з 3
+ * 3 клас — до 500 грн + копійки (як у старому коді, копійки зʼявлялись з 3
  * класу), 4 клас — повний номінальний ряд до 1000 грн.
  */
 export const CLASS_MONEY_CONFIG: Record<ClassLevel, MoneyScale> = {

@@ -78,7 +78,7 @@ describe('generateWorkbook — count дотримано', () => {
     expect(generateWorkbook({ gradeBand: 'L1', count: 0, seed: 1 })).toHaveLength(0);
   });
 
-  it("від'ємний/дробовий count нормалізується до 0/floor", () => {
+  it("відʼємний/дробовий count нормалізується до 0/floor", () => {
     expect(generateWorkbook({ gradeBand: 'L1', count: -5, seed: 1 })).toEqual([]);
     expect(generateWorkbook({ gradeBand: 'L1', count: 3.9, seed: 1 })).toHaveLength(3);
   });

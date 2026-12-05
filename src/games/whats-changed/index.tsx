@@ -129,11 +129,11 @@ const whatsChanged: GameDefinition<Payload, string> = {
   subject: 'memory',
   levels: ['L0', 'L3'],
   icon: '🔎',
-  description: "Запам'ятай і знайди, що змінилось.",
+  description: "Запамʼятай і знайди, що змінилось.",
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default whatsChanged;

@@ -112,7 +112,7 @@ describe('readActivityPayload', () => {
       icon: 42,
       materials: 'не масив',
       steps: [1, 2, 'валідний крок'],
-      estimatedMinutes: 'п’ять',
+      estimatedMinutes: 'пʼять',
       adultHelp: 'колись-не-валідне-значення',
     } as unknown as Record<string, unknown>);
     expect(view.icon).toBe('🧩');

@@ -24,7 +24,7 @@ export function addSticker(profileId: string | undefined, section: AlbumSection,
   try {
     localStorage.setItem(key(profileId), JSON.stringify(a));
   } catch {
-    // без пам'яті наліпка не збережеться
+    // без памʼяті наліпка не збережеться
   }
   return true;
 }

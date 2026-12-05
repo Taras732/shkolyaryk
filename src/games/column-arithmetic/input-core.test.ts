@@ -11,7 +11,7 @@ describe('Q17 — ввід стовпчиком іде З ОДИНИЦЬ (спр
 
     e = addDigit(e, '4', 3);
     expect(e).toBe('42');
-    expect(inputCells(e, 3)).toEqual(['', '4', '2']); // 2 НЕ з'їхала вліво
+    expect(inputCells(e, 3)).toEqual(['', '4', '2']); // 2 НЕ зʼїхала вліво
 
     e = addDigit(e, '1', 3);
     expect(e).toBe('142');

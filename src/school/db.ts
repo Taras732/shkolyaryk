@@ -40,7 +40,7 @@ const write = (key: string, v: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(v));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 };
 

@@ -48,7 +48,7 @@ function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: Clas
   return { difficulty, rounds };
 }
 
-/** З'єднання між колесами. Пас видно — інакше правило виглядало б порушеним. */
+/** Зʼєднання між колесами. Пас видно — інакше правило виглядало б порушеним. */
 function Link({ kind }: { kind: LinkKind }) {
   const text = kind === 'gear' ? '' : kind === 'belt' ? '═══' : '═╳═';
   return (
@@ -87,7 +87,7 @@ function Wheel({ dir, ask = false }: { dir?: Direction; ask?: boolean }) {
   );
 }
 
-/** Ланцюг. `reveal` — показати напрямки всіх коліс (розв'язок після відповіді). */
+/** Ланцюг. `reveal` — показати напрямки всіх коліс (розвʼязок після відповіді). */
 function ChainView({ chain, reveal = false }: { chain: Chain; reveal?: boolean }) {
   const dirs = allDirections(chain);
   const last = wheelCount(chain) - 1;
@@ -133,7 +133,7 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
       </div>
 
       <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.45, margin: '0 0 14px' }}>
-        Це не треба запам’ятовувати — це можна <b>простежити</b> 🎯
+        Це не треба запамʼятовувати — це можна <b>простежити</b> 🎯
       </p>
 
       <button type="button" className="g-btn primary" onClick={onStart}>
@@ -153,7 +153,7 @@ function SchoolGears({ round, disabled, answerState, onAnswer }: GameComponentPr
   const { chain } = round.payload;
   const [showIntro, setShowIntro] = useState(true);
 
-  // Розв'язок показуємо, коли дитина помилилась: видно ВЕСЬ ланцюг причин,
+  // Розвʼязок показуємо, коли дитина помилилась: видно ВЕСЬ ланцюг причин,
   // а не просто «невірно» — це і є різниця між уроком і тестом.
   const reveal = answerState === 'incorrect';
 

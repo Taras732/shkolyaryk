@@ -27,7 +27,7 @@ function save(id: string, p: ReadingProgress) {
   try {
     localStorage.setItem(keyFor(id), JSON.stringify(p));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 }
 

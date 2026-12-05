@@ -124,7 +124,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   if (phase === 'show') {
     return (
-      <PromptCard question="Запам'ятай ряд!" answerState="idle">
+      <PromptCard question="Запамʼятай ряд!" answerState="idle">
         <div
           style={{
             textAlign: 'center',
@@ -190,7 +190,7 @@ const reverseSequence: GameDefinition<Payload, string> = {
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default reverseSequence;

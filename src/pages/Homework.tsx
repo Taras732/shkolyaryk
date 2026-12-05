@@ -171,7 +171,7 @@ export default function Homework() {
                   );
                 })}
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-mut)', marginTop: 8 }}>
-                  ＋ додає слово в «Мої слова» — воно з'явиться в повторенні.
+                  ＋ додає слово в «Мої слова» — воно зʼявиться в повторенні.
                 </div>
               </div>
             )}

@@ -6,7 +6,7 @@ const GIVEN = { 1: 10, 2: 7, 3: 18 } as const;
 
 describe('sudoku: поле має єдиний розв\'язок', () => {
   for (const d of [1, 2, 3] as const) {
-    it(`рівень ${d}: 200 полів, жодного з двома розв'язками`, () => {
+    it(`рівень ${d}: 200 полів, жодного з двома розвʼязками`, () => {
       for (let i = 0; i < 200; i++) {
         const { puzzle, size, solution } = sudoku.generate(d, 'L3').rounds[0].payload as { puzzle: (number | null)[][]; size: Size; solution: number[][] };
         expect(countSolutions(puzzle, size)).toBe(1);

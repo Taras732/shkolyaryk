@@ -12,7 +12,8 @@ import { getOrCreateTodayPlan } from '@/school/planner';
 import { completeOfflineTask } from '@/school/offline';
 import { describeOfflineTask } from '@/school/offline-core';
 import { countCompleted, partitionPlanItems, sortPlanItems } from '@/pages/dayplan-core';
-import { GAMES, gameSkills, getGame, profileClass } from '@/games/registry';
+import { GAMES, gameSkills, getGame, profileClass, SUBJECT_META } from '@/games/registry';
+import type { Subject } from '@/games/types';
 import { CLASS_META } from '@/games/types';
 import type { WeeklyReport as WeeklyReportData } from '@/school/report-core';
 import WeeklyReportCard from '@/components/WeeklyReport';
@@ -113,7 +114,7 @@ export default function ParentDashboard() {
   const streak = useMemo(() => computeStreakDays(attempts, new Date().toISOString().slice(0, 10)), [attempts]);
 
   // P1 — головна відповідь батькові: не «60% прогресу», а «де затик і що робити».
-  // skillId → ігри, що тренують навичку (беремо з реєстру: та сама прив'язка, що живить mastery).
+  // skillId → ігри, що тренують навичку (беремо з реєстру: та сама привʼязка, що живить mastery).
   const gamesBySkill = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const g of GAMES) {
@@ -148,7 +149,7 @@ export default function ParentDashboard() {
 
   const formatGameLabel = (gameId: string | null) => {
     if (!gameId) return 'Гра';
-    return gameId.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    return getGame(gameId)?.title ?? 'Гра';
   };
 
   const formatDay = (iso: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short' }).format(new Date(iso));
@@ -332,7 +333,7 @@ export default function ParentDashboard() {
                       <div className="font-display" style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '8px' }}>ДЕ ВАЖКО</div>
                       {cabinet.hard.length === 0 ? (
                         <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                          Поки що нічого тривожного. Тема з’явиться тут, коли дитина дасть щонайменше 5 відповідей і часто помилятиметься.
+                          Поки що нічого тривожного. Тема зʼявиться тут, коли дитина дасть щонайменше 5 відповідей і часто помилятиметься.
                         </div>
                       ) : (
                         cabinet.hard.map((h) => (
@@ -407,7 +408,7 @@ export default function ParentDashboard() {
                     {subjectsProgress.map((subj) => (
                       <div key={subj.subject} className="card-clay" style={{ padding: '16px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)' }}>{subj.subject}</div>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)' }}>{SUBJECT_META[subj.subject as Subject]?.title ?? subj.subject}</div>
                           <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)' }}>{subj.masteryPct}%</div>
                         </div>
                         <div
