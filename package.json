@@ -11,8 +11,9 @@
     "e2e": "vitest run --config vitest.e2e-list.config.ts && playwright test",
     "e2e:solve": "vitest run --config vitest.e2e-list.config.ts && playwright test --config playwright.solve.config.ts",
     "e2e:play": "vitest run --config vitest.e2e-list.config.ts && playwright test e2e/playthrough.spec.ts",
-    "check": "tsc --noEmit && npm run lint && npm run test && npm run e2e",
-    "preview": "vite preview"
+    "check": "tsc --noEmit && npm run lint && npm run test && npm run test:worker && npm run e2e",
+    "preview": "vite preview",
+    "test:worker": "npm --prefix worker/homework test"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

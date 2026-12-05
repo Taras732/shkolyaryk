@@ -10,6 +10,9 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179"
 REPORT_HOUR = "20"
+# Ліміт ІІ-помічника: запитів на батьківський акаунт за добу (за Києвом). Не задано — 10.
+DAILY_LIMIT = "10"
+# Секрет (не тут): wrangler secret put SUPABASE_JWT_SECRET — перевірка токена акаунта.
 
 # Вечірній звіт батькам у Telegram: події ігор з пристроїв дітей → KV → щогодинний cron,
 # що надсилає підсумок о REPORT_HOUR за Києвом (так перехід на зимовий час не зсуває звіт).

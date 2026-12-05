@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { takeQuota, verifyCaller, type LimitEnv } from './limit';
 import { SyncBody, sync } from './sync';
 import { Event, buildReport, linkTelegram, scheduledReport, sendTelegram, storeEvent, type ReportEnv } from './report';
 
@@ -15,10 +16,11 @@ import { Event, buildReport, linkTelegram, scheduledReport, sendTelegram, storeE
  * (`deepseek-v4-pro` картинку не бачить, перевірено 07.10).
  *
  * Ключ живе тільки тут (секрет воркера), у застосунок не потрапляє.
- * Від чужих запитів — сімейний код (секрет FAMILY_CODE) і список дозволених origin.
+ * Від чужих запитів — список дозволених origin. Пояснення завдань: токен батьківського акаунта,
+ * згода на фото і добовий ліміт (DAILY_LIMIT, за замовчуванням 10) на акаунт. Решта шляхів — сімейний код (FAMILY_CODE).
  */
 
-interface Env extends ReportEnv {
+interface Env extends ReportEnv, LimitEnv {
   DEEPSEEK_API_KEY: string;
   FAMILY_CODE: string;
   ALLOWED_ORIGINS: string;
@@ -70,7 +72,7 @@ function cors(origin: string | null, env: Env): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Family-Code',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Family-Code, Authorization',
     Vary: 'Origin',
   };
 }
@@ -124,9 +126,10 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers });
     if (!headers['Access-Control-Allow-Origin']) return json({ error: 'origin' }, 403, {});
-    if (!sameCode(req.headers.get('X-Family-Code') ?? '', env.FAMILY_CODE ?? '')) return json({ error: 'code' }, 401, headers);
 
     const path = new URL(req.url).pathname;
+    const isExplain = req.method === 'POST' && (path === '/' || path === '/explain');
+    if (!isExplain && !sameCode(req.headers.get('X-Family-Code') ?? '', env.FAMILY_CODE ?? '')) return json({ error: 'code' }, 401, headers);
     // подія гри з пристрою дитини — для вечірнього звіту
     if (path === '/event' && req.method === 'POST') {
       const parsed = Event.safeParse(await req.json().catch(() => null));
@@ -153,7 +156,11 @@ export default {
       const sent = await sendTelegram(env, text);
       return json({ ok: true, who, sent }, 200, headers);
     }
-    if (req.method !== 'POST' || (path !== '/' && path !== '/explain')) return json({ error: 'not_found' }, 404, headers);
+    if (!isExplain) return json({ error: 'not_found' }, 404, headers);
+
+    const caller = await verifyCaller(req.headers.get('Authorization'), env);
+    if (!caller) return json({ error: 'auth' }, 401, headers);
+    if (!caller.photoAi) return json({ error: 'consent' }, 403, headers);
 
     let image: string;
     try {
@@ -164,6 +171,9 @@ export default {
       return json({ error: 'bad_request' }, 400, headers);
     }
     if (image.length > MAX_IMAGE_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return json({ error: 'image' }, 413, headers);
+
+    const quota = await takeQuota(env, caller.account);
+    if (!quota.allowed) return json({ error: 'limit', limit: quota.limit }, 429, headers);
 
     try {
       const out = await explain(image, env);
