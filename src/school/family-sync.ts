@@ -81,13 +81,14 @@ export function fingerprint(s: string): string {
 type Meta = Record<string, Record<string, string>>;
 /** Відбитки окремо для кожного акаунта: у новому акаунті перша синхронізація шле все, що є на пристрої. */
 const metaKey = (account: string) => (account ? `${META}:${account}` : META);
-const readMeta = (account: string): Meta => {
+const parseMeta = (raw: string | null): Meta => {
   try {
-    return JSON.parse(get(metaKey(account)) ?? '{}');
+    return JSON.parse(raw ?? '{}');
   } catch {
     return {};
   }
 };
+const readMeta = (account: string): Meta => parseMeta(get(metaKey(account)));
 
 function guestProfiles(): Profile[] {
   try {
@@ -141,11 +142,16 @@ function writeBlock(pid: string, name: string, data: string) {
  */
 export function collectChanges(profileIds: string[], isGuest: boolean, now: number, account = ''): States {
   const meta = readMeta(account);
+  // Перша синхронізація під акаунтом: блоки, які не змінились з останньої синхронізації старим
+  // способом, шлемо з часом 0 — вони заповнять лише порожні місця на сервері, але не затруть
+  // свіжіший прогрес з іншого пристрою.
+  const legacy = account && get(metaKey(account)) === null ? parseMeta(get(META)) : {};
   const states: States = {};
   for (const pid of profileIds) {
     for (const [name, data] of Object.entries(readBlocks(pid, isGuest))) {
-      if (meta[pid]?.[name] === fingerprint(data)) continue;
-      (states[pid] ??= {})[name] = { data, at: now };
+      const fp = fingerprint(data);
+      if (meta[pid]?.[name] === fp) continue;
+      (states[pid] ??= {})[name] = { data, at: legacy[pid]?.[name] === fp ? 0 : now };
     }
   }
   return states;

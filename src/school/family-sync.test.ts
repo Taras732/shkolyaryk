@@ -52,6 +52,20 @@ describe('family-sync', () => {
     expect(Object.keys(collectChanges(['k1'], false, 500, 'acc-b').k1)).toEqual(['tables']);
   });
 
+  it('перша синхронізація під акаунтом: старий незмінений блок іде з часом 0, змінений — з часом «зараз»', () => {
+    mem.set('shk.tt.v2.k1', 'old-tables');
+    mem.set('shk.en.v1.k1', 'w1');
+    applyDoc({ profiles: [], states: collectChanges(['k1'], false, 100) }, false);
+    mem.set('shk.en.v1.k1', 'w2');
+    const first = collectChanges(['k1'], false, 300, 'acc-a');
+    expect(first.k1.tables).toEqual({ data: 'old-tables', at: 0 });
+    expect(first.k1.words).toEqual({ data: 'w2', at: 300 });
+    // сервер має свіжіші таблиці з іншого пристрою — застарілий пристрій їх не затирає, а отримує
+    applyDoc({ profiles: [], states: { k1: { tables: { data: 'new-tables', at: 250 }, words: first.k1.words } } }, false, 'acc-a');
+    expect(mem.get('shk.tt.v2.k1')).toBe('new-tables');
+    expect(collectChanges(['k1'], false, 400, 'acc-a')).toEqual({});
+  });
+
   it('відбиток розрізняє однакові за довжиною рядки', () => {
     expect(fingerprint('ab')).not.toBe(fingerprint('ba'));
   });
