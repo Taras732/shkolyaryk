@@ -300,6 +300,7 @@ function ReportPanel() {
     ok: "✅ Telegram підʼєднано — пробний звіт уже в чаті.",
     no_start: 'Спершу напишіть боту /start у Telegram, потім натисніть ще раз.',
     no_token: 'Бот ще не налаштований на сервері.',
+    telegram_off: 'Звіт у Telegram для вашої сімʼї поки не ввімкнений.',
     error: 'Не вдалося. Спробуйте пізніше.',
   } as const;
   return (
@@ -307,7 +308,7 @@ function ReportPanel() {
       <div style={{ ...h, marginTop: 0 }}>Вечірній звіт у Telegram</div>
       {signedIn ? (
         <>
-          <div style={small}>✅ Цей пристрій у сімʼї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
+          <div style={small}>✅ Цей пристрій у сімʼї: прогрес дітей спільний з іншими пристроями, події збираються для звіту дня.</div>
           <SyncLine />
           <button
             className="g-btn soft"

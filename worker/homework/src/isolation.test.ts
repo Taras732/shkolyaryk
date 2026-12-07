@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
 import { scheduledReport } from './report';
 
@@ -40,11 +40,15 @@ async function req(env: unknown, path: string, token: string | null, method = 'P
 }
 
 const syncBody = (id: string, data: string) => ({ profiles: [{ id, name: id }], states: { [id]: { tables: { data, at: 1 } } } });
-const event = (id: string, name: string) => ({
+const event = (id: string, name: string, title = 'Гра') => ({
   kid: { id, name },
   day: new Date().toISOString().slice(0, 10),
   type: 'game',
-  game: { id: 'g', title: 'Гра', icon: '🎲', difficulty: 1, mistakes: 0 },
+  game: { id: 'g', title, icon: '🎲', difficulty: 1, mistakes: 0 },
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('дані родин розділені', () => {
@@ -69,6 +73,32 @@ describe('дані родин розділені', () => {
     const tb = ((await (await req(env, '/report', b, 'GET')).json()) as { text: string }).text;
     expect(ta).toContain('Дитина А');
     expect(tb).not.toContain('Дитина А');
+  });
+
+  it('/report: однаковий id дитини у двох акаунтах — дні не змішуються', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    const b = await jwt('acc-b');
+    await req(env, '/event', a, 'POST', event('k1', 'Дитина А', 'Гра родини А'));
+    await req(env, '/event', b, 'POST', event('k1', 'Дитина Б', 'Гра родини Б'));
+    const ta = ((await (await req(env, '/report', a, 'GET')).json()) as { text: string }).text;
+    const tb = ((await (await req(env, '/report', b, 'GET')).json()) as { text: string }).text;
+    expect(ta).toContain('Гра родини А');
+    expect(ta).not.toContain('Гра родини Б');
+    expect(tb).toContain('Гра родини Б');
+    expect(tb).not.toContain('Гра родини А');
+    const days = [...env.REPORTS.m.keys()].filter((k) => k.startsWith('day:')).sort();
+    expect(days).toHaveLength(2);
+    expect(days[0]).toMatch(/^day:acc-a:.+:k1$/);
+    expect(days[1]).toMatch(/^day:acc-b:.+:k1$/);
+  });
+
+  it('/event і /sync з токеном, але поганим тілом — 400, нічого не записано', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    expect((await req(env, '/event', a, 'POST', { kid: 1 })).status).toBe(400);
+    expect((await req(env, '/sync', a, 'POST', { states: 'x' })).status).toBe(400);
+    expect(env.REPORTS.m.size).toBe(0);
   });
 
   it('без токена, з поганим токеном і зі старим X-Family-Code — 401', async () => {
@@ -114,7 +144,6 @@ describe('Telegram лише для TG_REPORT_ACCOUNT', () => {
       expect((await req(env, '/telegram/link', await jwt('acc-b'))).status).toBe(403);
     }
     expect(f).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 
   it('/telegram/link для свого акаунта — шле звіт цього акаунта', async () => {
@@ -123,7 +152,6 @@ describe('Telegram лише для TG_REPORT_ACCOUNT', () => {
     const env = mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', TG_REPORT_ACCOUNT: 'acc-a' });
     expect((await req(env, '/telegram/link', await jwt('acc-a'))).status).toBe(200);
     expect(f).toHaveBeenCalledOnce();
-    vi.unstubAllGlobals();
   });
 
   it('cron без TG_REPORT_ACCOUNT нічого не шле; із ним — лише його звіт', async () => {
@@ -134,6 +162,9 @@ describe('Telegram лише для TG_REPORT_ACCOUNT', () => {
     const env = mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1' });
     env.REPORTS.m.set('kids:acc-a', JSON.stringify({ k1: 'Дитина А' }));
     env.REPORTS.m.set('kids:acc-b', JSON.stringify({ k2: 'Дитина Б' }));
+    const kidDay = (name: string, title: string) => JSON.stringify({ name, games: [{ title, icon: '🎲', difficulty: 1, mistakes: 0 }], afterSchoolDone: false, shaky: [], stickers: [] });
+    env.REPORTS.m.set(`day:acc-a:${day}:k1`, kidDay('Дитина А', 'Гра родини А'));
+    env.REPORTS.m.set(`day:acc-b:${day}:k2`, kidDay('Дитина Б', 'Гра родини Б'));
     await scheduledReport(env, hour20);
     expect(f).not.toHaveBeenCalled();
     await scheduledReport({ ...env, TG_REPORT_ACCOUNT: 'acc-a' }, hour20);
@@ -141,7 +172,7 @@ describe('Telegram лише для TG_REPORT_ACCOUNT', () => {
     const sent = JSON.parse((f.mock.calls[0] as unknown as [string, { body: string }])[1].body).text as string;
     expect(sent).toContain('Дитина А');
     expect(sent).not.toContain('Дитина Б');
-    expect(day).toBeTruthy();
-    vi.unstubAllGlobals();
+    expect(sent).toContain('Гра родини А');
+    expect(sent).not.toContain('Гра родини Б');
   });
 });

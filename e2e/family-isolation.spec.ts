@@ -20,8 +20,10 @@ async function passGate(page: import('@playwright/test').Page) {
 test('для батьків: з входом запити воркера йдуть з токеном, без сімейного коду', async ({ page }, info) => {
   test.skip(!process.env.PW_HOMEWORK_API, 'потрібна збірка з VITE_HOMEWORK_API');
   const seen: Record<string, string>[] = [];
+  const paths: string[] = [];
   await page.route(/w\.invalid/, async (route) => {
     seen.push(route.request().headers());
+    paths.push(new URL(route.request().url()).pathname);
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: '<b>Звіт</b>', profiles: [], states: {} }) });
   });
   await page.addInitScript((s) => {
@@ -29,6 +31,8 @@ test('для батьків: з входом запити воркера йду�
     localStorage.setItem('shk.homework.code', 'old-code'); // старий код не має іти
   }, signedIn());
   await page.goto('/family');
+  // синхронізація на старті: сесія зʼявляється не одразу, але /sync має піти без жодних дій
+  await expect.poll(() => paths.some((p) => p.endsWith('/sync'))).toBe(true);
   await passGate(page);
   await expect(page.getByText('Вечірній звіт у Telegram')).toBeVisible();
   await expect(page.getByText('Забути код')).toHaveCount(0);

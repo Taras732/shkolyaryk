@@ -37,7 +37,8 @@ npm run build
 ```
 - Для `check` `.env` не потрібен: тести мають власні заглушки й не ходять у справжню базу.
 - Браузер для `e2e` на новій машині: `npx playwright install chromium`. Для `test:worker` — `npm --prefix worker/homework install`.
-- Воркер, шлях `/explain`: токен акаунта (секрет `SUPABASE_JWT_SECRET`), згода на фото, ліміт `DAILY_LIMIT` (типово 10) на акаунт за добу. Інші шляхи — `X-Family-Code`.
+- Воркер: усі шляхи — `Authorization: Bearer <токен акаунта Supabase>` (ES256 через JWKS з `SUPABASE_URL`; HS256 лише із секретом `SUPABASE_JWT_SECRET`), без токена 401. `/explain` ще й згода на фото і ліміт `DAILY_LIMIT` (типово 10) на акаунт за добу. Дані в KV окремо для кожного акаунта (`sync:v1:<sub>`, `kids:<sub>`, `day:<sub>:…`). Telegram-звіт лише для `TG_REPORT_ACCOUNT`; `LEGACY_FAMILY_ACCOUNT` одноразово отримує старий `sync:v1`. `X-Family-Code`/`FAMILY_CODE` застарілі. Клієнт бере заголовок з `workerAuthHeaders()` (`src/school/worker-auth.ts`); без сесії запит не йде.
+- e2e кабінету з воркером (`homework.spec.ts`, `family-isolation.spec.ts`) у `check` пропускаються; запуск: `PW_HOMEWORK_API=https://w.invalid/explain npm run e2e -- e2e/homework.spec.ts e2e/family-isolation.spec.ts`.
 - Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play` / `e2e:solve`, а не голим `npx playwright test`.
 - Як відкрити застосунок за дитину без входу — `asChild()` в `e2e/app.ts`; гра за адресою `/game/<id>`.
 - На localhost у грі є перемикач рівня складності 1/2/3.
@@ -65,5 +66,6 @@ npm run build
    const opSeq = shuffle(ops);
    ```
 4. **Набори:** список наборів перемішати один раз і брати за номером завдання.
+5. **Зерно:** не зашивати сталий seed. Генератор із власним rng бере `seed = freshSeed()` (`src/games/seed.ts`) останнім параметром; тест поруч (`seed.test.ts`) передає своє зерно.
 
 Перевірка: 5 раундів кожної гри, різноманіття за шкалою 1–5; нижче 4 — переробити.

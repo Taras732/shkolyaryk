@@ -21,10 +21,10 @@ describe('клієнт воркера: токен акаунта замість 
   beforeEach(() => {
     // старий збережений код не має впливати
     const mem = new Map<string, string>([['shk.homework.code', 'old-code']]);
-    (globalThis as any).localStorage = {
+    vi.stubGlobal('localStorage', {
       getItem: (k: string) => mem.get(k) ?? null,
       setItem: (k: string, v: string) => void mem.set(k, v),
-    };
+    });
     f = vi.fn(async () => new Response(JSON.stringify({ profiles: [], states: {}, text: 'x' }), { status: 200 }));
     vi.stubGlobal('fetch', f);
   });
@@ -71,5 +71,20 @@ describe('клієнт воркера: токен акаунта замість 
     expect(await report.fetchTodayReport()).toBeNull();
     expect(await report.linkTelegram()).toBe('error');
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('syncFamily: 401 від воркера — false і статус «потрібно увійти знову»', async () => {
+    const { auth, sync } = await load();
+    withSession(auth);
+    f.mockResolvedValueOnce(new Response('{"error":"auth"}', { status: 401 }));
+    expect(await sync.syncFamily(false, [])).toBe(false);
+    expect(sync.readSyncStatus()).toMatchObject({ ok: false, error: 'потрібно увійти знову' });
+  });
+
+  it('linkTelegram: 403 telegram_off — окрема відповідь, не «спробуйте пізніше»', async () => {
+    const { auth, report } = await load();
+    withSession(auth);
+    f.mockResolvedValueOnce(new Response('{"error":"telegram_off"}', { status: 403 }));
+    expect(await report.linkTelegram()).toBe('telegram_off');
   });
 });

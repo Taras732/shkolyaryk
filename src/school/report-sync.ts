@@ -56,14 +56,14 @@ export async function fetchTodayReport(): Promise<string | null> {
 }
 
 /** Привʼязати Telegram: батько вже написав боту /start — воркер запамʼятовує чат і шле пробний звіт. */
-export async function linkTelegram(): Promise<'ok' | 'no_start' | 'no_token' | 'error'> {
+export async function linkTelegram(): Promise<'ok' | 'no_start' | 'no_token' | 'telegram_off' | 'error'> {
   const auth = workerAuthHeaders();
   if (!HOMEWORK_API || !auth) return 'error';
   try {
     const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/telegram/link`, { method: 'POST', headers: auth });
     if (res.ok) return 'ok';
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    return body.error === 'no_start' || body.error === 'no_token' ? body.error : 'error';
+    return body.error === 'no_start' || body.error === 'no_token' || body.error === 'telegram_off' ? body.error : 'error';
   } catch {
     return 'error';
   }

@@ -39,10 +39,15 @@ function WebShell({ children }: { children: ReactNode }) {
 
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initialize);
+  const hasSession = useAuthStore((state) => !!state.session);
 
-  // прогрес дітей між пристроями сімʼї: на старті і коли застосунок знову стає видимим
+  // прогрес дітей між пристроями сімʼї: щойно зʼявилась сесія (старт, вхід) — токен
+  // для воркера є лише з нею; і коли застосунок знову стає видимим
   useEffect(() => {
-    void runFamilySync();
+    if (hasSession) void runFamilySync();
+  }, [hasSession]);
+
+  useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && void runFamilySync();
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);

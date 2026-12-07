@@ -117,9 +117,6 @@ export async function verifyAccount(authHeader: string | null, env: LimitEnv, no
   }
 }
 
-/** Стара назва: те саме, що verifyAccount. */
-export const verifyCaller = verifyAccount;
-
 export interface LimitResult {
   allowed: boolean;
   used: number;
