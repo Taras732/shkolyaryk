@@ -4,10 +4,25 @@ import { dailyLimit, dayKey } from './limit';
 
 const SECRET = 'test-secret';
 const ORIGIN = 'http://localhost:5179';
+const SUPA = 'https://ref.supabase.co';
 
 const b64 = (o: unknown) => btoa(typeof o === 'string' ? o : JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 
-async function token(claims: Record<string, unknown>, secret = SECRET): Promise<string> {
+const ec = { name: 'ECDSA', namedCurve: 'P-256' } as const;
+const pair = (await crypto.subtle.generateKey(ec, true, ['sign', 'verify'])) as CryptoKeyPair;
+const foreign = (await crypto.subtle.generateKey(ec, true, ['sign', 'verify'])) as CryptoKeyPair;
+const JWKS = JSON.stringify({ keys: [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1', alg: 'ES256', use: 'sig' }] });
+
+/** Токен як від Supabase зараз: ES256, kid k1. */
+async function token(claims: Record<string, unknown>, key: CryptoKey = pair.privateKey, kid = 'k1'): Promise<string> {
+  const head = b64({ alg: 'ES256', typ: 'JWT', kid });
+  const body = b64(claims);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64(String.fromCharCode(...sig))}`;
+}
+
+/** Токен старого формату: HS256 із секретом. */
+async function hsToken(claims: Record<string, unknown>, secret = SECRET): Promise<string> {
   const head = b64({ alg: 'HS256', typ: 'JWT' });
   const body = b64(claims);
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -17,6 +32,7 @@ async function token(claims: Record<string, unknown>, secret = SECRET): Promise<
 
 const goodClaims = (sub = 'parent-1', photo = true) => ({
   sub,
+  iss: `${SUPA}/auth/v1`,
   exp: Math.floor(Date.now() / 1000) + 3600,
   user_metadata: { consent_privacy_at: '2026-12-01T00:00:00Z', consent_photo_ai: photo },
 });
@@ -36,7 +52,8 @@ function env(extra: Record<string, unknown> = {}) {
     ALLOWED_ORIGINS: ORIGIN,
     FAMILY_CODE: 'x',
     DEEPSEEK_API_KEY: 'fake',
-    SUPABASE_JWT_SECRET: SECRET,
+    SUPABASE_URL: SUPA,
+    SUPABASE_JWKS: JWKS,
     REPORT_HOUR: '20',
     ...extra,
   } as never;
@@ -73,7 +90,7 @@ describe('ліміт ІІ-помічника', () => {
 
   it('токен з чужим підписом чи прострочений — 401', async () => {
     const f = mockModel();
-    expect((await call(env(), await token(goodClaims(), 'other'))).status).toBe(401);
+    expect((await call(env(), await token(goodClaims(), foreign.privateKey))).status).toBe(401);
     expect((await call(env(), await token({ ...goodClaims(), exp: 1 }))).status).toBe(401);
     expect(f).not.toHaveBeenCalled();
   });
@@ -171,5 +188,34 @@ describe('ліміт ІІ-помічника', () => {
       );
       expect(r.status, `${method} ${path}`).toBe(401);
     }
+  });
+
+  it('невідомий kid, чужий видавець — 401', async () => {
+    const f = mockModel();
+    expect((await call(env(), await token(goodClaims(), pair.privateKey, 'k2'))).status).toBe(401);
+    expect((await call(env(), await token({ ...goodClaims(), iss: 'https://evil.supabase.co/auth/v1' }))).status).toBe(401);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('HS256 без секрету — 401; із секретом — приймається', async () => {
+    const f = mockModel();
+    expect((await call(env(), await hsToken(goodClaims()))).status).toBe(401);
+    expect((await call(env({ SUPABASE_JWT_SECRET: SECRET }), await hsToken(goodClaims()))).status).toBe(200);
+    expect((await call(env({ SUPABASE_JWT_SECRET: SECRET }), await hsToken(goodClaims(), 'other'))).status).toBe(401);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('ключі беруться з SUPABASE_URL/auth/v1/.well-known/jwks.json', async () => {
+    const urls: string[] = [];
+    const model = mockModel();
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.endsWith('/.well-known/jwks.json')) return new Response(JWKS, { status: 200 });
+      return model();
+    });
+    const r = await call(env({ SUPABASE_JWKS: undefined }), await token(goodClaims()));
+    expect(r.status).toBe(200);
+    expect(urls[0]).toBe(`${SUPA}/auth/v1/.well-known/jwks.json`);
   });
 });
