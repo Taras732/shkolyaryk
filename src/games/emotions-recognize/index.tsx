@@ -12,6 +12,7 @@ import {
   type TaskKind,
   type Emotion,
 } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -28,10 +29,10 @@ interface Payload {
  * баг Q2: дитина тисне туди, де щойно бачила відповідь, і отримує «помилку».
  * Раніше difficulty ще й ігнорувалась — тепер вона задає крок навчання.
  */
-function generate(difficulty: Difficulty, level?: string): LevelData<Payload, string> {
+export function generate(difficulty: Difficulty, level?: string, _classLevel?: unknown, seed: number = freshSeed()): LevelData<Payload, string> {
   if (level === 'L0') return generateKids(difficulty) as unknown as LevelData<Payload, string>;
   const kind = kindFor(difficulty);
-  const rng = createRng(0x5eed ^ (difficulty * 7919));
+  const rng = createRng(seed ^ 0x5eed ^ (difficulty * 7919));
   const tasks = buildRounds(kind, ROUNDS_PER_LEVEL, rng);
   const rounds: Round<Payload, string>[] = tasks.map((t) => ({
     id: t.id,

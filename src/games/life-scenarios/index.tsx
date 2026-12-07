@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, ProfileLevel, LevelData, Round } from '../types';
 import { PromptCard, ChoiceGrid } from '../shared/ui';
 import { pickScenarios, createRng, type ScenarioAction } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -16,8 +17,8 @@ interface Payload {
  * не мають природної шкали складності в межах віку, а вигадувати її «щоб було» —
  * гірше, ніж чесно лишити. Зʼявиться разом із ширшим банком (поле tier).
  */
-function generate(difficulty: Difficulty, level: ProfileLevel): LevelData<Payload, string> {
-  const rng = createRng(0xbeef ^ (difficulty * 7919) ^ (level === 'L0' ? 17 : 31));
+export function generate(difficulty: Difficulty, level: ProfileLevel, _classLevel?: unknown, seed: number = freshSeed()): LevelData<Payload, string> {
+  const rng = createRng(seed ^ 0xbeef ^ (difficulty * 7919) ^ (level === 'L0' ? 17 : 31));
   const scenarios = pickScenarios(level, ROUNDS_PER_LEVEL, rng);
   const rounds: Round<Payload, string>[] = scenarios.map((s, i) => ({
     id: `${s.id}-${i}`,

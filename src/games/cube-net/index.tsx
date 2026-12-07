@@ -20,6 +20,7 @@ import {
   type CubeNet,
   type FaceId,
 } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -35,10 +36,10 @@ function bandFor(level: ProfileLevel, difficulty: Difficulty, classLevel?: Class
   return b === 'L4' ? 'L4' : 'L3';
 }
 
-function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel): LevelData<Payload, string> {
+export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel, seed: number = freshSeed()): LevelData<Payload, string> {
   const band = bandFor(level, difficulty, classLevel);
-  // seed з рівня+складності: детерміновано в межах спроби, без Math.random у рендері
-  const rng = createRng(0x9e37 ^ (difficulty * 7919) ^ (band === 'L4' ? 104729 : 15485863));
+  // seed новий на кожну спробу (freshSeed), але тест може передати свій
+  const rng = createRng(seed ^ 0x9e37 ^ (difficulty * 7919) ^ (band === 'L4' ? 104729 : 15485863));
   const faces = shuffleWith(askableFaces(band), rng);
 
   const rounds: Round<Payload, string>[] = Array.from({ length: ROUNDS_PER_LEVEL }, (_, i) => {

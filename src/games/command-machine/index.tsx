@@ -20,6 +20,7 @@ import {
   type Command,
   type State,
 } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -34,9 +35,9 @@ function bandFor(level: ProfileLevel, difficulty: Difficulty, classLevel?: Class
   return b === 'L0' ? 'L1' : (b as Band);
 }
 
-function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel): LevelData<Payload, string> {
+export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel, seed: number = freshSeed()): LevelData<Payload, string> {
   const band = bandFor(level, difficulty, classLevel);
-  const rng = createRng(0xc0de ^ (difficulty * 7919) ^ band.charCodeAt(1) * 131);
+  const rng = createRng(seed ^ 0xc0de ^ (difficulty * 7919) ^ band.charCodeAt(1) * 131);
   const rounds: Round<Payload, string>[] = Array.from({ length: ROUNDS_PER_LEVEL }, (_, i) => {
     const t = buildUsableTask(band, rng);
     // відповідь порівнюється як рядок — ChoiceGrid працює зі string
