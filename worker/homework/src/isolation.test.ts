@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from 'vitest';
+import worker from './index';
+import { scheduledReport } from './report';
+
+const ORIGIN = 'http://localhost:5179';
+const SUPA = 'https://ref.supabase.co';
+const b64 = (o: unknown) => btoa(typeof o === 'string' ? o : JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const ec = { name: 'ECDSA', namedCurve: 'P-256' } as const;
+const pair = (await crypto.subtle.generateKey(ec, true, ['sign', 'verify'])) as CryptoKeyPair;
+const JWKS = JSON.stringify({ keys: [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1', alg: 'ES256', use: 'sig' }] });
+
+async function jwt(sub: string): Promise<string> {
+  const head = b64({ alg: 'ES256', typ: 'JWT', kid: 'k1' });
+  const body = b64({ sub, iss: `${SUPA}/auth/v1`, exp: Math.floor(Date.now() / 1000) + 3600 });
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64(String.fromCharCode(...sig)).replace(/=+$/, '')}`;
+}
+
+function kv() {
+  const m = new Map<string, string>();
+  return {
+    m,
+    get: async (k: string, t?: string) => (m.has(k) ? (t === 'json' ? JSON.parse(m.get(k)!) : m.get(k)!) : null),
+    put: async (k: string, v: string) => void m.set(k, v),
+  } as unknown as KVNamespace & { m: Map<string, string> };
+}
+
+const mkEnv = (extra: Record<string, unknown> = {}) =>
+  ({ REPORTS: kv(), ALLOWED_ORIGINS: ORIGIN, DEEPSEEK_API_KEY: 'fake', SUPABASE_URL: SUPA, SUPABASE_JWKS: JWKS, REPORT_HOUR: '20', ...extra }) as any;
+
+async function req(env: unknown, path: string, token: string | null, method = 'POST', body?: unknown) {
+  return worker.fetch(
+    new Request(`https://w.test${path}`, {
+      method,
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
+    }),
+    env as never,
+  );
+}
+
+const syncBody = (id: string, data: string) => ({ profiles: [{ id, name: id }], states: { [id]: { tables: { data, at: 1 } } } });
+const event = (id: string, name: string) => ({
+  kid: { id, name },
+  day: new Date().toISOString().slice(0, 10),
+  type: 'game',
+  game: { id: 'g', title: 'Гра', icon: '🎲', difficulty: 1, mistakes: 0 },
+});
+
+describe('дані родин розділені', () => {
+  it('/sync: два акаунти не бачать документів один одного', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    const b = await jwt('acc-b');
+    expect((await req(env, '/sync', a, 'POST', syncBody('kid-a', 'A'))).status).toBe(200);
+    const rb = await (await req(env, '/sync', b, 'POST', { states: {} })).json();
+    expect(rb).toEqual({ profiles: [], states: {} });
+    const ra = (await (await req(env, '/sync', a, 'POST', { states: {} })).json()) as { profiles: { id: string }[] };
+    expect(ra.profiles.map((p) => p.id)).toEqual(['kid-a']);
+    expect([...env.REPORTS.m.keys()].sort()).toEqual(['sync:v1:acc-a', 'sync:v1:acc-b']);
+  });
+
+  it('/report: звіт показує лише дітей свого акаунта', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    const b = await jwt('acc-b');
+    await req(env, '/event', a, 'POST', event('k1', 'Дитина А'));
+    const ta = ((await (await req(env, '/report', a, 'GET')).json()) as { text: string }).text;
+    const tb = ((await (await req(env, '/report', b, 'GET')).json()) as { text: string }).text;
+    expect(ta).toContain('Дитина А');
+    expect(tb).not.toContain('Дитина А');
+  });
+
+  it('без токена, з поганим токеном і зі старим X-Family-Code — 401', async () => {
+    const env = mkEnv({ FAMILY_CODE: 'secret' });
+    for (const [m, p] of [['POST', '/sync'], ['POST', '/event'], ['GET', '/report'], ['POST', '/telegram/link']] as const) {
+      expect((await req(env, p, null, m)).status, p).toBe(401);
+      expect((await req(env, p, 'a.b.c', m)).status, p).toBe(401);
+      const old = await worker.fetch(new Request(`https://w.test${p}`, { method: m, headers: { Origin: ORIGIN, 'X-Family-Code': 'secret' }, ...(m === 'POST' ? { body: '{}' } : {}) }), env);
+      expect(old.status, p).toBe(401);
+    }
+  });
+});
+
+describe('міграція старого документа', () => {
+  const old = { profiles: [{ id: 'old-kid' }], states: {} };
+  it('дістається лише LEGACY_FAMILY_ACCOUNT, один раз, старий ключ лишається', async () => {
+    const env = mkEnv({ LEGACY_FAMILY_ACCOUNT: 'acc-a' });
+    env.REPORTS.m.set('sync:v1', JSON.stringify(old));
+    const other = (await (await req(env, '/sync', await jwt('acc-b'), 'POST', { states: {} })).json()) as { profiles: unknown[] };
+    expect(other.profiles).toEqual([]);
+    const mine = (await (await req(env, '/sync', await jwt('acc-a'), 'POST', { states: {} })).json()) as { profiles: { id: string }[] };
+    expect(mine.profiles.map((p) => p.id)).toEqual(['old-kid']);
+    expect(env.REPORTS.m.has('sync:v1')).toBe(true);
+    // вдруге: власний документ вже є, старий не підмішується знову
+    env.REPORTS.m.set('sync:v1', JSON.stringify({ profiles: [{ id: 'changed' }], states: {} }));
+    const again = (await (await req(env, '/sync', await jwt('acc-a'), 'POST', { states: {} })).json()) as { profiles: { id: string }[] };
+    expect(again.profiles.map((p) => p.id)).toEqual(['old-kid']);
+  });
+
+  it('без LEGACY_FAMILY_ACCOUNT ніхто старого документа не отримує', async () => {
+    const env = mkEnv();
+    env.REPORTS.m.set('sync:v1', JSON.stringify(old));
+    const r = (await (await req(env, '/sync', await jwt('acc-a'), 'POST', { states: {} })).json()) as { profiles: unknown[] };
+    expect(r.profiles).toEqual([]);
+  });
+});
+
+describe('Telegram лише для TG_REPORT_ACCOUNT', () => {
+  it('/telegram/link для чужого акаунта чи без змінної — 403, нічого не шле', async () => {
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    for (const env of [mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1' }), mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', TG_REPORT_ACCOUNT: 'acc-a' })]) {
+      expect((await req(env, '/telegram/link', await jwt('acc-b'))).status).toBe(403);
+    }
+    expect(f).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('/telegram/link для свого акаунта — шле звіт цього акаунта', async () => {
+    const f = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const env = mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', TG_REPORT_ACCOUNT: 'acc-a' });
+    expect((await req(env, '/telegram/link', await jwt('acc-a'))).status).toBe(200);
+    expect(f).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('cron без TG_REPORT_ACCOUNT нічого не шле; із ним — лише його звіт', async () => {
+    const f = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const hour20 = new Date('2026-12-07T18:00:00Z'); // 20:00 за Києвом
+    const day = '2026-12-07';
+    const env = mkEnv({ TG_BOT_TOKEN: 't', TG_CHAT_ID: '1' });
+    env.REPORTS.m.set('kids:acc-a', JSON.stringify({ k1: 'Дитина А' }));
+    env.REPORTS.m.set('kids:acc-b', JSON.stringify({ k2: 'Дитина Б' }));
+    await scheduledReport(env, hour20);
+    expect(f).not.toHaveBeenCalled();
+    await scheduledReport({ ...env, TG_REPORT_ACCOUNT: 'acc-a' }, hour20);
+    expect(f).toHaveBeenCalledOnce();
+    const sent = JSON.parse((f.mock.calls[0] as unknown as [string, { body: string }])[1].body).text as string;
+    expect(sent).toContain('Дитина А');
+    expect(sent).not.toContain('Дитина Б');
+    expect(day).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});

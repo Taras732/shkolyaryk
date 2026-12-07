@@ -74,8 +74,11 @@ async function verifyEs256(header: { kid?: unknown }, data: Uint8Array<ArrayBuff
   return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, data);
 }
 
-/** Перевірити підпис і строк токена; повернути батьківський акаунт і його згоду на фото. */
-export async function verifyCaller(authHeader: string | null, env: LimitEnv, now = new Date()): Promise<Caller | null> {
+/**
+ * Єдина перевірка токена акаунта: підпис, строк, iss, не анонім. Повертає акаунт і його згоду на фото
+ * (згоду вимагає лише /explain; решта шляхів її не перевіряє).
+ */
+export async function verifyAccount(authHeader: string | null, env: LimitEnv, now = new Date()): Promise<Caller | null> {
   const token = /^Bearer (.+)$/.exec(authHeader ?? '')?.[1];
   if (!token) return null;
   const parts = token.split('.');
@@ -113,6 +116,9 @@ export async function verifyCaller(authHeader: string | null, env: LimitEnv, now
     return null;
   }
 }
+
+/** Стара назва: те саме, що verifyAccount. */
+export const verifyCaller = verifyAccount;
 
 export interface LimitResult {
   allowed: boolean;

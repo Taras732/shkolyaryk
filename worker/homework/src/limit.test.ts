@@ -50,7 +50,6 @@ function env(extra: Record<string, unknown> = {}) {
   return {
     REPORTS: kv(),
     ALLOWED_ORIGINS: ORIGIN,
-    FAMILY_CODE: 'x',
     DEEPSEEK_API_KEY: 'fake',
     SUPABASE_URL: SUPA,
     SUPABASE_JWKS: JWKS,
@@ -175,19 +174,21 @@ describe('ліміт ІІ-помічника', () => {
     expect((await call(e, jwt)).status).toBe(429);
   });
 
-  it('інші шляхи без X-Family-Code — 401 навіть з токеном', async () => {
-    const jwt = await token(goodClaims());
-    for (const [method, path] of [['POST', '/event'], ['POST', '/sync'], ['GET', '/report'], ['POST', '/telegram/link'], ['GET', '/explain']] as const) {
+  it('закриті шляхи без токена — 401, навіть зі старим X-Family-Code; GET /explain — 404', async () => {
+    for (const [method, path] of [['POST', '/event'], ['POST', '/sync'], ['GET', '/report'], ['POST', '/telegram/link']] as const) {
       const r = await worker.fetch(
         new Request(`https://w.test${path}`, {
           method,
-          headers: { Origin: ORIGIN, Authorization: `Bearer ${jwt}`, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+          headers: { Origin: ORIGIN, 'X-Family-Code': 'x', ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
           ...(method === 'POST' ? { body: '{}' } : {}),
         }),
         env(),
       );
       expect(r.status, `${method} ${path}`).toBe(401);
     }
+    const jwt = await token(goodClaims());
+    const r = await worker.fetch(new Request('https://w.test/explain', { method: 'GET', headers: { Origin: ORIGIN, Authorization: `Bearer ${jwt}` } }), env());
+    expect(r.status).toBe(404);
   });
 
   it('невідомий kid, чужий видавець — 401', async () => {
