@@ -1,4 +1,5 @@
 import { HOMEWORK_API } from './homework';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { workerAuthHeaders } from './worker-auth';
 
 /**
@@ -78,9 +79,11 @@ export function fingerprint(s: string): string {
 }
 
 type Meta = Record<string, Record<string, string>>;
-const readMeta = (): Meta => {
+/** Відбитки окремо для кожного акаунта: у новому акаунті перша синхронізація шле все, що є на пристрої. */
+const metaKey = (account: string) => (account ? `${META}:${account}` : META);
+const readMeta = (account: string): Meta => {
   try {
-    return JSON.parse(get(META) ?? '{}');
+    return JSON.parse(get(metaKey(account)) ?? '{}');
   } catch {
     return {};
   }
@@ -136,8 +139,8 @@ function writeBlock(pid: string, name: string, data: string) {
  * Підготувати відправку: змінені з минулої синхронізації блоки — з часом «зараз».
  * Пусті ключі не шлемо: новий пристрій з порожнім прогресом не затре сервер.
  */
-export function collectChanges(profileIds: string[], isGuest: boolean, now: number): States {
-  const meta = readMeta();
+export function collectChanges(profileIds: string[], isGuest: boolean, now: number, account = ''): States {
+  const meta = readMeta(account);
   const states: States = {};
   for (const pid of profileIds) {
     for (const [name, data] of Object.entries(readBlocks(pid, isGuest))) {
@@ -149,8 +152,8 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
 }
 
 /** Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось. */
-export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean): boolean {
-  const meta = readMeta();
+export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean, account = ''): boolean {
+  const meta = readMeta(account);
   let changed = false;
   if (isGuest && doc.profiles.length > 0) {
     const local = guestProfiles();
@@ -175,7 +178,7 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
       (meta[pid] ??= {})[name] = fp;
     }
   }
-  set(META, JSON.stringify(meta));
+  set(metaKey(account), JSON.stringify(meta));
   return changed;
 }
 
@@ -232,10 +235,11 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
   running = (async () => {
     const auth = workerAuthHeaders();
     if (!HOMEWORK_API || !auth) return false;
+    const account = useAuthStore.getState().session?.user?.id ?? '';
     const profiles = guestProfiles();
     const ids = new Set([...profileIds, ...(isGuest ? profiles.map((p) => p.id) : [])]);
     try {
-      const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now()) };
+      const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now(), account) };
       const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...auth },
@@ -245,7 +249,7 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
         saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'потрібно увійти знову' : `сервер відповів ${res.status}` });
         return false;
       }
-      const changed = applyDoc(await res.json(), isGuest);
+      const changed = applyDoc(await res.json(), isGuest, account);
       saveStatus({ at: Date.now(), ok: true });
       return changed;
     } catch {

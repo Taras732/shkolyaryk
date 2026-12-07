@@ -42,6 +42,16 @@ describe('family-sync', () => {
     expect(collectChanges(['k1', 'k2'], true, 9)).toEqual({});
   });
 
+  it('відбитки окремо для акаунта: блок, уже відправлений у старий спільний документ, іде в новий акаунт', () => {
+    mem.set('shk.tt.v2.k1', '{"6x7":1}');
+    applyDoc({ profiles: [], states: collectChanges(['k1'], false, 100) }, false);
+    expect(collectChanges(['k1'], false, 200)).toEqual({});
+    expect(Object.keys(collectChanges(['k1'], false, 300, 'acc-a').k1)).toEqual(['tables']);
+    applyDoc({ profiles: [], states: collectChanges(['k1'], false, 300, 'acc-a') }, false, 'acc-a');
+    expect(collectChanges(['k1'], false, 400, 'acc-a')).toEqual({});
+    expect(Object.keys(collectChanges(['k1'], false, 500, 'acc-b').k1)).toEqual(['tables']);
+  });
+
   it('відбиток розрізняє однакові за довжиною рядки', () => {
     expect(fingerprint('ab')).not.toBe(fingerprint('ba'));
   });
