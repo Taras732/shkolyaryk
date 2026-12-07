@@ -13,6 +13,7 @@
     "e2e:play": "vitest run --config vitest.e2e-list.config.ts && playwright test e2e/playthrough.spec.ts",
     "check": "tsc --noEmit && npm run lint && npm run test && npm run test:worker && npm run e2e",
     "preview": "vite preview",
+    "pretest:worker": "npm --prefix worker/homework ci --no-audit --no-fund --silent",
     "test:worker": "npm --prefix worker/homework test"
   },
   "dependencies": {
