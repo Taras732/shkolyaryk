@@ -8,7 +8,10 @@ import { syncFamily } from './family-sync';
  */
 export async function runFamilySync(): Promise<void> {
   const user = useAuthStore.getState().user;
-  const { profiles, loadProfiles } = useProfileStore.getState();
+  const { loadProfiles } = useProfileStore.getState();
+  // одразу після входу профілі ще не завантажені: без них синхронізація не знає, кого слати
+  if (user && useProfileStore.getState().profiles.length === 0) await loadProfiles(user.id);
+  const { profiles } = useProfileStore.getState();
   const changed = await syncFamily(!user, profiles.map((p) => p.id));
   if (changed) await loadProfiles(user?.id);
 }

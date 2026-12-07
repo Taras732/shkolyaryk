@@ -244,6 +244,10 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
     const account = useAuthStore.getState().session?.user?.id ?? '';
     const profiles = guestProfiles();
     const ids = new Set([...profileIds, ...(isGuest ? profiles.map((p) => p.id) : [])]);
+    // під акаунтом без відомих дітей (профілі ще не завантажились) — не синхронізуємо:
+    // інакше порожня синхронізація збереже відбитки акаунта (зламає перший перенос з часом 0)
+    // і затре локальний прогрес серверним, не відправивши його
+    if (!isGuest && ids.size === 0) return false;
     try {
       const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now(), account) };
       const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/sync`, {

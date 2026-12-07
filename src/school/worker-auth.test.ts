@@ -36,7 +36,7 @@ describe('клієнт воркера: токен акаунта замість 
   it('syncFamily: з сесією — Authorization Bearer, без X-Family-Code', async () => {
     const { auth, sync } = await load();
     withSession(auth);
-    await sync.syncFamily(false, []);
+    await sync.syncFamily(false, ['k1']);
     expect(f).toHaveBeenCalledTimes(1);
     const h = (f.mock.calls[0] as unknown as Call)[1].headers as Record<string, string>;
     expect(h.Authorization).toBe('Bearer tok-1');
@@ -48,6 +48,14 @@ describe('клієнт воркера: токен акаунта замість 
     noSession(auth);
     expect(await sync.syncFamily(true, [])).toBe(false);
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('syncFamily під акаунтом без відомих дітей: не шле і не зберігає відбитки акаунта', async () => {
+    const { auth, sync } = await load();
+    auth.setState({ session: { access_token: 'tok-1', user: { id: 'acc-1' } } as never });
+    expect(await sync.syncFamily(false, [])).toBe(false);
+    expect(f).not.toHaveBeenCalled();
+    expect(localStorage.getItem('shk.sync.meta.v1:acc-1')).toBeNull();
   });
 
   it('події, звіт і Telegram: токен є, коду нема', async () => {
@@ -77,7 +85,7 @@ describe('клієнт воркера: токен акаунта замість 
     const { auth, sync } = await load();
     withSession(auth);
     f.mockResolvedValueOnce(new Response('{"error":"auth"}', { status: 401 }));
-    expect(await sync.syncFamily(false, [])).toBe(false);
+    expect(await sync.syncFamily(false, ['k1'])).toBe(false);
     expect(sync.readSyncStatus()).toMatchObject({ ok: false, error: 'потрібно увійти знову' });
   });
 

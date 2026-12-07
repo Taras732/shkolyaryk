@@ -29,6 +29,8 @@ test('для батьків: з входом запити воркера йду�
   await page.addInitScript((s) => {
     localStorage.setItem('sb-placeholder-auth-token', s);
     localStorage.setItem('shk.homework.code', 'old-code'); // старий код не має іти
+    // у акаунта є дитина: без дітей синхронізації нема що слати
+    localStorage.setItem('shk_user_u-test_profiles', JSON.stringify([{ id: 'kid-e2e', nickname: 'Тест', age_group: '7-8', avatar_id: 'a1', total_stars: 0 }]));
   }, signedIn());
   await page.goto('/family');
   // синхронізація на старті: сесія зʼявляється не одразу, але /sync має піти без жодних дій
