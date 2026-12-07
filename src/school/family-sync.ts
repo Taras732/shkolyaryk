@@ -1,7 +1,8 @@
-import { HOMEWORK_API, loadFamilyCode } from './homework';
+import { HOMEWORK_API } from './homework';
+import { workerAuthHeaders } from './worker-auth';
 
 /**
- * Синхронізація прогресу дітей між пристроями сімʼї (через воркер і сімейний код).
+ * Синхронізація прогресу дітей між пристроями сімʼї (через воркер, за токеном акаунта).
  *
  * Ігри пишуть свій прогрес у localStorage як і раніше — синхронізація їх не чіпає.
  * Вона сама помічає, які блоки змінились з минулого разу (порівнює відбиток значення),
@@ -229,19 +230,19 @@ let running: Promise<boolean> | null = null;
 export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise<boolean> {
   if (running) return running;
   running = (async () => {
-    const code = loadFamilyCode();
-    if (!HOMEWORK_API || !code) return false;
+    const auth = workerAuthHeaders();
+    if (!HOMEWORK_API || !auth) return false;
     const profiles = guestProfiles();
     const ids = new Set([...profileIds, ...(isGuest ? profiles.map((p) => p.id) : [])]);
     try {
       const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now()) };
       const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/sync`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Family-Code': code },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'код не прийнято' : `сервер відповів ${res.status}` });
+        saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'потрібно увійти знову' : `сервер відповів ${res.status}` });
         return false;
       }
       const changed = applyDoc(await res.json(), isGuest);

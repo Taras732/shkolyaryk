@@ -14,10 +14,9 @@ import { loadDict } from '@/games/english-words/storage';
 import { counts as wordCounts } from '@/games/english-words/core';
 import { LETTERS } from '@/games/uk-letters/letters';
 import { isKnown as letterKnown, type LetterProgress } from '@/games/uk-letters/core';
-import { HOMEWORK_API, loadFamilyCode, saveFamilyCode } from '@/school/homework';
+import { HOMEWORK_API } from '@/school/homework';
 import { readSyncStatus } from '@/school/family-sync';
 import { fetchTodayReport, linkTelegram } from '@/school/report-sync';
-import { runFamilySync } from '@/school/family-sync-run';
 import { loadReading } from '@/games/uk-reading';
 import { readingSummary } from '@/games/uk-reading/core';
 import { claimGoal, goalProgress, loadRewards, saveRewards, setGoal, streak, type Rewards } from '@/school/rewards';
@@ -277,8 +276,8 @@ function RewardEditor({ child }: { child: ChildProfile }) {
 }
 
 /**
- * Звіт у Telegram і сімейний код ЦЬОГО пристрою. Код треба ввести на кожному
- * пристрої дитини один раз — без нього ігри не надсилають подій для звіту.
+ * Звіт у Telegram і спільний прогрес сімʼї. Працює за входом в акаунт: без входу
+ * ігри не надсилають подій для звіту.
  */
 /** Остання синхронізація: коли й чи вдалась — збій не має бути мовчазним. */
 function SyncLine() {
@@ -293,8 +292,7 @@ function SyncLine() {
 }
 
 function ReportPanel() {
-  const [code, setCode] = useState(loadFamilyCode);
-  const [draft, setDraft] = useState('');
+  const signedIn = useAuthStore((st) => !!st.session);
   const [preview, setPreview] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   if (!HOMEWORK_API) return null;
@@ -307,7 +305,7 @@ function ReportPanel() {
   return (
     <div className="g-card" style={{ textAlign: 'left', marginBottom: 14 }}>
       <div style={{ ...h, marginTop: 0 }}>Вечірній звіт у Telegram</div>
-      {code ? (
+      {signedIn ? (
         <>
           <div style={small}>✅ Цей пристрій у сімʼї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
           <SyncLine />
@@ -328,23 +326,9 @@ function ReportPanel() {
             Підʼєднати Telegram
           </button>
           {link && <div style={{ ...small, marginTop: 6, color: 'var(--c-ink)' }}>{link}</div>}
-          <button className="g-btn ghost" style={{ marginTop: 8, padding: 8, fontSize: 12 }} onClick={() => { saveFamilyCode(''); setCode(''); }}>
-            Забути код на цьому пристрої
-          </button>
         </>
       ) : (
-        <>
-          <div style={{ ...small, marginBottom: 8 }}>
-            Введіть сімейний код на цьому пристрої — тоді прогрес дітей стане спільним з іншими пристроями сімʼї, а ігри потраплять у вечірній звіт.
-            Дітей створюйте на одному пристрої: на інших вони зʼявляться самі після введення коду.
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input type="password" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: 'var(--c-r-sm)', border: '1.5px solid var(--c-line)', fontSize: 18, textAlign: 'center' }} />
-            <button className="g-btn primary" style={{ width: 'auto', padding: '10px 16px' }} disabled={!draft.trim()} onClick={() => { saveFamilyCode(draft.trim()); setCode(draft.trim()); setDraft(''); void runFamilySync(); }}>
-              Зберегти
-            </button>
-          </div>
-        </>
+        <div style={small}>Увійдіть в акаунт, щоб прогрес дітей був спільним на всіх пристроях сімʼї, а ігри потрапляли у вечірній звіт.</div>
       )}
     </div>
   );

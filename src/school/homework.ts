@@ -29,24 +29,6 @@ export interface HomeworkExplanation {
 /** Адреса воркера. Не задана — сторінка каже, що сервіс ще не підключено. */
 export const HOMEWORK_API: string | undefined = import.meta.env.VITE_HOMEWORK_API;
 
-const CODE_KEY = 'shk.homework.code';
-
-export function loadFamilyCode(): string {
-  try {
-    return localStorage.getItem(CODE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function saveFamilyCode(code: string): void {
-  try {
-    localStorage.setItem(CODE_KEY, code);
-  } catch {
-    // без памʼяті — код доведеться ввести ще раз
-  }
-}
-
 /** Статус слова зі сторінки щодо словника дитини: нове / вчу / знаю. */
 export function wordStatus(dict: Dict, en: string): Status {
   const key = en.trim().toLowerCase();
