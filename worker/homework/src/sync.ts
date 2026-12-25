@@ -30,17 +30,19 @@ export const SyncBody = z.object({
 export interface SyncDoc {
   profiles: z.infer<typeof Profile>[];
   states: Record<string, Record<string, { data: string; at: number }>>;
+  /** Старий спільний документ уже влито (один раз). */
+  legacy?: boolean;
 }
 
 export async function readDoc(env: SyncEnv, account: string): Promise<SyncDoc> {
   const own = (await env.REPORTS.get(keyOf(account), 'json')) as SyncDoc | null;
-  if (own) return own;
-  // одноразова міграція: старий спільний документ дістається лише вказаному акаунту, старий ключ лишається
-  if (env.LEGACY_FAMILY_ACCOUNT && env.LEGACY_FAMILY_ACCOUNT === account) {
+  // одноразова міграція: старий спільний документ дістається лише вказаному акаунту, старий ключ лишається.
+  // Власний документ міг зʼявитись раніше, ніж вписали змінну: тоді старе вливаємо під нього (свіжіше перемагає).
+  if (!own?.legacy && env.LEGACY_FAMILY_ACCOUNT && env.LEGACY_FAMILY_ACCOUNT === account) {
     const old = (await env.REPORTS.get(LEGACY_KEY, 'json')) as SyncDoc | null;
-    if (old) return old;
+    if (old) return { ...(own ? mergeDoc(old, own) : old), legacy: true };
   }
-  return { profiles: [], states: {} };
+  return own ?? { profiles: [], states: {} };
 }
 
 export function mergeDoc(doc: SyncDoc, body: z.infer<typeof SyncBody>): SyncDoc {
@@ -56,7 +58,7 @@ export function mergeDoc(doc: SyncDoc, body: z.infer<typeof SyncBody>): SyncDoc 
     for (const [k, b] of Object.entries(blocks)) if (!cur[k] || b.at > cur[k].at) cur[k] = b;
     states[pid] = cur;
   }
-  return { profiles: profiles.slice(0, 20), states };
+  return { ...doc, profiles: profiles.slice(0, 20), states };
 }
 
 export async function sync(env: SyncEnv, account: string, body: z.infer<typeof SyncBody>): Promise<SyncDoc> {

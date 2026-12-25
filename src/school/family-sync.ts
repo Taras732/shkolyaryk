@@ -45,6 +45,8 @@ export const BLOCKS: Record<string, string> = {
 const GUEST_PROFILES = 'shk_guest_profiles';
 const GUEST_PROGRESS = 'shk_guest_progress';
 const META = 'shk.sync.meta.v1';
+/** Час (`at`) кожного блоку, який пристрій уже бачив на сервері: щоб упізнати застарілу відповідь. */
+const SEEN = 'shk.sync.at.v1';
 
 interface Block {
   data: string;
@@ -78,10 +80,10 @@ export function fingerprint(s: string): string {
   return `${s.length}:${h >>> 0}`;
 }
 
-type Meta = Record<string, Record<string, string>>;
+type Meta<T = string> = Record<string, Record<string, T>>;
 /** Відбитки окремо для кожного акаунта: у новому акаунті перша синхронізація шле все, що є на пристрої. */
 const metaKey = (account: string) => (account ? `${META}:${account}` : META);
-const parseMeta = (raw: string | null): Meta => {
+const parseMeta = <T = string>(raw: string | null): Meta<T> => {
   try {
     return JSON.parse(raw ?? '{}');
   } catch {
@@ -157,9 +159,15 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
   return states;
 }
 
-/** Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось. */
-export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean, account = ''): boolean {
+/**
+ * Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось.
+ * `sent` — що саме щойно відправили. Локальний блок, якого сервер ще не бачив (гру завершено, поки йшов
+ * запит) або який новіший за відповідь (KV віддає застаріле), не затираємо: піде наступним запитом.
+ */
+export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean, account = '', sent?: States): boolean {
   const meta = readMeta(account);
+  const seenKey = account ? `${SEEN}:${account}` : SEEN;
+  const seen = parseMeta<number>(get(seenKey));
   let changed = false;
   if (isGuest && doc.profiles.length > 0) {
     const local = guestProfiles();
@@ -173,7 +181,18 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
   for (const [pid, blocks] of Object.entries(doc.states)) {
     const local = readBlocks(pid, isGuest);
     for (const [name, b] of Object.entries(blocks)) {
+      // рівні ігор під акаунтом живуть у Supabase; цей блок є лише у старому гостьовому документі
+      if (name === 'progress' && !isGuest) continue;
       const fp = fingerprint(b.data);
+      const mine = local[name];
+      if (sent && name !== 'log' && mine !== undefined && mine !== b.data) {
+        const was = sent[pid]?.[name];
+        const known = was ? was.data === mine : meta[pid]?.[name] === fingerprint(mine);
+        if (!known || b.at < (seen[pid]?.[name] ?? 0)) {
+          delete meta[pid]?.[name];
+          continue;
+        }
+      }
       // журнал ігор — джерело засвоєння: записи з двох пристроїв обʼєднуємо, а не затираємо.
       // Обʼєднане відрізняється від серверного → наступна синхронізація віддасть його назад.
       const data = name === 'log' && local.log ? mergeLogs(local.log, b.data) : b.data;
@@ -182,9 +201,11 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
         changed = true;
       }
       (meta[pid] ??= {})[name] = fp;
+      (seen[pid] ??= {})[name] = b.at;
     }
   }
   set(metaKey(account), JSON.stringify(meta));
+  set(seenKey, JSON.stringify(seen));
   return changed;
 }
 
@@ -259,7 +280,7 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
         saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'потрібно увійти знову' : `сервер відповів ${res.status}` });
         return false;
       }
-      const changed = applyDoc(await res.json(), isGuest, account);
+      const changed = applyDoc(await res.json(), isGuest, account, body.states);
       saveStatus({ at: Date.now(), ok: true });
       return changed;
     } catch {

@@ -15,6 +15,21 @@ const flag = (k: string, v?: string): string | null => {
   return null;
 };
 
+/**
+ * Вхід, збережений на пристрої, коли його токен прострочений. Supabase в такому разі віддає
+ * «сесії немає», доки не достукається до сервера: без інтернету дитина бачила б екран входу.
+ */
+function expiredStoredUser(): User | null {
+  try {
+    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
+    const s = JSON.parse(localStorage.getItem(key) ?? 'null') as Session | null;
+    // 90 с — запас, з яким supabase-js вважає токен простроченим
+    return s?.refresh_token && s.user?.id && (s.expires_at ?? 0) * 1000 - Date.now() < 90_000 ? s.user : null;
+  } catch {
+    return null;
+  }
+}
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -176,10 +191,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearError: () => set({ error: null }),
 
   initialize: () => {
+    // 0. Токен прострочений: пускаємо дитину одразу, поки він оновлюється. Сесії ще немає, тож
+    //    до воркера нічого не йде. Якщо вхід справді скасовано, supabase-js сам стирає його з памʼяті.
+    const known = expiredStoredUser();
+    if (known) set({ user: known, loading: false });
     // 1. Підписка на зміни: оновлюємо user/session, але НЕ чіпаємо loading тут —
     //    onAuthStateChange одразу віддає початкову подію (INITIAL_SESSION=null).
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      set({ session, user: session?.user ?? null });
+      set({ session, user: session?.user ?? expiredStoredUser() });
       if (event === 'SIGNED_IN' && session) {
         // повернення з Google
         if (flag(OAUTH_FLAG)) {
@@ -199,7 +218,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     //    не створюємо, вхід — лише з акаунтом.
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      set({ session, user: session?.user ?? null, loading: false });
+      set({ session, user: session?.user ?? expiredStoredUser(), loading: false });
     })();
 
     return () => {

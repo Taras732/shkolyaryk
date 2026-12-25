@@ -64,6 +64,20 @@ describe('дані родин розділені', () => {
     expect([...env.REPORTS.m.keys()].sort()).toEqual(['sync:v1:acc-a', 'sync:v1:acc-b']);
   });
 
+  it('/sync і /event з підставленим id чужої дитини: дані її родини не читаються й не змінюються', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    const b = await jwt('acc-b');
+    await req(env, '/sync', a, 'POST', syncBody('kid-a', 'A'));
+    await req(env, '/event', a, 'POST', event('kid-a', 'Дитина А'));
+    const before = JSON.stringify([...env.REPORTS.m].filter(([k]) => k.includes('acc-a')));
+    const rb = (await (await req(env, '/sync', b, 'POST', { states: { 'kid-a': { tables: { data: 'злам', at: Date.now() } } } })).json()) as { states: Record<string, Record<string, { data: string }>> };
+    expect(rb.states['kid-a'].tables.data).toBe('злам'); // лише у власному документі Б
+    await req(env, '/event', b, 'POST', event('kid-a', 'Підміна'));
+    await req(env, '/event', b, 'POST', event('acc-a:kid-a', 'Підміна'));
+    expect(JSON.stringify([...env.REPORTS.m].filter(([k]) => k.startsWith('sync:v1:acc-a') || k.startsWith('kids:acc-a') || k.startsWith('day:acc-a')))).toBe(before);
+  });
+
   it('/report: звіт показує лише дітей свого акаунта', async () => {
     const env = mkEnv();
     const a = await jwt('acc-a');
@@ -126,6 +140,19 @@ describe('міграція старого документа', () => {
     env.REPORTS.m.set('sync:v1', JSON.stringify({ profiles: [{ id: 'changed' }], states: {} }));
     const again = (await (await req(env, '/sync', await jwt('acc-a'), 'POST', { states: {} })).json()) as { profiles: { id: string }[] };
     expect(again.profiles.map((p) => p.id)).toEqual(['old-kid']);
+  });
+
+  it('акаунт уже синхронізувався до того, як вписали LEGACY_FAMILY_ACCOUNT: старий прогрес однаково приходить, свіжіше не затирає', async () => {
+    const env = mkEnv();
+    const a = await jwt('acc-a');
+    env.REPORTS.m.set('sync:v1', JSON.stringify({ profiles: [{ id: 'k1' }], states: { k1: { tables: { data: 'legacy', at: 500 }, words: { data: 'legacy', at: 500 }, log: { data: 'legacy', at: 500 } } } }));
+    // застарілий пристрій першим: tables незмінені (at 0), words змінено вже після переходу
+    await req(env, '/sync', a, 'POST', { states: { k1: { tables: { data: 'stale', at: 0 }, words: { data: 'new', at: 900 } } } });
+    env.LEGACY_FAMILY_ACCOUNT = 'acc-a';
+    const r = (await (await req(env, '/sync', a, 'POST', { states: {} })).json()) as { states: Record<string, Record<string, { data: string }>> };
+    expect(r.states.k1.tables.data).toBe('legacy');
+    expect(r.states.k1.words.data).toBe('new');
+    expect(r.states.k1.log.data).toBe('legacy');
   });
 
   it('без LEGACY_FAMILY_ACCOUNT ніхто старого документа не отримує', async () => {

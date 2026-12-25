@@ -181,7 +181,8 @@ export default function Start() {
     if (loading || authBusy || step !== null || useProfileStore.getState().loading) return;
     const mine = deviceChild();
     const own = mine ? profiles.find((p) => p.id === mine) : undefined;
-    if (user && !hasPrivacyConsent(user)) setStep('consent'); // Google без галочок: спершу згода
+    // Google без галочок: спершу згода. Без інтернету її не зберегти, тож родину, де вже є діти, не блокуємо — спитаємо згодом
+    if (user && !hasPrivacyConsent(user) && !(profiles.length > 0 && !navigator.onLine)) setStep('consent');
     else if (wantLogin) setStep('hello');
     else if (wantAdd) setStep(user ? 'child' : 'hello'); // нових гостей не створюємо: дитину додає лише акаунт
     else if (own && !wantPick) {

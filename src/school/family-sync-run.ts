@@ -1,5 +1,5 @@
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useProfileStore } from '@/stores/useProfileStore';
+import { cachedProfileIds, useProfileStore } from '@/stores/useProfileStore';
 import { syncFamily } from './family-sync';
 
 /**
@@ -8,12 +8,17 @@ import { syncFamily } from './family-sync';
  */
 export async function runFamilySync(): Promise<void> {
   const user = useAuthStore.getState().user;
-  const { loadProfiles } = useProfileStore.getState();
-  // одразу після входу профілі ще не завантажені: без них синхронізація не знає, кого слати
-  if (user && useProfileStore.getState().profiles.length === 0) await loadProfiles(user.id);
-  const { profiles } = useProfileStore.getState();
-  const changed = await syncFamily(!user, profiles.map((p) => p.id));
-  if (changed) await loadProfiles(user?.id);
+  const { loadProfiles, profiles, activeProfile } = useProfileStore.getState();
+  if (!user) {
+    if (await syncFamily(true, profiles.map((p) => p.id))) await loadProfiles();
+    return;
+  }
+  // одразу після входу профілі ще не завантажені, або в сторі лишилась дитина іншого акаунта чи гість
+  // (сторінка відкрилась раніше, ніж зʼявилась сесія) — перечитати саме дітей цього акаунта
+  const own = cachedProfileIds(user.id);
+  if (own.length === 0 || (activeProfile && !own.includes(activeProfile.id))) await loadProfiles(user.id);
+  const changed = await syncFamily(false, cachedProfileIds(user.id));
+  if (changed) await loadProfiles(user.id);
 }
 
 let timer: number | undefined;

@@ -1,6 +1,6 @@
 import { expect, expectNoSideScroll, test } from './app';
 
-// Лише зі збіркою, що знає адресу воркера: `PW_HOMEWORK_API=https://w.invalid/explain npm run e2e -- e2e/family-isolation.spec.ts`.
+// Лише зі збіркою, що знає адресу воркера: `npm run e2e:worker` (входить у check).
 // Воркер підміняємо в браузері: перевіряємо, що йде токен акаунта, а не сімейний код.
 const signedIn = () => {
   const now = Math.floor(Date.now() / 1000);

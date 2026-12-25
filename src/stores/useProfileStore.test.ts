@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** Прогрес під акаунтом: черга, збої мережі, прострочений вхід. База — заглушка в памʼяті. */
+type Row = Record<string, any>;
+const db = { profiles: [] as Row[], progress: [] as Row[] };
+let session: unknown = { access_token: 't' };
+let onUpsert: (() => void | Promise<void>) | null = null;
+let failProgress = false;
+
+function table(name: 'profiles' | 'progress') {
+  const visible = () => (session ? db[name] : []); // без токена RLS віддає порожньо, без помилки
+  const q = (rows: () => Row[]): any => ({
+    select: () => q(rows),
+    order: async () => ({ data: rows(), error: null }),
+    limit: async () => ({ data: rows(), error: null }),
+    in: async (c: string, v: string[]) => ({ data: rows().filter((r) => v.includes(r[c])), error: null }),
+    eq: (c: string, v: string) => q(() => rows().filter((r) => r[c] === v)),
+    single: async () => ({ data: rows()[0] ?? null, error: null }),
+    then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok),
+  });
+  return {
+    ...q(visible),
+    insert: async (r: Row) => { db[name].push({ total_stars: 0, ...r }); return { error: null }; },
+    upsert: async (r: Row) => {
+      await onUpsert?.();
+      if (failProgress) return { error: { message: 'boom' } };
+      const i = db[name].findIndex((x) => x.profile_id === r.profile_id && x.game_id === r.game_id);
+      if (i === -1) db[name].push(r); else db[name][i] = r;
+      return { error: null };
+    },
+    update: (patch: Row) => ({ eq: async (c: string, v: string) => { db[name].filter((r) => r[c] === v).forEach((r) => Object.assign(r, patch)); return { error: null }; } }),
+  };
+}
+vi.mock('@/utils/supabase', () => ({
+  supabase: { from: (n: 'profiles' | 'progress') => table(n), auth: { getSession: async () => ({ data: { session }, error: null }) } },
+}));
+
+const mem = new Map<string, string>();
+const kid = { id: 'k1', nickname: 'Тест', age_group: '7-8', avatar_id: 'rabbit', total_stars: 0, created_at: '' };
+const queue = () => JSON.parse(mem.get('shk_sync_queue_u1') ?? '[]') as Row[];
+
+async function load() {
+  vi.resetModules();
+  const { useProfileStore } = await import('./useProfileStore');
+  useProfileStore.setState({ profiles: [kid as never], activeProfile: kid as never, progress: {} });
+  return useProfileStore;
+}
+const settle = () => new Promise((r) => setTimeout(r, 20));
+
+beforeEach(() => {
+  mem.clear();
+  db.profiles = [{ ...kid, parent_id: 'u1' }];
+  db.progress = [];
+  session = { access_token: 't' };
+  onUpsert = null;
+  failProgress = false;
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+  });
+  mem.set('shk_user_u1_profiles', JSON.stringify([kid]));
+});
+
+describe('прогрес під акаунтом не губиться', () => {
+  it('друга гра закінчилась, поки відправлялась перша: обидві в базі', async () => {
+    const store = await load();
+    let release = () => {};
+    const slow = new Promise<void>((r) => { release = r; });
+    onUpsert = () => { onUpsert = null; return slow; }; // лише перша відправка повільна
+    await store.getState().updateProgress('k1', 'compare', 1, 3, {}, 'u1');
+    await settle();
+    onUpsert = () => { throw new Error('offline'); }; // друга одразу не дійшла
+    await store.getState().updateProgress('k1', 'counting', 1, 2, {}, 'u1');
+    await settle();
+    onUpsert = null;
+    release();
+    await settle();
+    await store.getState().syncPendingData('u1');
+    expect(db.progress.map((r) => r.game_id).sort()).toEqual(['compare', 'counting']);
+    expect(queue()).toEqual([]);
+  });
+
+  it('база не прийняла результат: він лишається на екрані й у черзі після перезавантаження профілів', async () => {
+    const store = await load();
+    failProgress = true;
+    await store.getState().updateProgress('k1', 'compare', 2, 3, {}, 'u1');
+    await settle();
+    await store.getState().loadProfiles('u1');
+    expect(store.getState().progress.k1?.compare?.stars).toBe(3);
+    expect(queue()).toHaveLength(1);
+  });
+
+  it('вхід прострочений, база віддає порожньо: діти на пристрої не зникають', async () => {
+    const store = await load();
+    session = null;
+    await store.getState().loadProfiles('u1');
+    expect(store.getState().profiles.map((p) => p.id)).toEqual(['k1']);
+    expect(JSON.parse(mem.get('shk_user_u1_profiles')!)).toHaveLength(1);
+  });
+
+  it('загальні зірки дитини — сума за всіма іграми, а не зірки останньої гри', async () => {
+    const store = await load();
+    await store.getState().updateProgress('k1', 'compare', 1, 3, {}, 'u1');
+    await settle();
+    await store.getState().updateProgress('k1', 'counting', 1, 2, {}, 'u1');
+    await settle();
+    expect(store.getState().activeProfile?.total_stars).toBe(5);
+    await store.getState().loadProfiles('u1');
+    expect(store.getState().activeProfile?.total_stars).toBe(5);
+  });
+});

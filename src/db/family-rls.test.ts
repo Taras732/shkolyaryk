@@ -52,6 +52,7 @@ beforeAll(async () => {
   }
   await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;
                  grant select on all tables in schema public to anon;`);
+  await db.exec(`insert into skills(id, subject, strand, title, grade_band) values ('s1','math','x','x','L0')`);
   await db.exec(`insert into auth.users(id) values ('${A}'), ('${B}')`);
 
   // кожна родина пише свої рядки під своїм акаунтом
@@ -61,6 +62,9 @@ beforeAll(async () => {
     await db.query(`insert into profiles(id, parent_id, nickname, age_group, avatar_id) values ($1,$2,$3,'5-6','rabbit')`, [child, u, nick]);
     await db.query(`insert into progress(profile_id, game_id) values ($1,'g1')`, [child]);
     await db.query(`insert into attempts(profile_id, game_id, correct, total) values ($1,'g1',3,5)`, [child]);
+    await db.query(`insert into skill_mastery(profile_id, skill_id) values ($1,'s1')`, [child]);
+    const plan = await db.query<{ id: string }>(`insert into daily_plans(profile_id, date) values ($1,'2026-12-25') returning id`, [child]);
+    await db.query(`insert into daily_plan_items(plan_id, kind) values ($1,'game')`, [plan.rows[0].id]);
     await db.query(`insert into analytics_events(user_id, child_profile_id, event_name) values ($1,$2,'game_start')`, [u, child]);
     await db.query(`insert into analytics_events(user_id, child_profile_id, event_name) values ($1,null,'app_open')`, [u]);
   }
@@ -109,6 +113,21 @@ describe('родина бачить лише своїх (RLS)', () => {
     const r = await db.query<{ nickname: string }>('select nickname from profiles');
     expect(r.rows[0].nickname).toBe('Перша');
     expect(await count('progress')).toBe(1);
+  });
+
+  it('засвоєння і план дня: чужих не видно, не змінити й не перевісити свій рядок на чужу дитину', async () => {
+    await as(B);
+    for (const t of ['skill_mastery', 'daily_plans', 'daily_plan_items']) expect(await count(t), t).toBe(1);
+    await db.query(`update daily_plan_items set status = 'done'`);
+    await db.query(`update skill_mastery set mastery = 1`);
+    await expect(db.query(`update progress set profile_id = $1`, [CHILD_A])).rejects.toThrow();
+    await expect(db.query(`update daily_plans set profile_id = $1`, [CHILD_A])).rejects.toThrow();
+    await expect(db.query(`update profiles set parent_id = $1`, [A])).rejects.toThrow();
+    await as(A);
+    expect((await db.query<{ status: string }>('select status from daily_plan_items')).rows[0].status).toBe('pending');
+    expect(Number((await db.query<{ mastery: string }>('select mastery from skill_mastery')).rows[0].mastery)).toBe(0);
+    await as(null);
+    for (const t of ['skill_mastery', 'daily_plans', 'daily_plan_items']) expect(await count(t), t).toBe(0);
   });
 
   it('подію не можна змінити після запису', async () => {
