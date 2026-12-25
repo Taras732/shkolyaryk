@@ -4,7 +4,7 @@ import { expectWrongNotCounted, finishButton, midShot, note, openGame, progress,
 // Рівень 1, grade1: лише «додати» (поставили ще) і «відняти» (з'їли).
 const solve = (text: string) => {
   const [a, b] = text.match(/\d+/g)!.map(Number);
-  return /з'їли/.test(text) ? { op: '−', answer: a - b } : { op: '+', answer: a + b };
+  return /з['ʼ]їли/.test(text) ? { op: '−', answer: a - b } : { op: '+', answer: a + b };
 };
 
 test('word-problems (grade1): рівень 1 до фінішу', async ({ page }, info) => {
