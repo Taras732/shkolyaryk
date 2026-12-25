@@ -109,4 +109,12 @@ describe('прогрес під акаунтом не губиться', () => {
     await store.getState().loadProfiles('u1');
     expect(store.getState().activeProfile?.total_stars).toBe(5);
   });
+
+  it('клас, який змінили батьки, не скидається після перезавантаження профілів', async () => {
+    const store = await load();
+    store.getState().setProfileClass('k1', 'grade3', 'u1');
+    await settle();
+    await store.getState().loadProfiles('u1');
+    expect(store.getState().activeProfile?.class_level).toBe('grade3');
+  });
 });

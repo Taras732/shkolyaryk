@@ -35,3 +35,23 @@ test('родина з дітьми ще без згоди, інтернету н
   await page.goto('/');
   await page.waitForURL(/\/hub/, { timeout: 5_000 });
 });
+
+test('старе встановлення без входу: дитина грає далі; вхід в акаунт її прогресу на пристрої не стирає', async ({ page }) => {
+  const guest = {
+    shk_guest_profiles: kid.replace('kid-e2e', 'guest-kid'),
+    shk_guest_active_profile_id: 'guest-kid',
+    shk_guest_progress: '{"guest-kid":{"compare":{"game_id":"compare","level":3,"stars":3,"history":{},"updated_at":"2026-12-01T00:00:00Z"}}}',
+    'shk.tt.v2.guest-kid': '{"6x7":1}',
+    'shk.homework.code': 'old-code',
+  };
+  await page.addInitScript((g) => { if (!localStorage.getItem('shk_guest_profiles')) for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v); }, guest);
+  await page.goto('/');
+  await page.waitForURL(/\/hub/, { timeout: 5_000 });
+  await expect(page.getByText('Тест').first()).toBeVisible();
+  await page.addInitScript((s) => localStorage.setItem('sb-placeholder-auth-token', s), session(3600, { consent_privacy_at: '2026-12-01T00:00:00Z' }));
+  await page.goto('/');
+  await page.waitForURL(/\/(parents|\?|$)/);
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), Object.keys(guest));
+  expect(after).toEqual(guest);
+});

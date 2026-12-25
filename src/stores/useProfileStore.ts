@@ -40,7 +40,7 @@ interface ProfileState {
   createProfile: (nickname: string, ageGroup: ChildProfile['age_group'], avatarId: string, parentUserId?: string, classLevel?: ClassLevel | null) => Promise<void>;
   deleteProfile: (profileId: string, parentUserId?: string) => Promise<void>;
   selectProfile: (profileId: string) => void;
-  /** Змінити клас дитини (рівень — за дитиною, не за віком). Локально; у Supabase поки не синхронізується. */
+  /** Змінити клас дитини (рівень — за дитиною, не за віком). Під акаунтом — і в базі. */
   setProfileClass: (profileId: string, classLevel: ClassLevel, parentUserId?: string) => void;
   updateProgress: (profileId: string, gameId: string, level: number, starsEarned: number, history: any, parentUserId?: string) => Promise<void>;
   syncPendingData: (parentUserId: string) => Promise<void>;
@@ -191,6 +191,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     storage.setJSON(parentUserId ? getUserProfilesKey(parentUserId) : getGuestProfilesKey(), profiles);
     const active = get().activeProfile;
     set({ profiles, activeProfile: active && active.id === profileId ? { ...active, class_level: classLevel } : active });
+    // інакше наступне завантаження з бази повернуло б старий клас
+    if (parentUserId) void supabase.from('profiles').update({ class_level: classLevel }).eq('id', profileId).then(({ error }) => {
+      if (error) console.warn('Клас не збережено в базі:', error.message);
+    });
   },
 
   createProfile: async (nickname, ageGroup, avatarId, parentUserId, classLevel) => {
