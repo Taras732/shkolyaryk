@@ -46,7 +46,7 @@ app-example
 
 # generated native folders
 /ios
-/android
+# /android — tablet shell is tracked; build output is excluded by android/.gitignore
 
 # сімейний код для сторінки «Що в завданні?» — локально, не в git
 .family-code

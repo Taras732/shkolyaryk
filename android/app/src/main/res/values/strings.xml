@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Школярик</string>
+    <string name="title_activity_main">Школярик</string>
+    <string name="package_name">studio.kuznya.shkolyaryk</string>
+    <string name="custom_url_scheme">studio.kuznya.shkolyaryk</string>
+</resources>
