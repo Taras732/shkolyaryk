@@ -290,7 +290,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
 
   // голоси в Chrome підвантажуються асинхронно — «будимо» список заздалегідь
   useEffect(() => {
-    if (canSpeak()) window.speechSynthesis.getVoices();
+    window.speechSynthesis?.getVoices();
   }, []);
 
   const onRecord = (en: string, firstTry: boolean) =>

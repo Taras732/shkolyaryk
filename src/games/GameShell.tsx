@@ -13,6 +13,8 @@ import { isWeakResult, buildPrereqHintMessage } from '@/school/hint-core';
 import { encouragementFor } from './shared/encouragement';
 import PetFinish from '@/pets/PetFinish';
 import { CloseButton, FiveStars, PreschoolProvider, SKY, SkyScene } from './shared/preschool';
+import ExitDialog from './shared/ExitDialog';
+import { sfx } from '@/utils/sfx';
 import {
   type GameDefinition,
   type ProfileLevel,
@@ -23,12 +25,11 @@ import {
   BOARD_DONE,
   computeStars,
   unlockedAfter,
-  DIFFICULTY_LABEL,
   type GameExplain,
 } from './types';
 
 const FEEDBACK_CORRECT_MS = 850;
-const FEEDBACK_WRONG_MS = 1100;
+const FEEDBACK_WRONG_MS = 1600;
 /** Є пояснення «чому» (💡) — підсвітка відповіді триває довше, щоб дитина встигла натиснути значок. */
 const FEEDBACK_WITH_WHY_MS = 2300;
 
@@ -183,6 +184,9 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const pendingRef = useRef<'ADVANCE' | 'CLEAR_FEEDBACK'>('ADVANCE');
   const explainAtRef = useRef(0);
   const [boardFilled, setBoardFilled] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  /** Помилки на поточному завданні: 1 — підбадьорити, 2 — показати відповідь. */
+  const [roundMistakes, setRoundMistakes] = useState(0);
 
   const round = state.levelData.rounds[Math.min(state.roundIndex, state.levelData.rounds.length - 1)];
   const total = state.levelData.rounds.length;
@@ -202,6 +206,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // завдання й рівень — в ефекті, не в рендері: прибирання запуску нижче має бачити старі значення
   useEffect(() => {
     attemptRef.current = 0;
+    setRoundMistakes(0);
     taskStartRef.current = Date.now();
     runRef.current.task = state.roundIndex + 1;
     runRef.current.level = state.difficulty;
@@ -258,6 +263,8 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
       const next = ok ? 'ADVANCE' : 'CLEAR_FEEDBACK';
       pendingRef.current = next;
       dispatch({ type: ok ? 'CORRECT' : 'WRONG' });
+      if (ok) sfx('correct');
+      else { sfx('wrong'); setRoundMistakes((n) => n + 1); }
       if (ok) confetti({ particleCount: 45, spread: 42, origin: { y: 0.65 }, disableForReducedMotion: true });
       const ms = why ? FEEDBACK_WITH_WHY_MS : ok ? FEEDBACK_CORRECT_MS : FEEDBACK_WRONG_MS;
       timerRef.current = window.setTimeout(() => { setExplain(null); dispatch({ type: next }); }, ms);
@@ -288,6 +295,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // ігри-поля повідомляють лише помилки; правильні рахує кабінет з game_finish (tasks, mistakes)
   const handleMistake = useCallback(() => {
     attemptRef.current += 1;
+    sfx('wrong');
     track('task_answer', { gameId: game.id, task: state.roundIndex + 1, correct: false, ms: Date.now() - taskStartRef.current, attempt: attemptRef.current });
     dispatch({ type: 'MISTAKE' });
   }, [game.id, state.roundIndex]);
@@ -296,6 +304,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   useEffect(() => {
     if (!state.finished) return;
     const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
+    sfx('win');
     confetti({ particleCount: 140, spread: 80, origin: { y: 0.5 }, disableForReducedMotion: true });
     recordActivity(profileId);
     track('game_finish', { gameId: game.id, level: state.difficulty, stars: state.stars, mistakes: state.mistakes, tasks: total, durationMs: Date.now() - runRef.current.started });
@@ -332,28 +341,24 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
 
   const GameComponent = game.Component;
   /** Дев-стенд або localhost — показуємо інструменти перевірки (перемикач рівня). */
-  const DEV_HOST = import.meta.env.DEV || /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname);
-  // 11.10: примірка вигляду (варіант А) — на дев-стенді ?frame=kids відкриває будь-яку гру в дошкільній рамці
-  const kidsFrame = DEV_HOST && new URLSearchParams(window.location.search).get('frame') === 'kids';
-  const preschool = classLevel === 'preschool' || kidsFrame;
-  // 11.10 (рішення Тараса, варіант А): 1 клас грає в дошкільній рамці (небо, бульбашка, кульки) — текст лишається.
-  // Фініш у 1 класу шкільний: дошкільний годує друга-звірятко, а друга в 1 класі на головній немає.
-  const kidsPlay = preschool || classLevel === 'grade1';
+  const DEV_HOST = import.meta.env.DEV || /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname) && !('Capacitor' in window);
+  const young = classLevel === 'preschool' || classLevel === 'grade1';
+  const icon = young ? '🥕' : '⭐';
+  const frame = { position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' } as const;
 
-  if (!state.finished && kidsPlay) {
+  if (!state.finished) {
     const isBoard = round.answer === BOARD_DONE;
-    const carrots = isBoard ? boardFilled : Math.round((state.roundIndex / total) * 5);
+    const filled = isBoard ? boardFilled : Math.round((state.roundIndex / total) * 5);
     return (
-      <div style={{ position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div className="kids" style={frame}>
         <SkyScene />
         <div style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '12px 16px 8px' }}>
-          {/* угорі лише ← (у місце) і 5 зірочок прогресу */}
+          {/* угорі лише ✕ і 5 відміток прогресу */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <CloseButton onClick={onExit} />
+            <CloseButton onClick={() => (state.roundIndex === 0 && state.mistakes === 0 ? onExit() : setLeaving(true))} />
             <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-              <FiveStars filled={carrots} size={26} />
+              <FiveStars filled={filled} size={28} icon={icon} />
             </div>
-            {/* для перевірки: перемикач рівня — лише на дев-стенді й localhost, на проді немає */}
             {DEV_HOST ? (
               <div style={{ display: 'flex', gap: 3 }}>
                 {([1, 2, 3] as Difficulty[]).map((d) => (
@@ -365,11 +370,11 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
                 ))}
               </div>
             ) : (
-              <div style={{ width: 42 }} />
+              <div style={{ width: 52 }} />
             )}
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, paddingBottom: 12 }}>
-            <PreschoolProvider onBoardProgress={setBoardFilled} school={classLevel !== 'preschool'}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, paddingBottom: 28 }}>
+            <PreschoolProvider onBoardProgress={setBoardFilled} school={classLevel !== 'preschool'} young={young} reveal={roundMistakes >= 2}>
               <GameComponent
                 key={`${state.epoch}-${round.id}`}
                 round={round}
@@ -381,189 +386,48 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
                 onMistake={handleMistake}
               />
             </PreschoolProvider>
-            <WhyCorner explain={explain} open={explainOpen} onOpen={openExplain} onClose={dismissExplain} />
+            {state.answerState === 'incorrect' && !explain && (
+              <div role="status" style={{ flex: 'none', textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 900, fontSize: 18, color: '#C2620A', animation: 'fadeInUp .25s ease both' }}>
+                {encouragementFor(state.mistakes)}
+              </div>
+            )}
+            <WhyCorner explain={explain} open={explainOpen} onOpen={openExplain} onClose={dismissExplain} mistakes={state.mistakes} />
           </div>
         </div>
-      </div>
-    );
-  }
-
-  if (!state.finished) {
-    return (
-      <div className="g-screen">
-       <div className="play-col">
-        <div className="g-topbar">
-          <button
-            className="g-iconbtn"
-            aria-label="Вийти"
-            onClick={() => {
-              if (window.confirm('Вийти з гри? Прогрес цієї спроби не збережеться.')) onExit();
-            }}
-          >
-            ✕
-          </button>
-          {/* board-ігри ведуть власний лічильник — оболончиний «1/N» там не рухається */}
-          {round.answer === BOARD_DONE ? (
-            <div style={{ flex: 1 }} />
-          ) : (
-            <>
-              <div className="g-progress">
-                <span style={{ width: `${(state.roundIndex / total) * 100}%` }} />
-              </div>
-              <div className="g-count">
-                {state.roundIndex + 1}/{total}
-              </div>
-            </>
-          )}
-          <div className="g-diffbadge">{DIFFICULTY_LABEL[state.difficulty]}</div>
-        </div>
-
-        <div className="g-scroll" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <GameComponent
-            key={`${state.epoch}-${round.id}`}
-            round={round}
-            roundIndex={state.roundIndex}
-            totalRounds={total}
-            disabled={state.answerState !== 'idle'}
-            answerState={state.answerState}
-            onAnswer={handleAnswer}
-            onMistake={handleMistake}
-          />
-
-          <WhyCorner explain={explain} open={explainOpen} onOpen={openExplain} onClose={dismissExplain} mistakes={state.mistakes} />
-        </div>
-       </div>
+        {leaving && <ExitDialog onStay={() => setLeaving(false)} onLeave={onExit} />}
       </div>
     );
   }
 
   // ---- Екран результату ----
   const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
-  const unlockedNext = newUnlocked > state.difficulty;
   const canPlayHarder = state.difficulty < 3 && newUnlocked > state.difficulty;
-  const again = () => dispatch({ type: 'RESET', levelData: game.generate(state.difficulty, level, classLevel), difficulty: state.difficulty });
-
-  if (preschool) {
-    // ті самі 5 зірочок, що вгорі гри: 3 → 5, 2 → 4, 1 → 3
-    const five = state.stars === 3 ? 5 : state.stars === 2 ? 4 : 3;
-    // ▶: спершу рівні складності цієї гри (6 → 9 → 12 картинок тощо), потім — наступна гра місця
-    const next = canPlayHarder
-      ? () => { const d = (state.difficulty + 1) as Difficulty; dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d }); }
-      : onNext ?? again;
-    const icon = { height: 84, borderRadius: 24, border: 0, background: '#fff', boxShadow: 'var(--c-shadow)', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 34, cursor: 'pointer', fontFamily: 'var(--font-round)', fontWeight: 900 };
-    return (
-      <div style={{ position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-        <SkyScene />
-        <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '16px 16px 28px' }}>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <FiveStars filled={five} size={36} />
-            {/* друг v2: як гра сказалась на друзі — прокинувся, зʼїв яблучко-знання, ласощі в кошик */}
-            <PetFinish gameId={game.id} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            <button onClick={again} aria-label="Ще раз" style={icon}>↻<small style={{ fontSize: 11, color: 'var(--c-mut)' }}>ще раз</small></button>
-            <button onClick={next} aria-label="Далі" style={{ ...icon, background: 'var(--c-primary)', color: '#fff' }}>▶<small style={{ fontSize: 11, opacity: 0.85 }}>далі</small></button>
-            <button onClick={onExit} aria-label="Назад у місце" style={icon}>🏝<small style={{ fontSize: 11, color: 'var(--c-mut)' }}>назад</small></button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const message =
-    state.mistakes === 0
-      ? 'Ідеально! Жодної помилки 🎯'
-      : state.stars === 2
-        ? 'Чудова робота! 👏'
-        : 'Молодець, що не здаєшся! 💪';
-
+  const restart = (d: Difficulty) => dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d });
+  const again = () => restart(state.difficulty);
+  // ті самі 5 відміток, що вгорі гри: 3 → 5, 2 → 4, 1 → 3
+  const five = state.stars === 3 ? 5 : state.stars === 2 ? 4 : 3;
+  // ▶: спершу складніший рівень цієї гри, потім — наступна гра місця
+  const next = canPlayHarder ? () => restart((state.difficulty + 1) as Difficulty) : onNext ?? again;
+  const btn = { height: 96, borderRadius: 28, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 36, cursor: 'pointer', fontFamily: 'var(--font-round)', fontWeight: 900, color: 'var(--c-ink)' };
   return (
-    <div className="g-screen">
-     <div className="play-col">
-      <div className="g-scroll" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 22 }}>
-        <div style={{ fontSize: 72, animation: 'starPop .5s ease both' }}>🏆</div>
-        <h2 className="g-title" style={{ fontSize: 24 }}>{message}</h2>
-
-        <div style={{ display: 'flex', gap: 14 }}>
-          {[1, 2, 3].map((s) => (
-            <span
-              key={s}
-              style={{
-                fontSize: 46,
-                animation: s <= state.stars ? `starPop .5s ease both ${s * 0.12}s` : 'none',
-                filter: s <= state.stars ? 'none' : 'grayscale(100%) opacity(22%)',
-              }}
-            >
-              ⭐
-            </span>
-          ))}
-        </div>
-
-        <div style={{ color: 'var(--c-mut)', fontWeight: 700, fontSize: 14 }}>
-          Гра: {game.title} · {DIFFICULTY_LABEL[state.difficulty]}
-        </div>
-
-        {unlockedNext && (
-          <div
-            style={{
-              background: 'var(--c-primary-soft)',
-              color: 'var(--c-primary)',
-              fontWeight: 800,
-              padding: '10px 18px',
-              borderRadius: 999,
-              fontSize: 13,
-              animation: 'fadeInUp .4s ease both',
-            }}
-          >
-            🔓 Відкрито складність: {DIFFICULTY_LABEL[newUnlocked]}!
-          </div>
-        )}
-
-        {prereqHint && (
-          <div
-            style={{
-              background: 'rgba(59, 158, 240, 0.12)',
-              color: 'var(--c-blue)',
-              fontWeight: 700,
-              padding: '12px 18px',
-              borderRadius: 16,
-              fontSize: 14,
-              lineHeight: 1.4,
-              maxWidth: 300,
-              textAlign: 'center',
-              animation: 'fadeInUp .4s ease both',
-            }}
-          >
-            💡 {buildPrereqHintMessage(prereqHint.title)}
-          </div>
-        )}
-
-        <div style={{ width: '100%', maxWidth: 320, display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
-          {canPlayHarder && (
-            <button
-              className="g-btn primary"
-              onClick={() => {
-                const nextDiff = (state.difficulty + 1) as Difficulty;
-                dispatch({ type: 'RESET', levelData: game.generate(nextDiff, level, classLevel), difficulty: nextDiff });
-              }}
-            >
-              Далі складніше ⬆️
-            </button>
+    <div className="kids" style={frame}>
+      <SkyScene />
+      <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '16px 16px 36px' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+          <FiveStars filled={five} size={46} icon={icon} />
+          <PetFinish gameId={game.id} />
+          {prereqHint && !young && (
+            <div style={{ background: '#fff', borderRadius: 18, padding: '12px 18px', fontWeight: 800, fontSize: 15, color: 'var(--c-mut)', textAlign: 'center', maxWidth: 320 }}>
+              💡 {buildPrereqHintMessage(prereqHint.title)}
+            </div>
           )}
-          <button
-            className="g-btn soft"
-            onClick={() =>
-              dispatch({ type: 'RESET', levelData: game.generate(state.difficulty, level, classLevel), difficulty: state.difficulty })
-            }
-          >
-            Зіграти ще раз 🔁
-          </button>
-          <button className="g-btn ghost" onClick={onExit}>
-            До ігор 🏠
-          </button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr 1fr', gap: 12 }}>
+          <button onClick={again} aria-label="Ще раз" style={btn}>↻<small style={{ fontSize: 13, color: 'var(--c-mut)' }}>ще раз</small></button>
+          <button onClick={next} aria-label="Далі" style={{ ...btn, background: '#F08A24', boxShadow: '0 5px 0 #C2620A', color: '#fff' }}>▶<small style={{ fontSize: 13 }}>далі</small></button>
+          <button onClick={onExit} aria-label="Додому" style={btn}>🏠<small style={{ fontSize: 13, color: 'var(--c-mut)' }}>назад</small></button>
         </div>
       </div>
-     </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AnswerState } from '../types';
-import { Balloons, PictureCard, TaskBubble, usePreschool } from './preschool';
+import { Balloons, PictureCard, TaskBubble, useKidsLook } from './preschool';
 
 /** Картка-завдання (canon): питання зверху + візуальний вміст. */
 export function PromptCard({
@@ -22,12 +22,19 @@ export function PromptCard({
   /** true — завжди звичайна картка, без сцени й звірятка (довгий текст умови не має ні з чим перекриватись). */
   plain?: boolean;
 }) {
-  const preschool = usePreschool() && !plain;
+  const kids = useKidsLook() && !plain;
   useEffect(() => {
     say?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
-  if (preschool) {
+  // дитина завмерла — повторюємо завдання голосом один раз
+  useEffect(() => {
+    if (!say) return;
+    const t = window.setTimeout(() => say(false), 9000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sayKey]);
+  if (kids) {
     return <TaskBubble text={question} onSay={say ? () => say(true) : undefined}>{children ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
   return (
@@ -89,14 +96,14 @@ export function ChoiceGrid<T extends string | number>({
   onPick: (value: T) => void;
   columns?: number;
 }) {
-  const preschool = usePreschool();
+  const kids = useKidsLook();
   const [selected, setSelected] = useState<T | null>(null);
 
   useEffect(() => {
     if (answerState === 'idle') setSelected(null);
   }, [answerState]);
 
-  if (preschool) return <Balloons options={options} correct={correct} disabled={disabled} answerState={answerState} onPick={onPick} columns={columns} />;
+  if (kids) return <Balloons options={options} correct={correct} disabled={disabled} answerState={answerState} onPick={onPick} columns={columns} />;
 
   const cols = columns ?? (options.length === 3 ? 3 : 2);
   // довгі текстові варіанти не влазять у базові 22px на вузьких екранах

@@ -4,7 +4,7 @@ import { sayUk } from '@/games/shared/uk-audio';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { readLog, localDay } from '@/school/game-log';
 import { resolvePlan } from '@/school/plan-resolve';
-import { PLACES } from '@/pages/preschool/places';
+import { placesFor } from '@/pages/preschool/placesFor';
 import PetPuppet from './PetPuppet';
 import SleepyBasket from './SleepyBasket';
 import { petById } from './pets';
@@ -46,7 +46,7 @@ function decide(profile: Parameters<typeof resolvePlan>[0], gameId: string): Kin
 
 export default function PetFinish({ gameId }: { gameId: string }) {
   const profile = useProfileStore((s) => s.activeProfile);
-  const place = PLACES.find((p) => p.games.includes(gameId) || p.en?.includes(gameId))?.id ?? 'island';
+  const place = (profile && placesFor(profile).find((p) => p.games.includes(gameId) || p.en?.includes(gameId))?.id) || 'island';
   // що показати — рахуємо раз і БЕЗ побічних дій (StrictMode викликає двічі); будимо окремо, ідемпотентно
   const [kind] = useState<Kind | null>(() => (profile ? decide(profile, gameId) : null));
   const [face, setFace] = useState<Face>('smile');

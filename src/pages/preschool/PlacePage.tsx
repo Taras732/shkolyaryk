@@ -4,7 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { getGame } from '@/games/registry';
 import { sayUk } from '@/games/shared/uk-audio';
-import { getPlace } from './places';
+import { useProfileStore } from '@/stores/useProfileStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { placesFor } from './placesFor';
 
 /**
  * Місце дошкілля: ігри великими картинками, по 6 на сторінці зі свайпом (без скролу).
@@ -15,11 +17,14 @@ const PER_PAGE = 6;
 export default function PlacePage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const place = getPlace(id);
+  const { activeProfile, loadProfiles } = useProfileStore();
+  const { user } = useAuthStore();
+  useEffect(() => { if (!activeProfile) loadProfiles(user?.id); }, [activeProfile, user, loadProfiles]);
+  const place = activeProfile ? placesFor(activeProfile).find((p) => p.id === id) : undefined;
   const [page, setPage] = useState(0);
   const [x0, setX0] = useState<number | null>(null);
 
-  useEffect(() => { if (place) sayUk(`pre.hello.${place.id}`, place.hello); }, [place]);
+  useEffect(() => { if (place) sayUk(`pre.hello.${place.id}`, place.hello); }, [place?.id]);
   // мова стежки (лише там, де є англійська): ?lang=en або останній вибір
   const [lang, setLang] = useState<'uk' | 'en'>(() => {
     if (new URLSearchParams(window.location.search).get('lang') === 'en') return 'en';
@@ -89,8 +94,8 @@ export default function PlacePage() {
                     style={{ border: 0, borderRadius: 26, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer', boxShadow: '0 5px 0 #F1E3CF', minHeight: 0 }}>
                     {g.image
                       ? <img src={g.image} alt="" draggable={false} style={{ width: '78%', flex: 1, minHeight: 0, objectFit: 'contain', mixBlendMode: 'multiply' }} />
-                      : <span style={{ fontSize: 52, lineHeight: 1 }}>{g.icon}</span>}
-                    <span style={{ ...big, fontSize: 13, color: 'var(--c-ink)', opacity: 0.6, textAlign: 'center', padding: '0 6px' }}>{g.title}</span>
+                      : <span style={{ fontSize: 76, lineHeight: 1 }}>{g.icon}</span>}
+                    <span style={{ ...big, fontSize: 17, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.15, padding: '0 6px' }}>{g.title}</span>
                   </motion.button>
                 ))}
               </div>

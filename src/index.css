@@ -693,3 +693,15 @@ body {
   .pd-wrap { padding: 18px 16px 32px; }
   .pd-account { max-width: 160px; }
 }
+
+/* ===== Дитячий вигляд гри (26.12): спільні класи ігор у яскравій рамці ===== */
+.kids .g-card { background: #fff; border: 0; border-radius: 28px; box-shadow: 0 5px 0 #F1E3CF; padding: 18px; }
+.kids .g-question { font-family: var(--font-round); font-size: 20px; font-weight: 900; color: var(--c-ink); line-height: 1.3; }
+.kids .g-btn { min-height: 58px; border-radius: 22px; font-size: 19px; flex: none; }
+.kids .g-btn.primary { background: #F08A24; box-shadow: 0 5px 0 #C2620A; }
+.kids .g-btn.soft { background: #FFE7CF; color: #C2620A; }
+.kids .g-btn.ghost { border: 0; box-shadow: 0 5px 0 #F1E3CF; color: #B07A3C; }
+.kids .g-choice { min-height: 66px; border: 0; border-radius: 24px; box-shadow: 0 5px 0 #EED9BF; font-size: 22px; }
+.kids .g-choice.correct { box-shadow: 0 5px 0 #15803d; }
+.kids button:active:not(:disabled) { transform: translateY(3px) scale(.98); }
+.kids .pk-card:empty { display: none !important; }
