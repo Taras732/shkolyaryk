@@ -132,11 +132,15 @@ import pzMaze from './pz-maze';
 import pzHeavier from './pz-heavier';
 import pzPath from './pz-path';
 import pzRiver from './pz-river';
+import mirror from './mirror';
+import shopCoins from './shop-coins';
+import traffic from './traffic';
+import clockSet from './clock-set';
 
 export const GAMES: GameDefinition[] = [
   // Математика
   counting, addition, compare, pzShare, pourKids, pzScales, pzPath, mathExamples, timesTables, mathCompare,
-  geoLines, numberParts, numberLine, geoShapes, tensOnes, pictograms, spaceTime, writeDigits, makeProblem, multMeaning, windowOps, geo2, alphaHyphen, words2, text2, reading2, numbers1000, remainderEq, shopTime, circle3, parts3, sentence3, words3, reading3, fractionStrip, dataCharts, wordParts, bigNumbers, writtenOps, equations4, motion4, geometry4, cases4, verbs4, text4, words4, columnArithmetic, fractionsCompare, clockTime, moneyBasics, recognizeDigit, measures, numberTiles, wordProblems, perimeterArea, cubeNet,
+  geoLines, numberParts, numberLine, geoShapes, tensOnes, pictograms, spaceTime, writeDigits, makeProblem, multMeaning, windowOps, geo2, alphaHyphen, words2, text2, reading2, numbers1000, remainderEq, shopTime, circle3, parts3, sentence3, words3, reading3, fractionStrip, dataCharts, wordParts, bigNumbers, writtenOps, equations4, motion4, geometry4, cases4, verbs4, text4, words4, columnArithmetic, fractionsCompare, clockTime, moneyBasics, recognizeDigit, measures, numberTiles, wordProblems, perimeterArea, cubeNet, shopCoins, clockSet,
   // Мова
   ukLetters, ukSyllables, syllableWords, ukReading, ukSpelling, ukSounds, ukSentences, ukWords, lettersFind, syllableBuild, readingSpeed, grammarParts,
   // Англійська
@@ -144,7 +148,7 @@ export const GAMES: GameDefinition[] = [
   // Наука
   colorsFind, shapes, dressWeather, animalSounds, dressFriend, xylophoneRepeat, coloring, pysanka, waterStates, sinkFloat, animalsHabitat, plantGrow, seasonsWeather, gears,
   // Логіка
-  picPuzzle, slidePuzzle, pzJugs, pzSort, pzHanoi, pzLights, pzMaze, pzHeavier, heavyKids, pzRiver, logicSequences, sortingGame, sudoku, magicSquare, commandMachine,
+  picPuzzle, slidePuzzle, pzJugs, pzSort, pzHanoi, pzLights, pzMaze, pzHeavier, heavyKids, pzRiver, traffic, mirror, logicSequences, sortingGame, sudoku, magicSquare, commandMachine,
   // Памʼять
   memoryPairs, whatsChanged, digitSpan, reverseSequence, memoryAssociations,
   // Світ

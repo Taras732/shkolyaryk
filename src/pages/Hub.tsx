@@ -9,6 +9,8 @@ import { getActivitySummary } from '@/utils/activity';
 const PreschoolHome = lazy(() => import('./preschool/PreschoolHome'));
 
 const DAILY_GOAL = 5;
+import SparkBar from '@/pets/SparkBar';
+import StickerBook from '@/pets/StickerBook';
 
 export default function Hub() {
   const navigate = useNavigate();
@@ -67,6 +69,8 @@ export default function Hub() {
           <button className="g-iconbtn" style={{ width: 52, height: 52 }} onClick={() => navigate('/hub')} aria-label="Додому">🏠</button>
           <h1 style={{ margin: 0, fontSize: 24, fontFamily: 'var(--font-round)' }}>Нагороди · ⭐ {activeProfile.total_stars}</h1>
         </div>
+        <SparkBar profileId={activeProfile.id} />
+        <StickerBook key={activeProfile.id} profileId={activeProfile.id} />
         <div className="panel">
           <div className="badges">
             {badges.map((b) => (

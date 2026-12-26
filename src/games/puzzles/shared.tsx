@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
+import { useInstruction } from '../shared/instructions';
 
 /**
  * Спільне для ігор-головоломок: одне поле на рівень, гра сама вирішує, коли
@@ -24,8 +25,9 @@ export function useFinish(done: boolean, onAnswer: (a: Answer) => void, delay = 
 }
 
 export function Task({ text, sub, done, doneText }: { text: ReactNode; sub?: ReactNode; done?: boolean; doneText?: string }) {
+  const say = useInstruction(done ? undefined : text);
   return (
-    <div className="g-card" style={{ marginBottom: 12 }}>
+    <div className="g-card" style={{ marginBottom: 12 }} onClick={() => say?.()}>
       <div style={{ fontSize: 17, fontWeight: 900, color: done ? 'var(--c-ok-ink)' : 'var(--c-ink)' }}>{done ? doneText ?? 'Готово! 🎉' : text}</div>
       {sub && <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-mut)', marginTop: 4 }}>{sub}</div>}
     </div>

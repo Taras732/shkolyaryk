@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { useInstruction } from './instructions';
 import { usePet } from '@/pets/pets';
 
 /**
@@ -73,11 +74,12 @@ function Speaker({ onClick }: { onClick: () => void }) {
 export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTop, peek = true }: { text: string; onSay?: () => void; children?: ReactNode; sceneBg?: string; sceneTop?: ReactNode; /** false — у сцені вже є свої герої, зайчик з кутка зайвий */ peek?: boolean }) {
   const pet = usePet(); // у кутку визирає друг дитини, не завжди зайчик
   const school = useContext(SchoolCtx);
+  const say = useInstruction(text, onSay);
   return (
     <div style={{ flex: school ? '1 0 auto' : 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 21, lineHeight: 1.25, color: 'var(--c-ink)' }}>{text}</div>
-        {onSay && <Speaker onClick={onSay} />}
+        {say && <Speaker onClick={() => say()} />}
       </div>
       <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         {sceneTop && <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>{sceneTop}</div>}

@@ -1,3 +1,4 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
@@ -39,6 +40,8 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
     return () => window.clearTimeout(t);
   }, [done, onAnswer]);
 
+  const say = useInstruction(done ? undefined : 'Торкнись шматочка біля порожнього місця — він посунеться');
+
   const tap = (pos: number) => {
     if (done) return;
     const next = move(board, pos, n);
@@ -51,7 +54,7 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   return (
     <>
       <div className="g-card" style={{ marginBottom: 12 }}>
-        <div className="g-question">{done ? `Готово! ${name} 🎉` : 'Торкнись шматочка біля порожнього місця — він посунеться'}</div>
+        <div className="g-question" onClick={() => say?.()}>{done ? `Готово! ${name} 🎉` : 'Торкнись шматочка біля порожнього місця — він посунеться'}</div>
         <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--c-mut)' }}>Ходів: {moves}</div>
       </div>
       <div style={{ width: '100%', maxWidth: 480, margin: '0 auto', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>

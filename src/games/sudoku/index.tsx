@@ -1,3 +1,4 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
@@ -84,6 +85,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const [wrongCell, setWrongCell] = useState<{ r: number; c: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [wrongDigit, setWrongDigit] = useState<number | null>(null);
+  const say = useInstruction('sudoku');
   const doneRef = useRef(false);
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;
@@ -128,7 +130,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, width: '100%' }}>
-      <div style={{ textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 800, fontSize: 18, color: 'var(--c-ink)' }}>
+      <div onClick={() => say?.()} style={{ textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 800, fontSize: 18, color: 'var(--c-ink)' }}>
         У кожному рядку, стовпчику й квадраті цифри 1–{size} не повторюються. Торкнись клітинки, потім цифри.
       </div>
       <div

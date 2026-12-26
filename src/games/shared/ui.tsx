@@ -1,5 +1,6 @@
 import { Children, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AnswerState } from '../types';
+import { useInstruction } from './instructions';
 import { Balloons, PictureCard, TaskBubble, useKidsLook } from './preschool';
 
 /** Картка-завдання (canon): питання зверху + візуальний вміст. */
@@ -23,6 +24,7 @@ export function PromptCard({
   plain?: boolean;
 }) {
   const kids = useKidsLook() && !plain;
+  const spoken = useInstruction(question, say);
   useEffect(() => {
     say?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,12 +37,12 @@ export function PromptCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
   if (kids) {
-    return <TaskBubble text={question} onSay={say ? () => say(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
+    return <TaskBubble text={question} onSay={spoken ? () => spoken(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
   return (
     <div className={`g-card${answerState === 'incorrect' ? ' shake' : ''}`} style={{ marginBottom: 18 }}>
       <div className="g-question">{question}</div>
-      {say && <SayButton onClick={() => say(true)} />}
+      {spoken && <SayButton onClick={() => spoken(true)} />}
       {children}
     </div>
   );

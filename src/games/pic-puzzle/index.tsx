@@ -1,3 +1,4 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
@@ -42,6 +43,8 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
     return () => window.clearTimeout(t);
   }, [done, onAnswer]);
 
+  const say = useInstruction(done ? undefined : 'Торкнись двох шматочків — вони поміняються місцями');
+
   const tap = (pos: number) => {
     if (done) return;
     if (sel === null) return setSel(pos);
@@ -52,7 +55,7 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   return (
     <>
       <div className="g-card" style={{ marginBottom: 12 }}>
-        <div className="g-question">{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
+        <div className="g-question" onClick={() => say?.()}>{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
       </div>
       {/* зразок: яку картинку складаємо */}
       <img src={src} alt="Зразок" draggable={false} style={{ width: 'min(30%, 150px)', aspectRatio: '1', objectFit: 'fill', borderRadius: 14, margin: '0 auto 12px', display: 'block', flex: 'none' }} />

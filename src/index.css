@@ -728,3 +728,14 @@ html.app {
 .kids[data-game="en-reading"] .g-body > * { zoom: 1.25; }
 .kids[data-game="magic-square"] .g-body button, .kids[data-game="sudoku"] .g-body button { min-width: 60px; min-height: 60px; font-size: 26px; }
 .kids[data-game="pz-maze"] .g-body button { min-width: 78px; min-height: 70px; font-size: 32px; }
+
+/* об'ємні картинки замість системних емодзі (Fluent Emoji, MIT) */
+@font-face {
+  font-family: 'Kids Emoji';
+  src: url('/fonts/kids-emoji.ttf');
+  font-display: block;
+  unicode-range: U+200D, U+FE0F, U+2300-23FF, U+2600-27BF, U+2900-2BFF, U+1F000-1FAFF;
+}
+html.app { --font-round: 'Kids Emoji', 'Nunito', 'Manrope', system-ui, sans-serif; --font-display: 'Kids Emoji', 'Unbounded', sans-serif; }
+html.app body, html.app button, html.app input { font-family: var(--font-round); }
+html.app .font-display { font-family: var(--font-display); }

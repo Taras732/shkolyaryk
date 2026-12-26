@@ -12,6 +12,9 @@ import { fetchPrereqHint, type PrereqHint } from '@/school/hint';
 import { isWeakResult, buildPrereqHintMessage } from '@/school/hint-core';
 import { encouragementFor } from './shared/encouragement';
 import PetFinish from '@/pets/PetFinish';
+import SparkBar from '@/pets/SparkBar';
+import { earn, loadSparks, saveSparks } from '@/pets/sparks';
+import { localDay } from '@/school/game-log';
 import { CloseButton, FiveStars, PreschoolProvider, SKY, SkyScene } from './shared/preschool';
 import ExitDialog from './shared/ExitDialog';
 import { sfx } from '@/utils/sfx';
@@ -141,7 +144,7 @@ function WhyCorner({ explain, open, onOpen, onClose, mistakes }: {
         </div>
       </div>
       {explain.why && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--c-mut)', textAlign: 'center', lineHeight: 1.4 }}>💡 {explain.why}</div>}
-      <button className="g-btn primary" onClick={onClose}>Зрозуміло →</button>
+      <button className="g-btn primary" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} onClick={onClose}>Зрозуміло →</button>
     </div>
   );
 }
@@ -181,6 +184,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const [explain, setExplain] = useState<GameExplain | null>(null);
   const [explainOpen, setExplainOpen] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
+  const [gained, setGained] = useState<number | null>(null);
   const pendingRef = useRef<'ADVANCE' | 'CLEAR_FEEDBACK'>('ADVANCE');
   const explainAtRef = useRef(0);
   const [boardFilled, setBoardFilled] = useState(0);
@@ -307,6 +311,10 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     sfx('win');
     confetti({ particleCount: 140, spread: 80, origin: { y: 0.5 }, disableForReducedMotion: true });
     recordActivity(profileId);
+    // ігри-поля — одне «завдання» на все поле, тому не менше трьох іскор
+    const reward = earn(loadSparks(profileId), game.id, Math.max(3, total), localDay(Date.now()));
+    saveSparks(profileId, reward.sparks);
+    setGained(reward.gained);
     track('game_finish', { gameId: game.id, level: state.difficulty, stars: state.stars, mistakes: state.mistakes, tasks: total, durationMs: Date.now() - runRef.current.started });
     if (newUnlocked > state.difficulty) track('level_up', { gameId: game.id, level: newUnlocked });
     logGame(profileId, { at: Date.now(), gameId: game.id, difficulty: state.difficulty, mistakes: state.mistakes, stars: state.stars, total, cls: classLevel });
@@ -402,7 +410,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // ---- Екран результату ----
   const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
   const canPlayHarder = state.difficulty < 3 && newUnlocked > state.difficulty;
-  const restart = (d: Difficulty) => dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d });
+  const restart = (d: Difficulty) => { setGained(null); dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d }); };
   const again = () => restart(state.difficulty);
   // ті самі 5 відміток, що вгорі гри: 3 → 5, 2 → 4, 1 → 3
   const five = state.stars === 3 ? 5 : state.stars === 2 ? 4 : 3;
@@ -416,6 +424,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
           <FiveStars filled={five} size={46} icon={icon} />
           <PetFinish gameId={game.id} />
+          {gained !== null && <SparkBar profileId={profileId} gained={gained} />}
           {prereqHint && !young && (
             <div style={{ background: '#fff', borderRadius: 18, padding: '12px 18px', fontWeight: 800, fontSize: 15, color: 'var(--c-mut)', textAlign: 'center', maxWidth: 320 }}>
               💡 {buildPrereqHintMessage(prereqHint.title)}

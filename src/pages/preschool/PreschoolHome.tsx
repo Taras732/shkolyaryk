@@ -18,6 +18,7 @@ import type { Face } from '@/pages/poc/Bunny';
 import { placesFor } from './placesFor';
 import { profileClass } from '@/games/registry';
 import BottomNav from './BottomNav';
+import SparkBar from '@/pets/SparkBar';
 
 /**
  * Головна дошкілля (каркас P2-swipe, рішення 08.10.2026): угорі звірятко-друг,
@@ -99,33 +100,34 @@ export default function PreschoolHome() {
                   style={{ width: 46, height: 46, borderRadius: '50%', border: 0, padding: 2, background: '#fff', boxShadow: profiles.length > 1 ? '0 0 0 3px #F08A24, 0 4px 0 #F1E3CF' : '0 5px 0 #F1E3CF', cursor: profiles.length > 1 ? 'pointer' : 'default' }}>
                   <img src={AVATAR[activeProfile.avatar_id] ?? AVATAR.rabbit} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 </button>
-                <button onClick={() => navigate('/hub?view=awards')} aria-label="Нагороди" style={{ ...big, border: 0, cursor: 'pointer', background: '#fff', borderRadius: 99, padding: '6px 10px', fontSize: 14, boxShadow: '0 5px 0 #F1E3CF' }}>⭐ {activeProfile.total_stars}</button>
+                <button onClick={() => navigate('/hub?view=awards')} aria-label="Нагороди" style={{ ...big, border: 0, cursor: 'pointer', background: '#fff', borderRadius: 99, padding: '6px 10px', fontSize: 14, boxShadow: '0 5px 0 #F1E3CF' }}>🏆 {activeProfile.total_stars}</button>
               </div>
             </div>
 
-            {/* на сьогодні: три картки з картинками; перша — «зараз» з ▶ на ній; тап — назва голосом і гра */}
-            <div style={{ background: '#FFE9D2', borderRadius: 26, padding: '8px 10px 12px', marginTop: 10, boxShadow: '0 6px 0 #F5D3AE' }}>
-              <div style={{ ...big, fontSize: 13, color: '#B07A3C', margin: '0 0 6px 4px' }}>На сьогодні</div>
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, plan.length)}, 1fr)`, gap: 8 }}>
-                {plan.map((s, i) => {
-                  const g = getGame(s.gameId);
-                  const now = i === 0;
-                  return (
-                    <motion.button key={s.gameId} whileTap={{ scale: 0.93 }}
-                      onClick={() => navigate(`/game/${s.gameId}`)}
-                      animate={now ? { y: [0, -3, 0] } : { y: 0 }} transition={now ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : undefined}
-                      style={{ position: 'relative', aspectRatio: '1', borderRadius: 18, border: 0, padding: 4, cursor: 'pointer', background: '#fff', boxShadow: now ? '0 0 0 3px #F08A24, 0 5px 0 #F1E3CF' : '0 5px 0 #F1E3CF', display: 'grid', placeItems: 'center', minWidth: 0 }}
-                      aria-label={g?.title}>
+            <div style={{ marginTop: 10 }}>
+              <SparkBar key={activeProfile.id} profileId={activeProfile.id} />
+            </div>
+
+            {/* головна дія — одна велика «Грати»; поруч дві наступні гри плану */}
+            <div style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 10, marginTop: 10, height: '22%', minHeight: 160, flex: 'none' }}>
+              {plan.map((s, i) => {
+                const g = getGame(s.gameId);
+                const main = i === 0;
+                return (
+                  <motion.button key={s.gameId} whileTap={{ scale: 0.95 }} onClick={() => navigate(`/game/${s.gameId}`)} aria-label={main ? `Грати: ${g?.title}` : g?.title}
+                    style={{ ...big, gridRow: main ? '1 / span 2' : undefined, border: 0, borderRadius: main ? 30 : 22, padding: main ? 12 : 4, cursor: 'pointer', minWidth: 0, minHeight: 0,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      background: main ? 'linear-gradient(160deg,#FFB347,#F08A24)' : '#fff', boxShadow: main ? '0 7px 0 #C2620A' : '0 5px 0 #F1E3CF' }}>
+                    <span style={{ flex: 1, minHeight: 0, width: '100%', display: 'grid', placeItems: 'center', background: '#fff', borderRadius: 20 }}>
                       {g?.image
-                        ? <img src={g.image} alt="" draggable={false} style={{ width: '88%', height: '88%', objectFit: 'contain', mixBlendMode: 'multiply', opacity: now ? 1 : 0.85 }} />
-                        : <span style={{ fontSize: 40 }}>{g?.icon ?? '⭐'}</span>}
-                      {now && (
-                        <span style={{ position: 'absolute', right: 6, bottom: 6, width: 30, height: 30, borderRadius: '50%', background: '#F08A24', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 14, boxShadow: '0 3px 0 #C2620A' }}>▶</span>
-                      )}
-                    </motion.button>
-                  );
-                })}
-              </div>
+                        ? <img src={g.image} alt="" draggable={false} style={{ maxWidth: '90%', maxHeight: main ? 100 : 56, objectFit: 'contain', mixBlendMode: 'multiply' }} />
+                        : <span style={{ fontSize: main ? 72 : 36, lineHeight: 1.1 }}>{g?.icon ?? '⭐'}</span>}
+                    </span>
+                    {main && <span style={{ fontSize: 28, color: '#fff', lineHeight: 1 }}>▶ Грати</span>}
+                    {main && <span style={{ fontSize: 14, color: '#fff', lineHeight: 1 }}>{g?.title}</span>}
+                  </motion.button>
+                );
+              })}
             </div>
 
             {school && (
@@ -148,7 +150,7 @@ export default function PreschoolHome() {
             >
               <div style={{ display: 'flex', height: '100%', transform: `translateX(${-page * 100}%)`, transition: 'transform .35s cubic-bezier(.3,.7,.3,1)' }}>
                 {pages.map((pg, i) => (
-                  <div key={i} style={{ flex: 'none', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(3, 1fr)', gap: 10, paddingRight: 1 }}>
+                  <div key={i} style={{ flex: 'none', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(3, minmax(0, 1fr))', gap: 10, paddingRight: 1, paddingBottom: 6 }}>
                     {pg.map((p) => (
                       <motion.button key={p.id} whileTap={{ scale: 0.95 }}
                         onClick={() => navigate(`/place/${p.id}`)}

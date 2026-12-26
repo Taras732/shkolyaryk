@@ -1,3 +1,4 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, ClassLevel, Difficulty, LevelData, ProfileLevel, Round } from '../types';
 import { BOARD_DONE } from '../types';
@@ -81,10 +82,11 @@ function ExampleRow({ cells, ok, label }: { cells: (number | null)[]; ok: boolea
  *  найнеочевиднішу частину механіки — "зʼєднати" працює лише вздовж рядка/
  *  стовпця й ламається, якщо між плитками стоїть ще одна (не порожньо). */
 function RulesIntro({ onStart }: { onStart: () => void }) {
+  const say = useInstruction('Прибери всі плитки!');
   return (
     <div className="g-card" style={{ maxWidth: 460, margin: '0 auto' }}>
       <div style={{ fontSize: 38, marginBottom: 4 }}>🔟</div>
-      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
+      <h2 className="g-title" onClick={() => say?.()} style={{ fontSize: 24, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
       <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
         Торкнись двох плиток. Якщо числа <b>однакові</b> або разом дають <b>10</b> — вони зникнуть.
       </p>
