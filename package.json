@@ -15,6 +15,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/app": "9.0.3",
+    "@capacitor/browser": "9.0.3",
+    "@capacitor/core": "9.2.1",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@supabase/supabase-js": "^2.43.4",
@@ -28,6 +31,8 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
     "@playwright/test": "1.65.2",
     "@types/canvas-confetti": "^1.6.4",
     "@types/react": "^18.3.3",
