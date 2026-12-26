@@ -113,7 +113,7 @@ function readRole(): Role | null {
 export default function Start() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, signInGuest, signInWithGoogle, signIn, signUp, error: authError } = useAuthStore();
+  const { user, loading: authLoading, signInGuest, signInWithGoogle, signIn, signUp, error: authError } = useAuthStore();
   const { profiles, loading, loadProfiles, createProfile, selectProfile } = useProfileStore();
   const [step, setStep] = useState<Step | null>(null);
   const [role, setRole] = useState<Role>(readRole() ?? 'parent');
@@ -152,7 +152,7 @@ export default function Start() {
   // ?login=1 — показати вхід, як на новому пристрої (для перевірки коду на одному браузері)
   const wantLogin = new URLSearchParams(location.search).has('login');
   useEffect(() => {
-    if (loading || step !== null) return;
+    if (authLoading || loading || step !== null) return;
     const mine = deviceChild();
     const own = mine ? profiles.find((p) => p.id === mine) : undefined;
     if (wantLogin) setStep('hello');
@@ -174,7 +174,7 @@ export default function Start() {
     }
     else if (user && readRole() !== 'student') navigate('/parents', { replace: true }); // батьки без дітей — дашборд з підсвіченим «Додай дитину»
     else setStep(user ? 'child' : 'hello');
-  }, [loading, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
+  }, [authLoading, loading, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
 
   // повернення з Google веде на /onboarding = цей самий екран; далі вирішує ефект маршруту
   const google = async () => {
