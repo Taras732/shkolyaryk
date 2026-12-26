@@ -707,3 +707,24 @@ body {
 .kids .pk-card:empty { display: none !important; }
 /* картинка завдання — крупніше: планшет, а не телефон */
 .kids .pk-card { zoom: 1.3; max-width: 100%; }
+
+/* ===== Застосунок на планшеті (26.12): одна тепла палітра й крупні елементи всюди ===== */
+html.app {
+  --primary: #F08A24; --primary-light: #FFB366; --primary-dark: #C2620A;
+  --c-primary: #E07A16; --c-bg: #FFF8EE; --c-ink: #3A2E24; --c-mut: #8C7A66; --border-color: #F1E3CF;
+}
+/* вміст гри — по центру вільного місця, а не притиснутий догори */
+.kids .g-body { justify-content: safe center; }
+.kids .pk-card { zoom: 1.45; }
+/* довгі відповіді: великий шрифт на всю кнопку */
+.kids .pk-long button, .kids .pk-long button span { font-size: 25px !important; line-height: 1.25; }
+/* ігри зі своїм полем, намальовані під телефон */
+.kids[data-game="pz-jugs"] .g-body > *, .kids[data-game="pz-sort"] .g-body > *, .kids[data-game="pz-hanoi"] .g-body > *,
+.kids[data-game="pz-path"] .g-body > * { zoom: 1.45; }
+.kids[data-game="pz-scales"] .g-body > *, .kids[data-game="pz-river"] .g-body > *, .kids[data-game="number-tiles"] .g-body > *,
+.kids[data-game="cube-net"] .g-body > *, .kids[data-game="gears"] .g-body > *, .kids[data-game="command-machine"] .g-body > *,
+.kids[data-game="emotions-recognize"] .g-body > *, .kids[data-game="life-scenarios"] .g-body > *,
+.kids[data-game="word-problems"] .g-body > *, .kids[data-game="uk-reading"] .g-body > *, .kids[data-game="english-words"] .g-body > *,
+.kids[data-game="en-reading"] .g-body > * { zoom: 1.25; }
+.kids[data-game="magic-square"] .g-body button, .kids[data-game="sudoku"] .g-body button { min-width: 60px; min-height: 60px; font-size: 26px; }
+.kids[data-game="pz-maze"] .g-body button { min-width: 78px; min-height: 70px; font-size: 32px; }

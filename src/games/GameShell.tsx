@@ -350,7 +350,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     const isBoard = round.answer === BOARD_DONE;
     const filled = isBoard ? boardFilled : Math.round((state.roundIndex / total) * 5);
     return (
-      <div className="kids" style={frame}>
+      <div className="kids" data-game={game.id} style={frame}>
         <SkyScene />
         <div style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 640, margin: '0 auto', padding: '12px 16px 8px' }}>
           {/* угорі лише ✕ і 5 відміток прогресу */}
@@ -373,7 +373,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
               <div style={{ width: 52 }} />
             )}
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, paddingBottom: 28 }}>
+          <div className="g-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, paddingBottom: 28 }}>
             <PreschoolProvider onBoardProgress={setBoardFilled} school={classLevel !== 'preschool'} young={young} reveal={roundMistakes >= 2}>
               <GameComponent
                 key={`${state.epoch}-${round.id}`}

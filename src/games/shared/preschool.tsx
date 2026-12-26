@@ -125,14 +125,15 @@ export function Balloons<T extends string | number>({
   const n = options.length;
   const grid = n > 5 || (columns !== undefined && columns < n);
   const cols = columns ?? (n > 9 ? 4 : 3);
-  const d = grid ? (cols >= 4 ? 70 : 84) : n <= 3 ? 90 : n === 4 ? 74 : 60;
+  // планшет: кулі крупніші (26.12)
+  const d = grid ? (cols >= 4 ? 96 : 110) : n <= 3 ? 118 : n === 4 ? 104 : 82;
   const text = options.some((o) => (typeof o.node === 'string' || o.node === undefined) && String(o.node ?? o.value).length > 2);
   // 1 клас: варіант-розмітка (фішка з підписом, монети, вираз) — «пігулка» за вмістом, з переносом рядка
   const pill = school && options.some((o) => o.node !== undefined && typeof o.node !== 'string' && typeof o.node !== 'number');
   // довжину міряємо по значенню: вузол часто обгорнутий у <span>, а текст у ньому — те саме значення
   const long = options.some((o) => String(o.value).length > 6);
   return (
-    <div style={long
+    <div className={long ? 'pk-long' : undefined} style={long
       ? { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, padding: '4px 0 10px', flex: 'none' }
       : grid
       ? { display: 'grid', gridTemplateColumns: pill ? `repeat(${cols}, auto)` : `repeat(${cols}, ${d}px)`, justifyContent: 'center', gap: 10, padding: '4px 0 10px', flex: 'none' }
