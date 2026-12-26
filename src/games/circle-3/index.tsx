@@ -1,6 +1,7 @@
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { PromptCard, ChoiceGrid, shuffle, randInt } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
+import { firstTime } from '../shared/instructions';
 
 /**
  * «Коло» (11.10.2026) — 3 клас:
@@ -109,7 +110,7 @@ export const PHRASES = {
 function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
-  const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
+  const say = hasUkAudio(phrase.key) ? (again?: boolean) => { if (again || firstTime(phrase.key)) sayUkSeq([phrase]); } : undefined;
   if (p.mode === 'grid') {
     return (
       <>

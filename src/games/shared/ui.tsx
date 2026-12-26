@@ -29,13 +29,6 @@ export function PromptCard({
     say?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
-  // дитина завмерла — повторюємо завдання голосом один раз
-  useEffect(() => {
-    if (!say) return;
-    const t = window.setTimeout(() => say(false), 9000);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sayKey]);
   if (kids) {
     return <TaskBubble text={question} onSay={spoken ? () => spoken(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
