@@ -1,5 +1,5 @@
 """Озвучка умов із src/games/shared/uk-instructions.json тим самим голосом, що й решта гри
-(edge-tts, uk-UA-PolinaNeural). Створює лише відсутні public/audio/uk/<key>.mp3 і дописує маніфест.
+(«Тетяна», сервіс tts-uk). Створює лише відсутні public/audio/uk/<key>.mp3 і дописує маніфест.
 Запуск: python scripts/gen-uk-instructions.py   (потрібні edge-tts і ffmpeg)
 """
 import asyncio
@@ -7,7 +7,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("gen_uk_audio", ROOT / "scripts" / "gen-uk-audio.py")
@@ -21,7 +20,7 @@ async def main() -> None:
         path = base.OUT / f"{key}.mp3"
         if path.exists():
             continue
-        await edge_tts.Communicate(text, base.VOICE, rate=base.RATE_PHRASE).save(str(path))
+        base.tetiana(text, base.RATE_PHRASE, path)
         base.trim_tail(path)
         print("ok", key)
     keys = sorted(p.stem for p in base.OUT.glob("*.mp3"))
