@@ -178,12 +178,17 @@ export default function Hub() {
         <div className="hub-wrap">
           {/* мобільний топ */}
           <div className="hub-mobtop" style={{ alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={() => navigate('/onboarding?pick=1')} aria-label="Змінити профіль" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
               <Avatar size={40} />
               <b className="g-title" style={{ fontSize: 16 }}>{activeProfile.nickname}</b>
-            </div>
+              <Repeat size={16} strokeWidth={1.75} />
+            </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <FirePill /><StarsPill />
+              <button onClick={() => (view === 'awards' ? goHome() : setView('awards'))} className="g-iconbtn" aria-label={view === 'awards' ? 'Головна' : 'Нагороди'}>
+                {view === 'awards' ? <Home size={18} strokeWidth={1.75} /> : <Trophy size={18} strokeWidth={1.75} />}
+              </button>
+              <button onClick={() => navigate('/family')} className="g-iconbtn" aria-label="Для батьків"><Settings size={18} strokeWidth={1.75} /></button>
             </div>
           </div>
 
