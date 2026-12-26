@@ -1,13 +1,19 @@
 # «Що в завданні?» — проксі до Claude для сторінки /homework застосунку Школярик.
 # Секрети (не в цьому файлі!):
 #   wrangler secret put DEEPSEEK_API_KEY   — ⚠️ ТИМЧАСОВО ключ Штурмана (07.10.2026); перед продажем — власний ключ Школярика
-#   wrangler secret put FAMILY_CODE        — сімейний код, який батьки один раз вводять у застосунку
+#   wrangler secret put FAMILY_CODE        — сімейний код для помічника «Що в завданні?» (до даних дітей не пускає)
 name = "shkolyaryk-homework"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
+# sub акаунта Supabase, якому дістанеться старий спільний документ sync:v1 (одноразово). Порожнє — міграції нема.
+LEGACY_FAMILY_ACCOUNT = ""
+# sub акаунта, якому йде вечірній звіт у Telegram і дозволений /telegram/link. Порожнє — звіти вимкнені для всіх.
+TG_REPORT_ACCOUNT = ""
+# Токен акаунта перевіряється відкритими ключами проєкту (ES256, JWKS) — секрет не потрібен.
+SUPABASE_URL = "https://xropufnqojutfhswpftc.supabase.co"
 ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179"
 REPORT_HOUR = "20"
 

@@ -1,9 +1,10 @@
-import { HOMEWORK_API, loadFamilyCode } from './homework';
+import { HOMEWORK_API } from './homework';
+import { workerAuthHeaders } from './worker-auth';
 import { localDay } from './game-log';
 
 /**
  * Відправка подій для вечірнього звіту батькам у Telegram (воркер `worker/homework`,
- * маршрут /event). Тихо й без повторів: немає мережі чи сімейного коду на цьому
+ * маршрут /event). Тихо й без повторів: немає мережі чи входу в акаунт на цьому
  * пристрої — подія просто не піде, гра від цього не страждає.
  */
 
@@ -13,11 +14,11 @@ interface Kid {
 }
 
 function post(body: unknown): void {
-  const code = loadFamilyCode();
-  if (!HOMEWORK_API || !code) return;
+  const auth = workerAuthHeaders();
+  if (!HOMEWORK_API || !auth) return;
   fetch(`${HOMEWORK_API.replace(/\/$/, '')}/event`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Family-Code': code },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify(body),
     keepalive: true, // дійде, навіть якщо дитина одразу закрила вкладку
   }).catch(() => undefined);
@@ -43,10 +44,10 @@ export function sendDaySummary(kid: Kid, summary: { afterSchoolDone: boolean; sh
 
 /** Сьогоднішній звіт, як його побачать батьки в Telegram (для перегляду на сторінці «Для батьків»). */
 export async function fetchTodayReport(): Promise<string | null> {
-  const code = loadFamilyCode();
-  if (!HOMEWORK_API || !code) return null;
+  const auth = workerAuthHeaders();
+  if (!HOMEWORK_API || !auth) return null;
   try {
-    const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/report`, { headers: { 'X-Family-Code': code } });
+    const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/report`, { headers: auth });
     if (!res.ok) return null;
     return ((await res.json()) as { text: string }).text;
   } catch {
@@ -54,15 +55,15 @@ export async function fetchTodayReport(): Promise<string | null> {
   }
 }
 
-/** Прив'язати Telegram: батько вже написав боту /start — воркер запам'ятовує чат і шле пробний звіт. */
-export async function linkTelegram(): Promise<'ok' | 'no_start' | 'no_token' | 'error'> {
-  const code = loadFamilyCode();
-  if (!HOMEWORK_API || !code) return 'error';
+/** Привʼязати Telegram: батько вже написав боту /start — воркер запамʼятовує чат і шле пробний звіт. */
+export async function linkTelegram(): Promise<'ok' | 'no_start' | 'no_token' | 'telegram_off' | 'error'> {
+  const auth = workerAuthHeaders();
+  if (!HOMEWORK_API || !auth) return 'error';
   try {
-    const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/telegram/link`, { method: 'POST', headers: { 'X-Family-Code': code } });
+    const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/telegram/link`, { method: 'POST', headers: auth });
     if (res.ok) return 'ok';
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    return body.error === 'no_start' || body.error === 'no_token' ? body.error : 'error';
+    return body.error === 'no_start' || body.error === 'no_token' || body.error === 'telegram_off' ? body.error : 'error';
   } catch {
     return 'error';
   }

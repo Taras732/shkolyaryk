@@ -22,7 +22,7 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: 'http://placeholder.invalid',
       VITE_SUPABASE_ANON_KEY: 'placeholder',
-      VITE_HOMEWORK_API: '',
+      VITE_HOMEWORK_API: process.env.PW_HOMEWORK_API ?? '',
     },
   },
 });

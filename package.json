@@ -9,9 +9,10 @@
     "lint": "eslint src e2e",
     "test": "vitest run",
     "e2e": "vitest run --config vitest.e2e-list.config.ts && playwright test",
+    "e2e:worker": "PW_HOMEWORK_API=https://w.invalid/explain playwright test e2e/family-isolation.spec.ts",
     "e2e:solve": "vitest run --config vitest.e2e-list.config.ts && playwright test --config playwright.solve.config.ts",
     "e2e:play": "vitest run --config vitest.e2e-list.config.ts && playwright test e2e/playthrough.spec.ts",
-    "check": "tsc --noEmit && npm run lint && npm run test && npm run e2e",
+    "check": "tsc --noEmit && npm run lint && npm run test && npm --prefix worker/homework test && npm run e2e && npm run e2e:worker",
     "preview": "vite preview"
   },
   "dependencies": {

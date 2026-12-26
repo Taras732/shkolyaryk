@@ -1,7 +1,9 @@
-import { HOMEWORK_API, loadFamilyCode } from './homework';
+import { HOMEWORK_API } from './homework';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { workerAuthHeaders } from './worker-auth';
 
 /**
- * Синхронізація прогресу дітей між пристроями сім'ї (через воркер і сімейний код).
+ * Синхронізація прогресу дітей між пристроями сімʼї (через воркер, за токеном акаунта).
  *
  * Ігри пишуть свій прогрес у localStorage як і раніше — синхронізація їх не чіпає.
  * Вона сама помічає, які блоки змінились з минулого разу (порівнює відбиток значення),
@@ -43,6 +45,8 @@ export const BLOCKS: Record<string, string> = {
 const GUEST_PROFILES = 'shk_guest_profiles';
 const GUEST_PROGRESS = 'shk_guest_progress';
 const META = 'shk.sync.meta.v1';
+/** Час (`at`) кожного блоку, який пристрій уже бачив на сервері: щоб упізнати застарілу відповідь. */
+const SEEN = 'shk.sync.at.v1';
 
 interface Block {
   data: string;
@@ -76,14 +80,17 @@ export function fingerprint(s: string): string {
   return `${s.length}:${h >>> 0}`;
 }
 
-type Meta = Record<string, Record<string, string>>;
-const readMeta = (): Meta => {
+type Meta<T = string> = Record<string, Record<string, T>>;
+/** Відбитки окремо для кожного акаунта: у новому акаунті перша синхронізація шле все, що є на пристрої. */
+const metaKey = (account: string) => (account ? `${META}:${account}` : META);
+const parseMeta = <T = string>(raw: string | null): Meta<T> => {
   try {
-    return JSON.parse(get(META) ?? '{}');
+    return JSON.parse(raw ?? '{}');
   } catch {
     return {};
   }
 };
+const readMeta = (account: string): Meta => parseMeta(get(metaKey(account)));
 
 function guestProfiles(): Profile[] {
   try {
@@ -108,7 +115,7 @@ function readBlocks(pid: string, isGuest: boolean): Record<string, string> {
     const v = get(prefix + pid);
     if (v !== null) out[name] = v;
   }
-  // рівні ігор і остання спроба (від цього залежить «Після школи»): у гостя — у спільному об'єкті
+  // рівні ігор і остання спроба (від цього залежить «Після школи»): у гостя — у спільному обʼєкті
   if (isGuest) {
     const p = guestProgress()[pid];
     if (p) out.progress = JSON.stringify(p);
@@ -135,21 +142,32 @@ function writeBlock(pid: string, name: string, data: string) {
  * Підготувати відправку: змінені з минулої синхронізації блоки — з часом «зараз».
  * Пусті ключі не шлемо: новий пристрій з порожнім прогресом не затре сервер.
  */
-export function collectChanges(profileIds: string[], isGuest: boolean, now: number): States {
-  const meta = readMeta();
+export function collectChanges(profileIds: string[], isGuest: boolean, now: number, account = ''): States {
+  const meta = readMeta(account);
+  // Перша синхронізація під акаунтом: блоки, які не змінились з останньої синхронізації старим
+  // способом, шлемо з часом 0 — вони заповнять лише порожні місця на сервері, але не затруть
+  // свіжіший прогрес з іншого пристрою.
+  const legacy = account && get(metaKey(account)) === null ? parseMeta(get(META)) : {};
   const states: States = {};
   for (const pid of profileIds) {
     for (const [name, data] of Object.entries(readBlocks(pid, isGuest))) {
-      if (meta[pid]?.[name] === fingerprint(data)) continue;
-      (states[pid] ??= {})[name] = { data, at: now };
+      const fp = fingerprint(data);
+      if (meta[pid]?.[name] === fp) continue;
+      (states[pid] ??= {})[name] = { data, at: legacy[pid]?.[name] === fp ? 0 : now };
     }
   }
   return states;
 }
 
-/** Застосувати документ сім'ї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось. */
-export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean): boolean {
-  const meta = readMeta();
+/**
+ * Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось.
+ * `sent` — що саме щойно відправили. Локальний блок, якого сервер ще не бачив (гру завершено, поки йшов
+ * запит) або який новіший за відповідь (KV віддає застаріле), не затираємо: піде наступним запитом.
+ */
+export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean, account = '', sent?: States): boolean {
+  const meta = readMeta(account);
+  const seenKey = account ? `${SEEN}:${account}` : SEEN;
+  const seen = parseMeta<number>(get(seenKey));
   let changed = false;
   if (isGuest && doc.profiles.length > 0) {
     const local = guestProfiles();
@@ -163,7 +181,18 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
   for (const [pid, blocks] of Object.entries(doc.states)) {
     const local = readBlocks(pid, isGuest);
     for (const [name, b] of Object.entries(blocks)) {
+      // рівні ігор під акаунтом живуть у Supabase; цей блок є лише у старому гостьовому документі
+      if (name === 'progress' && !isGuest) continue;
       const fp = fingerprint(b.data);
+      const mine = local[name];
+      if (sent && name !== 'log' && mine !== undefined && mine !== b.data) {
+        const was = sent[pid]?.[name];
+        const known = was ? was.data === mine : meta[pid]?.[name] === fingerprint(mine);
+        if (!known || b.at < (seen[pid]?.[name] ?? 0)) {
+          delete meta[pid]?.[name];
+          continue;
+        }
+      }
       // журнал ігор — джерело засвоєння: записи з двох пристроїв обʼєднуємо, а не затираємо.
       // Обʼєднане відрізняється від серверного → наступна синхронізація віддасть його назад.
       const data = name === 'log' && local.log ? mergeLogs(local.log, b.data) : b.data;
@@ -172,9 +201,11 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
         changed = true;
       }
       (meta[pid] ??= {})[name] = fp;
+      (seen[pid] ??= {})[name] = b.at;
     }
   }
-  set(META, JSON.stringify(meta));
+  set(metaKey(account), JSON.stringify(meta));
+  set(seenKey, JSON.stringify(seen));
   return changed;
 }
 
@@ -229,22 +260,27 @@ let running: Promise<boolean> | null = null;
 export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise<boolean> {
   if (running) return running;
   running = (async () => {
-    const code = loadFamilyCode();
-    if (!HOMEWORK_API || !code) return false;
+    const auth = workerAuthHeaders();
+    if (!HOMEWORK_API || !auth) return false;
+    const account = useAuthStore.getState().session?.user?.id ?? '';
     const profiles = guestProfiles();
     const ids = new Set([...profileIds, ...(isGuest ? profiles.map((p) => p.id) : [])]);
+    // під акаунтом без відомих дітей (профілі ще не завантажились) — не синхронізуємо:
+    // інакше порожня синхронізація збереже відбитки акаунта (зламає перший перенос з часом 0)
+    // і затре локальний прогрес серверним, не відправивши його
+    if (!isGuest && ids.size === 0) return false;
     try {
-      const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now()) };
+      const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now(), account) };
       const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/sync`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Family-Code': code },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'код не прийнято' : `сервер відповів ${res.status}` });
+        saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'потрібно увійти знову' : `сервер відповів ${res.status}` });
         return false;
       }
-      const changed = applyDoc(await res.json(), isGuest);
+      const changed = applyDoc(await res.json(), isGuest, account, body.states);
       saveStatus({ at: Date.now(), ok: true });
       return changed;
     } catch {

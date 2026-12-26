@@ -293,6 +293,7 @@ function SyncLine() {
 }
 
 function ReportPanel() {
+  const signedIn = useAuthStore((st) => !!st.session && !st.session.user?.is_anonymous);
   const [code, setCode] = useState(loadFamilyCode);
   const [draft, setDraft] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
@@ -302,12 +303,15 @@ function ReportPanel() {
     ok: "✅ Telegram під'єднано — пробний звіт уже в чаті.",
     no_start: 'Спершу напишіть боту /start у Telegram, потім натисніть ще раз.',
     no_token: 'Бот ще не налаштований на сервері.',
+    telegram_off: 'Звіт у Telegram для вашої сім\'ї поки не ввімкнений.',
     error: 'Не вдалося. Спробуйте пізніше.',
   } as const;
   return (
     <div className="g-card" style={{ textAlign: 'left', marginBottom: 14 }}>
       <div style={{ ...h, marginTop: 0 }}>Вечірній звіт у Telegram</div>
-      {code ? (
+      {!signedIn ? (
+        <div style={small}>Увійдіть в акаунт, щоб прогрес дітей був спільним на всіх пристроях сім'ї. Кожна сім'я бачить лише своїх дітей.</div>
+      ) : code ? (
         <>
           <div style={small}>✅ Цей пристрій у сім'ї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
           <SyncLine />
@@ -336,7 +340,7 @@ function ReportPanel() {
         <>
           <div style={{ ...small, marginBottom: 8 }}>
             Введіть сімейний код на цьому пристрої — тоді прогрес дітей стане спільним з іншими пристроями сім'ї, а ігри потраплять у вечірній звіт.
-            Дітей створюйте на одному пристрої: на інших вони з'являться самі після введення коду.
+            На всіх пристроях входьте в той самий акаунт: діти з'являться самі.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input type="password" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: 'var(--c-r-sm)', border: '1.5px solid var(--c-line)', fontSize: 18, textAlign: 'center' }} />

@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { SyncBody, sync } from './sync';
-import { Event, buildReport, linkTelegram, scheduledReport, sendTelegram, storeEvent, type ReportEnv } from './report';
+import { verifyAccount, type LimitEnv } from './limit';
+import { SyncBody, sync, type SyncEnv } from './sync';
+import { Event, buildReport, isReportAccount, linkTelegram, scheduledReport, sendTelegram, storeEvent, type ReportEnv } from './report';
 
 /**
  * «Що в завданні?» — дитина фотографує сторінку підручника чи зошита,
@@ -15,10 +16,11 @@ import { Event, buildReport, linkTelegram, scheduledReport, sendTelegram, storeE
  * (`deepseek-v4-pro` картинку не бачить, перевірено 07.10).
  *
  * Ключ живе тільки тут (секрет воркера), у застосунок не потрапляє.
- * Від чужих запитів — сімейний код (секрет FAMILY_CODE) і список дозволених origin.
+ * Від чужих запитів — список дозволених origin і сімейний код (секрет FAMILY_CODE) для пояснення фото.
+ * Дані дітей (/sync, /event, /report, /telegram/link) — лише за токеном акаунта, кожному акаунту окремо.
  */
 
-interface Env extends ReportEnv {
+interface Env extends ReportEnv, LimitEnv, SyncEnv {
   DEEPSEEK_API_KEY: string;
   FAMILY_CODE: string;
   ALLOWED_ORIGINS: string;
@@ -70,7 +72,7 @@ function cors(origin: string | null, env: Env): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Family-Code',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Family-Code, Authorization',
     Vary: 'Origin',
   };
 }
@@ -124,32 +126,41 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers });
     if (!headers['Access-Control-Allow-Origin']) return json({ error: 'origin' }, 403, {});
-    if (!sameCode(req.headers.get('X-Family-Code') ?? '', env.FAMILY_CODE ?? '')) return json({ error: 'code' }, 401, headers);
 
     const path = new URL(req.url).pathname;
+    // дані дітей: сім'я — лише з підписаного токена, сімейний код сюди не пускає
+    let account = '';
+    if (path === '/event' || path === '/sync' || path === '/report' || path === '/telegram/link') {
+      const who = await verifyAccount(req.headers.get('Authorization'), env);
+      if (!who) return json({ error: 'auth' }, 401, headers);
+      account = who.account;
+    } else if (!sameCode(req.headers.get('X-Family-Code') ?? '', env.FAMILY_CODE ?? '')) {
+      return json({ error: 'code' }, 401, headers);
+    }
     // подія гри з пристрою дитини — для вечірнього звіту
     if (path === '/event' && req.method === 'POST') {
       const parsed = Event.safeParse(await req.json().catch(() => null));
       if (!parsed.success) return json({ error: 'bad_request' }, 400, headers);
-      await storeEvent(parsed.data, env);
+      await storeEvent(parsed.data, env, account);
       return json({ ok: true }, 200, headers);
     }
     // синхронізація прогресу між пристроями сім'ї: надіслати змінене — отримати документ сім'ї
     if (path === '/sync' && req.method === 'POST') {
       const parsed = SyncBody.safeParse(await req.json().catch(() => null));
       if (!parsed.success) return json({ error: 'bad_request' }, 400, headers);
-      return json(await sync(env, parsed.data), 200, headers);
+      return json(await sync(env, account, parsed.data), 200, headers);
     }
     // перегляд сьогоднішнього звіту (для батьків і для перевірки без Telegram)
     if (path === '/report' && req.method === 'GET') {
-      const { text } = await buildReport(env, new Date());
+      const { text } = await buildReport(env, account, new Date());
       return json({ text }, 200, headers);
     }
     // прив'язати Telegram (після /start боту) і одразу надіслати сьогоднішній звіт як перевірку
     if (path === '/telegram/link' && req.method === 'POST') {
+      if (!isReportAccount(env, account)) return json({ error: 'telegram_off' }, 403, headers);
       const who = await linkTelegram(env);
       if (!who) return json({ error: env.TG_BOT_TOKEN ? 'no_start' : 'no_token' }, 409, headers);
-      const { text } = await buildReport(env, new Date());
+      const { text } = await buildReport(env, account, new Date());
       const sent = await sendTelegram(env, text);
       return json({ ok: true, who, sent }, 200, headers);
     }

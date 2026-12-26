@@ -56,6 +56,10 @@ const getUserActiveProfileKey = (userId: string) => `shk_user_${userId}_active_p
 const getUserProgressKey = (userId: string) => `shk_user_${userId}_progress`;
 const getSyncQueueKey = (userId: string) => `shk_sync_queue_${userId}`;
 
+/** Діти акаунта, відомі цьому пристрою. */
+export const cachedProfileIds = (userId: string): string[] =>
+  (storage.getJSON<ChildProfile[]>(getUserProfilesKey(userId)) ?? []).map((p) => p.id);
+
 interface SyncQueueItem {
   id: string;
   type: 'create_profile' | 'update_progress';
@@ -110,6 +114,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
       // Fetch fresh data from Supabase in the background
       try {
+        // без чинного токена RLS віддає порожній список без помилки — ним не можна затирати дітей на пристрої
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('немає чинного входу');
         await get().syncPendingData(parentUserId);
 
         const { data: dbProfiles, error: pError } = await supabase
