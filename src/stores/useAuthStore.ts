@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '@/utils/supabase';
+import { isNativeApp, signInWithGoogleNative } from '@/utils/nativeAuth';
 import { User, Session } from '@supabase/supabase-js';
 
 interface AuthState {
@@ -45,6 +46,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signInWithGoogle: async () => {
     set({ loading: true, error: null });
+    if (isNativeApp()) {
+      const error = await signInWithGoogleNative();
+      set({ error, loading: false });
+      return;
+    }
     // Redirect на ПОТОЧНИЙ origin — щоб вхід працював на будь-якому домені
     // (localhost, dev, prod), а не лише на одному захардкодженому.
     // ⚠️ Кожен домен має бути доданий у Supabase → Auth → URL Configuration →

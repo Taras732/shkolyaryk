@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Welcome from '@/pages/Welcome';
@@ -23,7 +24,7 @@ const PetsGallery = lazy(() => import('./pages/dev/PetsGallery'));
 const PlacePage = lazy(() => import('./pages/preschool/PlacePage'));
 // панель розробника — у vite dev і на дев-стенді (shkolyaryk-dev); на проді не показується
 const DEV_HOST = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname);
-const DevNav = import.meta.env.DEV || DEV_HOST ? lazy(() => import('./components/DevNav')) : null;
+const DevNav = import.meta.env.DEV || (DEV_HOST && !Capacitor.isNativePlatform()) ? lazy(() => import('./components/DevNav')) : null;
 import { runFamilySync } from '@/school/family-sync-run';
 
 // Легасі-сторінки (Welcome/Auth/Onboarding/...) поки в телефонній рамці.
