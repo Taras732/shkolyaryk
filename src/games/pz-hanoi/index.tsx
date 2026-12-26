@@ -29,7 +29,7 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
     <>
       <Task
         text={`Переклади вежу на праву паличку`}
-        sub={`Торкнись палички, звідки взяти верхнє кільце, потім — куди покласти. Велике на мале не можна. Ходів: ${moves} (найменше — ${minMoves(n)})`}
+        sub={`Торкнись палички, потім іншої. Велике на мале не можна. Ходів: ${moves} (найменше — ${minMoves(n)})`}
         done={done}
         doneText={`Вежа на місці! Ходів: ${moves} 🎉`}
       />

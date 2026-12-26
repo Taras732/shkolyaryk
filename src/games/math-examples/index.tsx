@@ -121,7 +121,7 @@ const mathExamples: GameDefinition<Payload, number> = {
     const line = `${a} ${op} ${b} = ${correct}`;
     if (op === '+') return { steps: [line, `${a} і ще ${b} — це ${correct}.`] };
     if (op === '−') return { steps: [line, `Від ${a} забрали ${b} — лишилось ${correct}.`, `Перевір: ${correct} + ${b} = ${a}.`] };
-    if (op === '×') return { steps: [line, `${a} × ${b} — це ${b} разів по ${a}.`] };
+    if (op === '×') return { steps: [line, `${a} × ${b} — це ${b} ${b >= 2 && b <= 4 ? 'рази' : 'разів'} по ${a}.`] };
     return { steps: [line, `Бо ${correct} × ${b} = ${a}.`] };
   },
   generate,

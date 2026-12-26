@@ -47,10 +47,10 @@ export function isSolvable(start: Tubes, limit = 50000, cap = CAP): boolean {
   return false;
 }
 
-/** Дошкілля (10.10.2026): менше кольорів і коротші пробірки — 2×3 → 3×3 → 3×4 кульки. */
+/** Дошкілля (10.10.2026): менше кольорів і коротші пробірки — 2×3 → 3×3 → 3×4 кульки; дві порожні, щоб рідше заходити в глухий кут. */
 export const KID_LEVELS: Record<Difficulty, { colors: number; empty: number; cap: number }> = {
-  1: { colors: 2, empty: 1, cap: 3 },
-  2: { colors: 3, empty: 1, cap: 3 },
+  1: { colors: 2, empty: 2, cap: 3 },
+  2: { colors: 3, empty: 2, cap: 3 },
   3: { colors: 3, empty: 2, cap: 4 },
 };
 

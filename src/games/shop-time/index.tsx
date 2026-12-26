@@ -81,15 +81,19 @@ function unitRound(): Omit<Round<Payload, Answer>, 'id'> {
   let q: string;
   if (kind === 0) {
     const it = shuffle(ITEMS)[0];
-    q = `${q1} ${plural(q1, it)} коштують ${t1} грн. Скільки коштують ${q2} таких ${plural(q2, it)}?`;
+    q = `${q1} ${plural(q1, it)} коштують ${t1} грн. Скільки коштують ${q2} ${q2 >= 2 && q2 <= 4 ? 'такі' : 'таких'} ${plural(q2, it)}?`;
   } else if (kind === 1) {
-    q = `У ${q1} однакових коробках лежать ${t1} олівців. Скільки олівців у ${q2} таких коробках?`;
+    const pencils = plural(t1, ITEMS[1]);
+    q = `У ${q1} однакових коробках ${pencils === ITEMS[1].nom ? 'лежить' : 'лежать'} ${t1} ${pencils}. Скільки олівців у ${q2} таких коробках?`;
   } else {
     const h: Item = { nom: 'година', few: 'години', many: 'годин' };
     q = `Велосипедист за ${q1} ${plural(q1, h)} проїхав ${t1} км. Скільки кілометрів він проїде за ${q2} ${plural(q2, h)} з такою самою швидкістю?`;
   }
   return { payload: { mode: 'unit', q, q1, t1, q2, options: numOptions(ans, [u, t1 + q2, t1 * q2, ans + u, ans - u, t1 + u * (q2 - q1) + u]) }, answer: String(ans) };
 }
+
+/** «о 9:00», але «об 11:00». */
+const at = (m: number) => `${Math.floor(m / 60) === 11 ? 'об' : 'о'} ${fmtTime(m)}`;
 
 function timeRound(find: 'end' | 'dur' | 'start'): Omit<Round<Payload, Answer>, 'id'> {
   const ev = shuffle(EVENTS)[0];
@@ -99,14 +103,14 @@ function timeRound(find: 'end' | 'dur' | 'start'): Omit<Round<Payload, Answer>, 
   const base = { start, dur };
   if (find === 'end') {
     const cands = [end + 5, end - 5, end + 10, end - 10, end + 60, end - 60, end + 15, end - 15].filter((v) => v > start && v < 1440);
-    return { payload: { mode: 'time', q: `${ev.name} ${ev.start} о ${fmtTime(start)} і ${ev.last} ${fmtDur(dur)}. О котрій ${ev.end}?`, find, ...base, options: pick4(end, cands).map(fmtTime) }, answer: fmtTime(end) };
+    return { payload: { mode: 'time', q: `${ev.name} ${ev.start} ${at(start)} і ${ev.last} ${fmtDur(dur)}. О котрій ${ev.end}?`, find, ...base, options: pick4(end, cands).map(fmtTime) }, answer: fmtTime(end) };
   }
   if (find === 'dur') {
     const cands = [dur + 5, dur - 5, dur + 10, dur - 10, dur + 60, dur - 60, dur + 15, dur - 15].filter((v) => v > 0);
-    return { payload: { mode: 'time', q: `${ev.name} ${ev.start} о ${fmtTime(start)}, а ${ev.end} о ${fmtTime(end)}. Скільки часу це тривало?`, find, ...base, options: pick4(dur, cands).map(fmtDur) }, answer: fmtDur(dur) };
+    return { payload: { mode: 'time', q: `${ev.name} ${ev.start} ${at(start)}, а ${ev.end} ${at(end)}. Скільки часу це тривало?`, find, ...base, options: pick4(dur, cands).map(fmtDur) }, answer: fmtDur(dur) };
   }
   const cands = [start + 5, start - 5, start + 10, start - 10, start + 60, start - 60, start + 15, start - 15].filter((v) => v > 0 && v + dur < 1440);
-  return { payload: { mode: 'time', q: `${ev.name} ${ev.end} о ${fmtTime(end)} і ${ev.last} ${fmtDur(dur)}. О котрій ${ev.pr} ${ev.start}?`, find, ...base, options: pick4(start, cands).map(fmtTime) }, answer: fmtTime(start) };
+  return { payload: { mode: 'time', q: `${ev.name} ${ev.end} ${at(end)} і ${ev.last} ${fmtDur(dur)}. О котрій ${ev.pr} ${ev.start}?`, find, ...base, options: pick4(start, cands).map(fmtTime) }, answer: fmtTime(start) };
 }
 
 function pick4(ans: number, cands: number[]): number[] {

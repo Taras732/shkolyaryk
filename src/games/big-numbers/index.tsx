@@ -13,6 +13,12 @@ import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
 export const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII'];
+const form = (n: number, one: string, few: string, many: string) =>
+  n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
+const thousands = (n: number) => form(n, 'тисяча', 'тисячі', 'тисяч');
+const hundreds = (n: number) => form(n, 'сотня', 'сотні', 'сотень');
+const ones = (n: number) => form(n, 'одиниця', 'одиниці', 'одиниць');
+
 export const centuryOf = (year: number) => Math.ceil(year / 100);
 
 /** три різні хибні варіанти (додатні цілі, не рівні відповіді) */
@@ -149,7 +155,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     body = <div style={big}>{fmt(p.n)}</div>;
   } else if (p.mode === 'write') {
     q = 'Запиши число цифрами';
-    body = <div style={{ ...big, fontSize: 20 }}>{p.a} тисяч {p.b} сотень {p.c} одиниць</div>;
+    body = <div style={{ ...big, fontSize: 20 }}>{p.a} {thousands(p.a)} {p.b} {hundreds(p.b)} {p.c} {ones(p.c)}</div>;
   } else if (p.mode === 'cmp') {
     q = 'Який знак поставити?';
     body = <div style={big}>{fmt(p.x)} <span style={{ color: '#64748B' }}>?</span> {fmt(p.y)}</div>;
@@ -191,10 +197,10 @@ const bigNumbers: GameDefinition<Payload, Answer> = {
   explain: (round) => {
     const p = round.payload;
     if (p.mode === 'place') {
-      return { steps: [`Число ділимо на класи: ${fmt(p.n)} — це ${fmt(Math.floor(p.n / 1000))} тисяч і ${p.n % 1000} одиниць.`, `Тисяч тут ${round.answer}.`] };
+      return { steps: [`Число ділимо на класи: ${fmt(p.n)} — це ${fmt(Math.floor(p.n / 1000))} ${thousands(Math.floor(p.n / 1000))} і ${p.n % 1000} ${ones(p.n % 1000)}.`, `Тисяч тут ${round.answer}.`] };
     }
     if (p.mode === 'write') {
-      return { steps: [`${p.a} тисяч — це ${fmt(p.a * 1000)}.`, `Додаємо ${p.b} сотень і ${p.c} одиниць: ${round.answer}.`, 'Порожні розряди заповнюємо нулями.'] };
+      return { steps: [`${p.a} ${thousands(p.a)} — це ${fmt(p.a * 1000)}.`, `Додаємо ${p.b} ${form(p.b, 'сотню', 'сотні', 'сотень')} і ${p.c} ${form(p.c, 'одиницю', 'одиниці', 'одиниць')}: ${round.answer}.`, 'Порожні розряди заповнюємо нулями.'] };
     }
     if (p.mode === 'cmp') {
       const sx = String(p.x);

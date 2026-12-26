@@ -38,6 +38,7 @@ export function RaftBoard({ round, onAnswer, onMistake }: GameComponentProps<Raf
   const [drops, setDrops] = useState<Drop[]>([]);
   const [phase, setPhase] = useState<'build' | 'board' | 'sail'>('build');
   const onRaft = drops.filter((d) => d.floats);
+  const dragged = useRef(false);
   const [settled, setSettled] = useState<Set<number>>(new Set());
   const [moving, setMoving] = useState<Set<number>>(new Set());
 
@@ -48,7 +49,7 @@ export function RaftBoard({ round, onAnswer, onMistake }: GameComponentProps<Raf
 
   const drop = (id: string, cx: number, cy: number) => {
     const r = scene.current?.getBoundingClientRect();
-    if (!r || phase !== 'build') return;
+    if (!r || phase !== 'build' || onRaft.length >= NEED) return;
     const x = ((cx - r.left) / r.width) * 100;
     const y = ((cy - r.top) / r.height) * 100;
     if (x < 0 || x > 100 || y < 30 || y > 100) return; // лише у воду
@@ -71,6 +72,12 @@ export function RaftBoard({ round, onAnswer, onMistake }: GameComponentProps<Raf
       onMistake();
       sayUk('raft.sink', 'Бульк — потонуло!');
     }
+  };
+
+  // тап по речі — теж кидок: у випадкове місце ставка
+  const toss = (id: string) => {
+    const r = scene.current?.getBoundingClientRect();
+    if (r) drop(id, r.left + r.width * (0.2 + Math.random() * 0.6), r.top + r.height * 0.7);
   };
 
   const left = round.payload.items.filter((id) => !drops.some((d) => d.id === id));
@@ -137,6 +144,9 @@ export function RaftBoard({ round, onAnswer, onMistake }: GameComponentProps<Raf
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 400 }}>
           {left.map((id) => (
             <motion.div key={id} drag dragSnapToOrigin whileDrag={{ scale: 1.25, zIndex: 5 }} aria-label={KID_ITEMS.find((x) => x.id === id)!.name}
+              onPointerDown={() => { dragged.current = false; }}
+              onDragStart={() => { dragged.current = true; }}
+              onTap={() => { if (!dragged.current) toss(id); }}
               onDragEnd={(_, info) => drop(id, info.point.x - window.scrollX, info.point.y - window.scrollY)}
               style={{ width: 78, height: 78, borderRadius: 22, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', display: 'grid', placeItems: 'center', cursor: 'grab', touchAction: 'none' }}>
               <img src={`/count/${id}.webp`} alt="" draggable={false} style={{ width: 60, height: 60, objectFit: 'contain', pointerEvents: 'none' }} />

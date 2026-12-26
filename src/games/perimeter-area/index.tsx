@@ -8,9 +8,9 @@ const MODE_QUESTION: Record<Payload['mode'], string> = {
   area: 'Яка площа цієї фігури?',
 };
 
-const CELL_SIZE = 26;
-/** Безпечна максимальна ширина сітки — вміщається навіть на екрані 320px. */
-const MAX_SVG = 236;
+const CELL_SIZE = 44;
+/** Ширина сітки на планшеті; на вузькому екрані SVG стискається через viewBox. */
+const MAX_SVG = 360;
 const FILL = '#8DD3B8';
 const LINE = '#CBD5E1';
 
@@ -29,7 +29,7 @@ function GridFigure({ cells, width, height }: { cells: string[]; width: number; 
   }
 
   return (
-    <svg width={w} height={h} style={{ display: 'block', margin: '0 auto' }}>
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block', margin: '0 auto', maxWidth: '100%', height: 'auto' }}>
       {squares.map(({ key, x, y }) => (
         <rect key={key} x={x * size + 1} y={y * size + 1} width={size - 2} height={size - 2} rx={3} fill={FILL} />
       ))}

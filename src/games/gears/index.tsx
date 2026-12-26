@@ -150,9 +150,9 @@ function Component(props: GameComponentProps<Payload, string>) {
   return <SchoolGears {...props} />;
 }
 
-function SchoolGears({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
+function SchoolGears({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { chain } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0);
 
   // Розвʼязок показуємо, коли дитина помилилась: видно ВЕСЬ ланцюг причин,
   // а не просто «невірно» — це і є різниця між уроком і тестом.

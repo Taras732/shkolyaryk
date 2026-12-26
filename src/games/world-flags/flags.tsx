@@ -24,6 +24,19 @@ function usStripes() {
   return out;
 }
 
+/** 50 зірок: 9 рядів по 6 і 5 у шаховому порядку. */
+function usStars() {
+  const out: ReactNode[] = [];
+  for (let row = 0; row < 9; row++) {
+    for (let k = 0; k < (row % 2 ? 5 : 6); k++) {
+      const x = 2.2 + k * 4.3 + (row % 2 ? 2.15 : 0);
+      const y = 2.2 + row * 2.14;
+      out.push(<path key={`${row}-${k}`} transform={`translate(${x} ${y})`} d="M0-1.1L.26-.34H1.05L.41.13.65.89 0 .42-.65.89-.41.13-1.05-.34H-.26Z" fill="#fff" />);
+    }
+  }
+  return out;
+}
+
 const FLAGS: Record<string, ReactNode> = {
   UA: (<><rect width="60" height="20" fill="#0057B7" /><rect y="20" width="60" height="20" fill="#FFDD00" /></>),
   PL: (<><rect width="60" height="20" fill="#fff" /><rect y="20" width="60" height="20" fill="#DC143C" /></>),
@@ -33,7 +46,7 @@ const FLAGS: Record<string, ReactNode> = {
   ES: (<><rect width="60" height="10" fill="#AA151B" /><rect y="10" width="60" height="20" fill="#F1BF00" /><rect y="30" width="60" height="10" fill="#AA151B" /></>),
   JP: (<><rect width="60" height="40" fill="#fff" /><circle cx="30" cy="20" r="10" fill="#BC002D" /></>),
   SE: (<><rect width="60" height="40" fill="#006AA7" /><rect x="17" width="7" height="40" fill="#FECC00" /><rect y="16.5" width="60" height="7" fill="#FECC00" /></>),
-  US: (<><g>{usStripes()}</g><rect width="26" height="21.5" fill="#3C3B6E" /></>),
+  US: (<><g>{usStripes()}</g><rect width="26" height="21.5" fill="#3C3B6E" />{usStars()}</>),
   CA: (<><rect width="60" height="40" fill="#fff" /><rect width="15" height="40" fill="#FF0000" /><rect x="45" width="15" height="40" fill="#FF0000" /><path d="M30 8 l2.5 6 6-1 -3 5 5 3 -6 1 1 6 -5.5 -4 -5.5 4 1 -6 -6 -1 5 -3 -3 -5 6 1z" fill="#FF0000" /></>),
   BR: (<><rect width="60" height="40" fill="#009B3A" /><polygon points="30,5 55,20 30,35 5,20" fill="#FEDF00" /><circle cx="30" cy="20" r="8" fill="#002776" /></>),
   GB: (

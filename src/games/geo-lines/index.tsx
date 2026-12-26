@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { PromptCard, ChoiceGrid, shuffle } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
@@ -42,7 +42,8 @@ function genFind(): Round<Payload, Answer>[] {
   return targets.map((t, i) => {
     // перші раунди — серед трьох базових; далі варіанти з усіх
     const pool = i < 2 && BASIC.includes(t) ? BASIC : ALL;
-    const options = shuffle([t, ...shuffle(pool.filter((k) => k !== t)).slice(0, 2)]);
+    // замкнена ламана — теж ламана: поруч із «знайди ламану» було б дві правильні
+    const options = shuffle([t, ...shuffle(pool.filter((k) => k !== t && !(t === 'polyline' && k === 'closed'))).slice(0, 2)]);
     return { id: `r${i}`, payload: { mode: 'find', target: t, options }, answer: t };
   });
 }
@@ -126,6 +127,10 @@ function MeasurePic({ start, length }: { start: number; length: number }) {
 function DrawBoard({ disabled, onDone }: { disabled: boolean; onDone: (len: number) => void }) {
   const [a, setA] = useState<number | null>(null);
   const [b, setB] = useState<number | null>(null);
+  // після помилки поле знову порожнє — інакше раунд не пройти
+  useEffect(() => {
+    if (!disabled) { setA(null); setB(null); }
+  }, [disabled]);
   const tap = (i: number) => {
     if (disabled || b !== null) return;
     if (a === null) return setA(i);

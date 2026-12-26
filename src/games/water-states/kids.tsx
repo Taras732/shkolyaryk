@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { shuffle } from '../shared/ui';
@@ -42,8 +42,18 @@ export function KidsIce({ round, disabled, answerState, onAnswer }: GameComponen
   // «зробити»: 0 — сік і порожня формочка, 1 — формочка повна, 2 — у морозилці, 3 — морозиво
   const [step, setStep] = useState(0);
   const [melt, setMelt] = useState(false);
-  useEffect(() => { setStep(0); setMelt(false); }, [round.id]);
-  useEffect(() => { if (answerState === 'correct' && kind === 'predict') setMelt(true); }, [answerState, kind]);
+  const [picked, setPicked] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { setStep(0); setMelt(false); setPicked(false); }, [round.id]);
+  // танення показуємо до переходу: відповідь віддаємо після анімації
+  const choose = (id: string) => {
+    if (disabled || picked) return;
+    if (kind !== 'predict' || id !== round.answer) { onAnswer(id); return; }
+    setPicked(true);
+    setMelt(true);
+    timer.current = window.setTimeout(() => onAnswer(id), 2200);
+  };
   const say = () => sayUk(ASK[kind].key, ASK[kind].text);
 
   const pour = () => { if (step !== 0) return; setStep(1); window.setTimeout(() => sayUk('ice.freeze', 'Тепер — у морозилку!'), 500); };
@@ -59,7 +69,7 @@ export function KidsIce({ round, disabled, answerState, onAnswer }: GameComponen
   };
 
   return (
-    <SceneTask question={kind !== 'make' ? ASK[kind].text : ['Налий сік у формочку!', 'Тепер — у морозилку!', 'Мороземо… ❄️', 'Морозиво готове — для друга!'][step]} say={say} sayKey={round.id} peek={false} sceneBg="linear-gradient(180deg, #EAF6FF 0%, #F5FBFF 100%)">
+    <SceneTask question={kind !== 'make' ? ASK[kind].text : ['Налий сік у формочку!', 'Тепер — у морозилку!', 'Морозимо… ❄️', 'Морозиво готове — для друга!'][step]} say={say} sayKey={round.id} peek={false} sceneBg="linear-gradient(180deg, #EAF6FF 0%, #F5FBFF 100%)">
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, position: 'relative', zIndex: 1 }}>
         {kind === 'make' && (
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 14, minHeight: 220 }}>
@@ -98,9 +108,9 @@ export function KidsIce({ round, disabled, answerState, onAnswer }: GameComponen
             </div>
             <div style={{ display: 'flex', gap: 14 }}>
               {options!.map((id) => {
-                const right = answerState === 'correct' && id === round.answer;
+                const right = (picked || answerState === 'correct') && id === round.answer;
                 return (
-                  <motion.button key={id} type="button" aria-label={id} disabled={disabled} whileTap={{ scale: 0.92 }} onClick={() => !disabled && onAnswer(id)}
+                  <motion.button key={id} type="button" aria-label={id} disabled={disabled || picked} whileTap={{ scale: 0.92 }} onClick={() => choose(id)}
                     style={{ width: 110, height: 110, border: 0, borderRadius: 26, background: right ? '#DCF7E3' : '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 10,
                       boxShadow: right ? '0 0 0 5px #22C55E, 0 6px 0 #9FDDB0' : '0 6px 0 #F1E3CF' }}>
                     {pic(id, 86)}

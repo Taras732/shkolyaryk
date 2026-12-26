@@ -33,7 +33,7 @@ function SchoolSort({ round, onAnswer }: GameComponentProps<P, Answer>) {
 
   return (
     <>
-      <Task text="Посортуй кольори: у кожній пробірці — один колір" sub={`Торкнись пробірки, потім тієї, куди перелити. Лити можна на такий самий колір або в порожню. Ходів: ${moves}`} done={done} />
+      <Task text="Посортуй кольори: у кожній пробірці — один колір" sub={`Торкнись пробірки, потім іншої. Ходів: ${moves}`} done={done} />
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         {t.map((tube, i) => (
           <button

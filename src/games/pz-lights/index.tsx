@@ -28,7 +28,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
         done={done}
         doneText={`Темно! Усі вимкнено за ${moves} 🎉`}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, maxWidth: 80 * n, margin: '0 auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, width: '100%', maxWidth: 480, margin: '0 auto' }}>
         {b.map((on, i) => (
           <button
             key={i}

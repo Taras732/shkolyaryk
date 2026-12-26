@@ -65,6 +65,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const [matched, setMatched] = useState<Set<number>>(new Set());
     const [busy, setBusy] = useState(false);
   const doneRef = useRef(false);
+  /** Картки, які дитина вже бачила: перше відкриття — не помилка. */
+  const seenRef = useRef(new Set<number>());
   const report = useBoardProgress();
   useEffect(() => report(Math.round((matched.size / cards.length) * 5)), [matched, cards.length, report]);
 
@@ -79,11 +81,14 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
       return;
     }
 
+    // помилка — лише коли другою відкрито вже бачену картку, що не пасує
+    const repeated = seenRef.current.has(b);
     setBusy(true);
     const timer = window.setTimeout(() => {
       setFlipped([]);
       setBusy(false);
-      onMistake();
+      seenRef.current.add(a).add(b);
+      if (repeated) onMistake();
     }, MISTAKE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [flipped, cards, onMistake]);
@@ -115,7 +120,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
           gridTemplateColumns: `repeat(${cols}, 1fr)`,
           gap: 10,
           width: '100%',
-          maxWidth: 320,
+          maxWidth: 480,
           margin: '0 auto',
           position: 'relative',
           zIndex: 1,

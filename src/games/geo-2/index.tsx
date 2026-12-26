@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { PromptCard, ChoiceGrid, shuffle } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
@@ -87,6 +87,10 @@ function GridBuild({ disabled, onDone }: { disabled: boolean; onDone: (v: string
   const C = 34, COLS = 7, ROWS = 5;
   const [a, setA] = useState<[number, number] | null>(null);
   const [b, setB] = useState<[number, number] | null>(null);
+  // після помилки поле знову порожнє — інакше раунд не пройти
+  useEffect(() => {
+    if (!disabled) { setA(null); setB(null); }
+  }, [disabled]);
   const tap = (p: [number, number]) => {
     if (disabled || b) return;
     if (!a) return setA(p);
@@ -122,7 +126,10 @@ const PHRASES = {
 function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
-  const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
+  // коло / круг: звучить саме ціль («круг» — файл фігур, «коло» — голосом пристрою)
+  const say = p.mode === 'circle'
+    ? () => sayUkSeq([{ key: 'p_find_sym', text: 'Знайди' }, p.target === 'круг' ? { key: 'shp_circle', text: 'круг' } : { key: 'w_kolo', text: 'коло' }])
+    : hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
   if (p.mode === 'circle') {
     return (
       <>
@@ -180,7 +187,7 @@ const geo2: GameDefinition<Payload, Answer> = {
     if (p.mode === 'circle') return { steps: ['Коло — це лише лінія, як обруч.', 'Круг — коло разом із серединкою, як тарілка.'] };
     if (p.mode === 'poly') return { steps: [`${p.sides} ${p.sides <= 4 ? 'кути' : 'кутів'} — ${POLY[p.sides]}.`, 'Назва многокутника — за кількістю кутів.'] };
     if (p.mode === 'polyline') return { steps: [`${p.lens.join(' + ')} = ${round.answer} см`, 'Довжина ламаної — сума довжин усіх ланок.'] };
-    return { steps: [`${p.w} клітинки вздовж і ${p.h} — вгору.`, 'Протилежні сторони прямокутника рівні.'] };
+    return { steps: [`${p.w} ${p.w < 5 ? 'клітинки' : 'клітинок'} вздовж і ${p.h} — вгору.`,'Протилежні сторони прямокутника рівні.'] };
   },
   generate,
   Component,

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AnswerState } from '../types';
 import { Balloons, PictureCard, TaskBubble, useKidsLook } from './preschool';
 
@@ -35,7 +35,7 @@ export function PromptCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
   if (kids) {
-    return <TaskBubble text={question} onSay={say ? () => say(true) : undefined}>{children ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
+    return <TaskBubble text={question} onSay={say ? () => say(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
   return (
     <div className={`g-card${answerState === 'incorrect' ? ' shake' : ''}`} style={{ marginBottom: 18 }}>

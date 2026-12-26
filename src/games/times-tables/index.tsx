@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, GameExplain, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PromptCard } from '../shared/ui';
+import { useBoardProgress } from '../shared/preschool';
 import Keypad from '../math-examples/Keypad';
 import { useProfileStore } from '@/stores/useProfileStore';
 import type { Payload } from './generate';
@@ -138,6 +139,9 @@ function Drill({
   const [explain, setExplain] = useState<GameExplain | null>(null);
 
   const q = queue[idx];
+  // пʼять відміток угорі оболонки
+  const report = useBoardProgress();
+  useEffect(() => report(Math.floor(((idx + (phase === 'correct' ? 1 : 0)) / queue.length) * 5)), [idx, phase, queue.length, report]);
 
   useEffect(() => {
     if (phase !== 'correct') return;

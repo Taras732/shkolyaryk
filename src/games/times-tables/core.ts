@@ -214,7 +214,7 @@ export function explainMultiply(a: number, b: number, answer: number): GameExpla
   const correct = a * b;
   // менший множник — як кількість доданків: 8×3 читаємо як 8+8+8, а не 3 по 8
   const [times, value] = a <= b ? [a, b] : [b, a];
-  const steps = [`${a} × ${b} — це ${times} рази по ${value}`];
+  const steps = [`${a} × ${b} — це ${times} ${times < 5 ? 'рази' : 'разів'} по ${value}`];
   if (times <= 5) {
     steps.push(`${Array(times).fill(value).join(' + ')} = ${correct}`);
   } else {

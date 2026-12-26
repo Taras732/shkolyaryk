@@ -38,7 +38,7 @@ export const GROUPS: { w: string; q: string }[] = [
 const QUESTIONS = ['хто?', 'що?', 'який?', 'яка?', 'що робить?', 'що роблять?', 'скільки?'];
 export const STRESS: { e: string; right: string; wrong: string; what: string }[] = [
   { e: '🏰', right: 'зАмок', wrong: 'замОк', what: 'палац' }, { e: '🔒', right: 'замОк', wrong: 'зАмок', what: 'на дверях' },
-  { e: '🛣️', right: 'дорОга', wrong: 'дОрога', what: 'шлях' }, { e: '🌾', right: 'мукА', wrong: 'мУка', what: 'борошно' },
+  { e: '🛣️', right: 'дорОга', wrong: 'дорогА', what: 'шлях' }, { e: '🌾', right: 'мукА', wrong: 'мУка', what: 'борошно' },
   { e: '🗺️', right: 'Атлас', wrong: 'атлАс', what: 'книжка з картами' },
 ];
 export const FUNC: { right: string; wrong: string }[] = [

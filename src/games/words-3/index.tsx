@@ -100,7 +100,7 @@ function d3(): Item[] {
     if (i === 0) {
       return {
         payload: { mode: 'date-num', q: `Як записати цифрами: «${ORD[day]} ${month}»?`, options: shuffle([day, ...near]).map((v) => `${v} ${month}`), cols: 1,
-          why: [`«${ORD[day]}» — це ${day}-те число.`, `${day} ${month}.`] },
+          why: [`«${ORD[day]}» — це ${day}-${[1, 21, 31].includes(day) ? 'ше' : [2, 22].includes(day) ? 'ге' : [3, 23].includes(day) ? 'тє' : [7, 8, 27, 28].includes(day) ? 'ме' : 'те'} число.`, `${day} ${month}.`] },
         answer: `${day} ${month}`,
       };
     }
@@ -118,13 +118,13 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
   return { difficulty, rounds: shuffle(items).map((r, i) => ({ ...r, id: `r${i}` })) };
 }
 
-function AlphaBoard({ words, disabled, onDone }: { words: string[]; disabled: boolean; onDone: (v: string) => void }) {
+function AlphaBoard({ words, disabled, onDone, onMistake }: { words: string[]; disabled: boolean; onDone: (v: string) => void; onMistake: () => void }) {
   const order = alphaSort(words);
   const [picked, setPicked] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
   const tap = (w: string) => {
     if (disabled || picked.includes(w)) return;
-    if (w !== order[picked.length]) { setShake(w); window.setTimeout(() => setShake(null), 400); return; }
+    if (w !== order[picked.length]) { onMistake(); setShake(w); window.setTimeout(() => setShake(null), 400); return; }
     const nx = [...picked, w];
     setPicked(nx);
     if (nx.length === words.length) window.setTimeout(() => onDone(nx.join(',')), 300);
@@ -156,7 +156,7 @@ const PHRASES: Record<Mode, { key: string; text: string }> = {
   'date-word': { key: 'p_w3_dateword', text: 'Як прочитати дату словами?' },
 };
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
+function Component({ round, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
   const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
@@ -166,7 +166,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <PromptCard question={phrase.text} answerState={answerState} say={say} sayKey={round.id}>
           <div style={{ fontSize: 13, color: 'var(--c-mut)', textAlign: 'center' }}>Торкайся слів по черзі: перше за алфавітом — першим</div>
         </PromptCard>
-        <AlphaBoard key={round.id} words={p.words} disabled={disabled} onDone={onAnswer} />
+        <AlphaBoard key={round.id} words={p.words} disabled={disabled} onDone={onAnswer} onMistake={onMistake} />
       </>
     );
   }

@@ -5,20 +5,21 @@ import Keypad from './Keypad';
 import { generate, explainWordProblem, opAnswer, OP_LABEL, type Op, type WordProblemPayload, type Hint } from './generate';
 
 const MAX_INPUT_LEN = 4;
-const MAX_HINT_ICONS = 10;
+const MAX_HINT_ICONS = 20;
 
-function Icons({ emoji, count, max }: { emoji: string; count: number; max: number }) {
+/** Предмети рядами по 5; більше за MAX_HINT_ICONS — смужка з числом. */
+function Icons({ emoji, count }: { emoji: string; count: number }) {
+  if (count > MAX_HINT_ICONS) {
+    return <span style={{ fontSize: 22, fontWeight: 900, minWidth: 120, textAlign: 'center' }}>{emoji} {count}</span>;
+  }
   return (
-    <>
-      {Array.from({ length: Math.min(count, max) }).map((_, k) => (
-        <span key={k} style={{ fontSize: 15 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(count, 5)}, auto)`, gap: 2 }}>
+      {Array.from({ length: count }, (_, k) => (
+        <span key={k} style={{ fontSize: 22 }}>
           {emoji}
         </span>
       ))}
-      {count > max && (
-        <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--c-mut)', alignSelf: 'center' }}>+{count - max}</span>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -32,14 +33,14 @@ const boxStyle = {
   background: 'var(--c-primary-soft)',
 };
 
-/** CPA-схема: смужки для +/−, однакові групи для ×/÷ (бачиш «по n, k разів»). */
+/** CPA-схема: смужки для +/−, однакові групи для ·/: (бачиш «по n, k разів»). */
 function HintSchema({ hint }: { hint: Hint }) {
   if (hint.kind === 'groups') {
     return (
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, margin: '4px 0 10px' }}>
         {Array.from({ length: hint.groups }).map((_, g) => (
-          <div key={g} style={{ ...boxStyle, maxWidth: 92 }}>
-            <Icons emoji={hint.emoji} count={hint.per} max={MAX_HINT_ICONS} />
+          <div key={g} style={boxStyle}>
+            <Icons emoji={hint.emoji} count={hint.per} />
           </div>
         ))}
         <div style={{ width: '100%', textAlign: 'center', fontSize: 13, fontWeight: 800, color: 'var(--c-mut)' }}>
@@ -53,8 +54,8 @@ function HintSchema({ hint }: { hint: Hint }) {
       {hint.steps.map((step, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {i > 0 && <span style={{ fontSize: 20, fontWeight: 900, color: 'var(--c-primary)' }}>{step.op}</span>}
-          <div style={{ ...boxStyle, maxWidth: 128 }}>
-            <Icons emoji={step.emoji} count={step.count} max={MAX_HINT_ICONS} />
+          <div style={boxStyle}>
+            <Icons emoji={step.emoji} count={step.count} />
           </div>
           <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--c-mut)' }}>{step.count}</span>
         </div>

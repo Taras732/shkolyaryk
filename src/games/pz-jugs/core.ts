@@ -26,7 +26,7 @@ export const TASKS: Record<Difficulty, JugTask[]> = {
   3: [
     { caps: [8, 5, 3], start: [8, 0, 0], target: 4, tap: false },
     { caps: [10, 7, 3], start: [10, 0, 0], target: 5, tap: false },
-    { caps: [6, 4, 1], start: [6, 0, 0], target: 2, tap: false },
+    { caps: [10, 7, 4], start: [10, 0, 0], target: 5, tap: false },
   ],
 };
 

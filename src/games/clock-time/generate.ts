@@ -97,8 +97,8 @@ export interface ClassClockConfig {
  * (G2b, перенесено 1:1 зі старого `paramsFor` у main). На відміну від
  * `CONFIG_BY_BAND` (band-вісь, тільки читання циферблата з фіксованим 12h),
  * ця вісь масштабує ТОЧНІСТЬ за НАВЧАЛЬНИМ КЛАСОМ: 1 клас — чверті години,
- * 2 клас — крок 5 хв, 3 клас — будь-яка хвилина (Hard додає 24h), 4 клас —
- * будь-яка хвилина + 24h завжди.
+ * 2 клас — крок 5 хв, 3 клас — і 4 клас —
+ * будь-яка хвилина. Години лише 1–12: за циферблатом 3:35 і 15:35 не розрізнити.
  */
 export function paramsForClass(difficulty: Difficulty, classLevel: ClassLevel): ClassClockConfig {
   const steps5 = Array.from({ length: 12 }, (_, i) => i * 5);
@@ -121,10 +121,10 @@ export function paramsForClass(difficulty: Difficulty, classLevel: ClassLevel): 
   if (classLevel === 'grade3') {
     if (difficulty <= 1) return { steps: steps5, use24h: false, hourRange: [1, 12] };
     if (difficulty === 2) return { steps: stepsAny, use24h: false, hourRange: [1, 12] };
-    return { steps: stepsAny, use24h: true, hourRange: [0, 23] };
+    return { steps: stepsAny, use24h: false, hourRange: [1, 12] };
   }
   // grade4
-  return { steps: stepsAny, use24h: true, hourRange: [0, 23] };
+  return { steps: stepsAny, use24h: false, hourRange: [1, 12] };
 }
 
 export function genElapsed(): ElapsedPayload {

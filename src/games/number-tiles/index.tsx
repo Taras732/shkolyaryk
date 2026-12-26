@@ -72,7 +72,7 @@ function ExampleRow({ cells, ok, label }: { cells: (number | null)[]; ok: boolea
           {ok ? '✅' : '❌'}
         </span>
       </div>
-      <div style={{ fontSize: 11.5, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
+      <div style={{ fontSize: 16, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
     </div>
   );
 }
@@ -82,13 +82,13 @@ function ExampleRow({ cells, ok, label }: { cells: (number | null)[]; ok: boolea
  *  стовпця й ламається, якщо між плитками стоїть ще одна (не порожньо). */
 function RulesIntro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="g-card" style={{ maxWidth: 340, margin: '0 auto' }}>
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto' }}>
       <div style={{ fontSize: 38, marginBottom: 4 }}>🔟</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
+      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
         Торкнись двох плиток. Якщо числа <b>однакові</b> або разом дають <b>10</b> — вони зникнуть.
       </p>
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
         Це працює лише в одному рядку чи стовпчику — і тільки якщо між ними нічого немає.
       </p>
 
@@ -96,7 +96,7 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
       <ExampleRow cells={[5, null, 5]} ok label="Між ними порожньо — теж можна!" />
       <ExampleRow cells={[4, 7, 6]} ok={false} label="А тут заважає плитка між ними — ні" />
 
-      <p style={{ fontSize: 12.5, color: 'var(--c-mut)', fontWeight: 800, margin: '4px 0 16px' }}>
+      <p style={{ fontSize: 16, color: 'var(--c-mut)', fontWeight: 800, margin: '4px 0 16px' }}>
         Мета: прибрати геть усі плитки з поля 🎯
       </p>
 
@@ -205,8 +205,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     }, MISTAKE_DELAY_MS);
   }
 
-  const cellPx = cols <= 4 ? 66 : cols === 5 ? 56 : 46;
-  const fontPx = cols <= 4 ? 24 : cols === 5 ? 21 : 18;
+  const cellPx = `min(88px, calc((min(100vw, 520px) - ${32 + (cols - 1) * 6}px) / ${cols}))`;
+  const fontPx = cols <= 4 ? 34 : cols === 5 ? 30 : 26;
 
   if (showIntro) {
     return <RulesIntro onStart={() => setShowIntro(false)} />;
@@ -237,8 +237,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${cols}, ${cellPx}px)`,
-          gridTemplateRows: `repeat(${rows}, ${cellPx}px)`,
+          gridTemplateColumns: `repeat(${cols}, ${cellPx})`,
+          gridTemplateRows: `repeat(${rows}, ${cellPx})`,
           gap: 6,
           animation: wrongPair ? 'shake 0.45s' : stuckBanner ? 'pulse 0.6s ease-in-out infinite alternate' : 'none',
         }}

@@ -6,7 +6,7 @@ const CLASSES: ClassLevel[] = ['grade1', 'grade2', 'grade3', 'grade4'];
 const DIFFS: Difficulty[] = [1, 2, 3];
 
 function apply(op: Op, x: number, y: number) {
-  return op === '+' ? x + y : op === '−' ? x - y : op === '×' ? x * y : x / y;
+  return op === '+' ? x + y : op === '−' ? x - y : op === '·' ? x * y : x / y;
 }
 
 describe('word-problems v2: генератор', () => {
@@ -28,7 +28,7 @@ describe('word-problems v2: генератор', () => {
       for (let i = 0; i < 40; i++) {
         for (const r of generate(d, 'L3', 'grade1').rounds) {
           expect(r.payload.ops).toEqual(['+', '−']);
-          expect(r.payload.op === '×' || r.payload.op === '÷').toBe(false);
+          expect(r.payload.op === '·' || r.payload.op === ':').toBe(false);
           expect(r.answer).toBeLessThanOrEqual(20);
         }
       }
@@ -38,7 +38,7 @@ describe('word-problems v2: генератор', () => {
   it('2 клас, «Легко»: множення/ділення є в кожному рівні (сенс множення — головна прогалина)', () => {
     for (let i = 0; i < 40; i++) {
       const ops = generate(1, 'L3', 'grade2').rounds.map((r) => r.payload.op);
-      expect(ops.filter((o) => o === '×' || o === '÷').length).toBeGreaterThanOrEqual(2);
+      expect(ops.filter((o) => o === '·' || o === ':').length).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -81,18 +81,18 @@ describe('word-problems v2: пояснення', () => {
   const round = (op: Op, x: number, y: number, answer: number) => ({
     id: 'r',
     answer,
-    payload: { text: '', emoji: '', op, x, y, cue: 'ознака', solution: [`${x} ${op} ${y} = ${answer}`], hint: null, ops: ['+', '−', '×', '÷'] as Op[] },
+    payload: { text: '', emoji: '', op, x, y, cue: 'ознака', solution: [`${x} ${op} ${y} = ${answer}`], hint: null, ops: ['+', '−', '·', ':'] as Op[] },
   });
 
   it('хибна дія → ознака з тексту і правильна дія', () => {
-    const e = explainWordProblem(round('×', 4, 3, 12), opAnswer('+'));
+    const e = explainWordProblem(round('·', 4, 3, 12), opAnswer('+'));
     expect(e.steps[0]).toBe('ознака');
     expect(e.steps[1]).toContain('помножити');
     expect(e.why).toContain('додати');
   });
 
   it('число з іншої дії → так і кажемо', () => {
-    const e = explainWordProblem(round('×', 4, 3, 12), 7);
+    const e = explainWordProblem(round('·', 4, 3, 12), 7);
     expect(e.why).toContain('4 + 3');
   });
 

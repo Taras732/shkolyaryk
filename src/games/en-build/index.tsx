@@ -133,7 +133,7 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
   };
 
   const cell = letters.length >= 5 ? 56 : letters.length === 4 ? 64 : 74;
-  const tile = task.tiles.length >= 7 ? 46 : task.tiles.length >= 5 ? 54 : 64;
+  const tile = task.tiles.length >= 5 ? 60 : 68;
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -11,22 +11,22 @@ import { randInt, shuffle } from '../shared/ui';
  *  - у задачі на одну дію спершу крок «Яка тут дія?» — тренуємо СЕНС дії,
  *    а не лише обчислення; хибний вибір пояснюється ознакою з тексту
  *    («порівну», «по … у кожній», «на скільки більше»);
- *  - шаблони на × і ÷ зʼявляються з «Легко» у 2 класі, з підказкою групами.
+ *  - шаблони на · і : зʼявляються з «Легко» у 2 класі, з підказкою групами.
  *
  * Складність: 1 — одна дія, прості сюжети, підказка є; 2 — усі типи однієї дії
  * (включно з «на … більше/менше», «у … рази»), підказка є; 3 — мікс однієї дії
  * і задач на дві дії, без підказки.
  */
 
-export type Op = '+' | '−' | '×' | '÷';
-export const OPS: Op[] = ['+', '−', '×', '÷'];
-export const OP_LABEL: Record<Op, string> = { '+': 'додати', '−': 'відняти', '×': 'помножити', '÷': 'поділити' };
+export type Op = '+' | '−' | '·' | ':';
+export const OPS: Op[] = ['+', '−', '·', ':'];
+export const OP_LABEL: Record<Op, string> = { '+': 'додати', '−': 'відняти', '·': 'помножити', ':': 'поділити' };
 
 /** Відповідь «обрала дію»: −1…−4 (індекс у OPS). Числа-відповіді завжди ≥ 0. */
 export const opAnswer = (op: Op): number => -(OPS.indexOf(op) + 1);
 export const opFromAnswer = (answer: number): Op | null => (answer < 0 && answer >= -4 ? OPS[-answer - 1] : null);
 
-/** Підказка CPA: смужки для +/−, групи для ×/÷. */
+/** Підказка CPA: смужки для +/−, групи для ·/:. */
 export type Hint =
   | { kind: 'bars'; steps: { emoji: string; count: number; op?: '+' | '−' }[] }
   | { kind: 'groups'; groups: number; per: number; emoji: string };
@@ -52,7 +52,7 @@ type Problem = Omit<WordProblemPayload, 'hint' | 'ops'> & { answer: number; hint
 
 interface ClassCfg {
   addMax: number;
-  /** Найбільший множник для ×/÷ (0 — множення ще не вивчали). */
+  /** Найбільший множник для ·/: (0 — множення ще не вивчали). */
   mulMax: number;
 }
 
@@ -213,9 +213,9 @@ const mulGroups: Template = (cfg) => {
   const n = randInt(2, cfg.mulMax);
   return {
     text: `У кожній з ${k} коробок лежить по ${n} ${plural(n, f)}. Скільки всього олівців?`,
-    emoji: '✏️', op: '×', x: n, y: k, answer: n * k,
+    emoji: '✏️', op: '·', x: n, y: k, answer: n * k,
     cue: `Однакові групи: ${times(k)} по ${n} — це множення`,
-    solution: [`${n} × ${k} = ${n * k}`],
+    solution: [`${n} · ${k} = ${n * k}`],
     hint: { kind: 'groups', groups: k, per: n, emoji: '✏️' },
   };
 };
@@ -227,9 +227,9 @@ const mulTimes: Template = (cfg) => {
   const k = randInt(2, Math.min(cfg.mulMax, 5));
   return {
     text: `${p.nom} ${p.read} ${n} ${plural(n, f)}, а ${q.nom} — у ${times(k)} більше. Скільки сторінок ${q.read} ${q.nom}?`,
-    emoji: '📖', op: '×', x: n, y: k, answer: n * k,
+    emoji: '📖', op: '·', x: n, y: k, answer: n * k,
     cue: `«У ${times(k)} більше» — ${times(k)} по ${n}: множимо`,
-    solution: [`${n} × ${k} = ${n * k}`],
+    solution: [`${n} · ${k} = ${n * k}`],
     hint: { kind: 'groups', groups: k, per: n, emoji: '📄' },
   };
 };
@@ -241,9 +241,9 @@ const divShare: Template = (cfg) => {
   const a = n * k;
   return {
     text: `Мама розділила ${a} ${plural(a, f)} порівну між ${k} дітьми. Скільки яблук отримала кожна дитина?`,
-    emoji: '🍎', op: '÷', x: a, y: k, answer: n,
+    emoji: '🍎', op: ':', x: a, y: k, answer: n,
     cue: '«Порівну між» — ділимо на рівні частини: це ділення',
-    solution: [`${a} ÷ ${k} = ${n}`, `Перевірка: ${n} × ${k} = ${a}`],
+    solution: [`${a} : ${k} = ${n}`, `Перевірка: ${n} · ${k} = ${a}`],
     hint: { kind: 'groups', groups: k, per: n, emoji: '🍎' },
   };
 };
@@ -255,9 +255,9 @@ const divGroup: Template = (cfg) => {
   const a = n * k;
   return {
     text: `Оленка розставила ${a} ${plural(a, f)} у вази, по ${n} у кожну. Скільки ваз знадобилось?`,
-    emoji: '💐', op: '÷', x: a, y: n, answer: k,
+    emoji: '💐', op: ':', x: a, y: n, answer: k,
     cue: `Скільки разів по ${n} вміщується в ${a} — це ділення`,
-    solution: [`${a} ÷ ${n} = ${k}`, `Перевірка: ${n} × ${k} = ${a}`],
+    solution: [`${a} : ${n} = ${k}`, `Перевірка: ${n} · ${k} = ${a}`],
     hint: { kind: 'groups', groups: k, per: n, emoji: '🌷' },
   };
 };
@@ -270,9 +270,9 @@ const divTimes: Template = (cfg) => {
   const a = n * k;
   return {
     text: `${uv(p)} ${p.gen} ${a} ${plural(a, f)}, а в ${q.gen} — у ${times(k)} менше. Скільки машинок у ${q.gen}?`,
-    emoji: '🚗', op: '÷', x: a, y: k, answer: n,
+    emoji: '🚗', op: ':', x: a, y: k, answer: n,
     cue: `«У ${times(k)} менше» — ділимо на ${k}`,
-    solution: [`${a} ÷ ${k} = ${n}`],
+    solution: [`${a} : ${k} = ${n}`],
     hint: { kind: 'groups', groups: k, per: n, emoji: '🚗' },
   };
 };
@@ -302,8 +302,8 @@ const twoGroupsSub: Template = (cfg) => {
   return {
     text: `Тато купив ${k} ${plural(k, f)} кульок, у кожному по ${n}. На святі лопнуло ${c} ${plural(c, ['кулька', 'кульки', 'кульок'])}. Скільки кульок лишилось?`,
     emoji: '🎈', op: null, x: 0, y: 0, answer: n * k - c,
-    cue: 'Дві дії: спершу скільки всього (×), потім скільки лишилось (−)',
-    solution: [`1) ${n} × ${k} = ${n * k}`, `2) ${n * k} − ${c} = ${n * k - c}`],
+    cue: 'Дві дії: спершу скільки всього (·), потім скільки лишилось (−)',
+    solution: [`1) ${n} · ${k} = ${n * k}`, `2) ${n * k} − ${c} = ${n * k - c}`],
     hint: null,
   };
 };
@@ -316,8 +316,8 @@ const twoShareAdd: Template = (cfg) => {
   return {
     text: `Білка розклала ${a} ${plural(a, ['горіх', 'горіхи', 'горіхів'])} порівну в ${k} ${plural(k, ['дупло', 'дупла', 'дупел'])}. Потім у кожне дупло додала ще ${c}. Скільки горіхів тепер у кожному дуплі?`,
     emoji: '🐿️', op: null, x: 0, y: 0, answer: n + c,
-    cue: 'Дві дії: спершу порівну (÷), потім додала (+)',
-    solution: [`1) ${a} ÷ ${k} = ${n}`, `2) ${n} + ${c} = ${n + c}`],
+    cue: 'Дві дії: спершу порівну (:), потім додала (+)',
+    solution: [`1) ${a} : ${k} = ${n}`, `2) ${n} + ${c} = ${n + c}`],
     hint: null,
   };
 };
@@ -344,7 +344,7 @@ const ADD_SUB_ALL = [addJoin, subTake, addMore, subLess, subCompare];
 const MUL_BASIC = [mulGroups, divShare];
 const MUL_ALL = [mulGroups, mulTimes, divShare, divGroup, divTimes];
 
-/** 5 шаблонів на рівень. У класах з множенням — хоч дві задачі на ×/÷ щоразу. */
+/** 5 шаблонів на рівень. У класах з множенням — хоч дві задачі на ·/: щоразу. */
 export function templatesFor(classLevel: ClassLevel, difficulty: Difficulty): Template[] {
   const cfg = CLASS_CFG[classLevel][difficulty];
   const hasMul = cfg.mulMax > 0;
@@ -375,7 +375,7 @@ export function generate(difficulty: Difficulty, _level?: unknown, classLevel: C
 function apply(op: Op, x: number, y: number): number {
   if (op === '+') return x + y;
   if (op === '−') return x - y;
-  if (op === '×') return x * y;
+  if (op === '·') return x * y;
   return y !== 0 && x % y === 0 ? x / y : NaN;
 }
 

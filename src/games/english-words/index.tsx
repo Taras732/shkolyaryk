@@ -320,7 +320,7 @@ const englishWords: GameDefinition<BoardPayload, Answer> = {
   id: 'english-words',
   title: 'Мої слова',
   subject: 'english',
-  levels: ['L0', 'L3'],
+  levels: ['L3'],
   icon: '🔤',
   description: 'Вчи англійські слова з озвучкою і повторюй, щоб не забути.',
   accent: '#E0F2FE',

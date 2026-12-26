@@ -13,6 +13,7 @@ export interface KidSortP {
 }
 
 const BALL = 46;
+const KID_BTN = { width: 72, height: 64, borderRadius: 22, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', fontSize: 34, fontWeight: 900, color: '#B07A3C', cursor: 'pointer' } as const;
 
 /**
  * Дошкілля (10.10.2026): кульки в прозорих пробірках. Тап — верхні кульки одного кольору підстрибують,
@@ -29,6 +30,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
   const [balls, setBalls] = useState(startIds);
   const [sel, setSel] = useState<number | null>(null);
   const [shake, setShake] = useState<number | null>(null);
+  const [history, setHistory] = useState<(typeof balls)[]>([]);
   const colors: Tubes = balls.map((t) => t.map((b) => b.c));
   const done = isSolved(colors, cap);
   useFinish(done, onAnswer, 1000);
@@ -60,6 +62,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
     }
     const after = pour(colors, sel, i, cap);
     const moved = after[i].length - colors[i].length;
+    setHistory((h) => [...h, balls]);
     setBalls((b) => {
       const out = b.map((t) => [...t]);
       for (let k = 0; k < moved; k++) out[i].push(out[sel].pop()!);
@@ -94,6 +97,14 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
             </motion.button>
           );
         })}
+        {!done && history.length > 0 && (
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: 16 }}>
+            <button type="button" aria-label="Крок назад" style={KID_BTN}
+              onClick={() => { setBalls(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); setSel(null); }}>↶</button>
+            <button type="button" aria-label="Почати спочатку" style={KID_BTN}
+              onClick={() => { setBalls(startIds()); setHistory([]); setSel(null); }}>↺</button>
+          </div>
+        )}
       </div>
     </TaskBubble>
   );

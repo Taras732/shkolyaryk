@@ -105,17 +105,17 @@ describe('clock-time: paramsForClass (G2b, клас-вісь)', () => {
     expect(paramsForClass(2, 'grade2').use24h).toBe(false);
   });
 
-  it('grade3 — будь-яка хвилина від Medium, 24h лише на Hard', () => {
+  it('grade3 — будь-яка хвилина від Medium, години 1–12', () => {
     const stepsAny = Array.from({ length: 60 }, (_, i) => i);
     expect(paramsForClass(2, 'grade3')).toEqual({ steps: stepsAny, use24h: false, hourRange: [1, 12] });
-    expect(paramsForClass(3, 'grade3')).toEqual({ steps: stepsAny, use24h: true, hourRange: [0, 23] });
+    expect(paramsForClass(3, 'grade3')).toEqual({ steps: stepsAny, use24h: false, hourRange: [1, 12] });
   });
 
-  it('grade4 — будь-яка хвилина + 24h на всіх difficulty', () => {
+  it('grade4 — будь-яка хвилина, години 1–12', () => {
     for (const difficulty of [1, 2, 3] as const) {
       const cfg = paramsForClass(difficulty, 'grade4');
-      expect(cfg.use24h).toBe(true);
-      expect(cfg.hourRange).toEqual([0, 23]);
+      expect(cfg.use24h).toBe(false);
+      expect(cfg.hourRange).toEqual([1, 12]);
       expect(cfg.steps).toHaveLength(60);
     }
   });
@@ -144,15 +144,12 @@ describe('clock-time: generate(difficulty, level, classLevel) — клас-ві�
     }
   });
 
-  it('grade3 при difficulty=3 генерує години поза межами 1-12 (24h формат)', () => {
-    let sawBeyond12 = false;
-    for (let i = 0; i < 30; i++) {
-      const { rounds } = generate(3, 'L3', 'grade3');
-      for (const r of rounds) {
-        if (r.payload.mode === 'read' && (r.payload.h === 0 || r.payload.h > 12)) sawBeyond12 = true;
+  it('grade3 при difficulty=3 — години лише 1-12 (за циферблатом 3:35 і 15:35 не розрізнити)', () => {
+    for (let i = 0; i < 20; i++) {
+      for (const r of generate(3, 'L3', 'grade3').rounds) {
+        if (r.payload.mode === 'read') expect(r.payload.h).toBeLessThanOrEqual(12);
       }
     }
-    expect(sawBeyond12).toBe(true);
   });
 
   it('grade1 (difficulty=1) генерує лише кроки [0, 30] (перенесено зі старого paramsFor)', () => {

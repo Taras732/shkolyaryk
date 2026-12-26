@@ -47,9 +47,12 @@ const SETS: SortableSet[] = [
   { key: 'chicken', prompt: 'Як росте курча?', items: ['🥚', '🐣', '🐤', '🐓'] },
   { key: 'age', prompt: 'Від малого до великого', items: ['👶', '🧒', '👩', '👵'] },
   { key: 'day', prompt: 'Як минає день?', items: ['🌅', '☀️', '🌆', '🌙'] },
-  { key: 'seasons', prompt: 'Пори року за порядком', items: ['🌷', '☀️', '🍂', '❄️'] },
+  { key: 'seasons', prompt: 'Пори року: почни з весни', items: ['🌷', '☀️', '🍂', '❄️'] },
   { key: 'moon', prompt: 'Як росте місяць?', items: ['🌑', '🌒', '🌓', '🌔', '🌕'] },
   { key: 'numbers', prompt: 'Від меншого до більшого', items: ['1', '2', '3', '4', '5'] },
+  { key: 'tens', prompt: 'Від меншого до більшого', items: ['10', '20', '30', '40', '50'] },
+  { key: 'letters', prompt: 'Розстав за абеткою', items: ['А', 'Б', 'В', 'Г', 'Ґ'] },
+  { key: 'clock', prompt: 'Котра година раніше? Почни з першої', items: ['🕐', '🕑', '🕒', '🕓', '🕔'] },
 ];
 
 function itemCountFor(difficulty: Difficulty, level: ProfileLevel): number {

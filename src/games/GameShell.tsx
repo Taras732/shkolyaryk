@@ -352,7 +352,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     return (
       <div className="kids" style={frame}>
         <SkyScene />
-        <div style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '12px 16px 8px' }}>
+        <div style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 640, margin: '0 auto', padding: '12px 16px 8px' }}>
           {/* угорі лише ✕ і 5 відміток прогресу */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <CloseButton onClick={() => (state.roundIndex === 0 && state.mistakes === 0 ? onExit() : setLeaving(true))} />
@@ -412,7 +412,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   return (
     <div className="kids" style={frame}>
       <SkyScene />
-      <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '16px 16px 36px' }}>
+      <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 640, margin: '0 auto', padding: '16px 16px 36px' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
           <FiveStars filled={five} size={46} icon={icon} />
           <PetFinish gameId={game.id} />

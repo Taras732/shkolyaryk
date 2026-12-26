@@ -8,6 +8,7 @@ import type {
   ProfileLevel,
 } from '../types';
 import { PromptCard, randInt } from '../shared/ui';
+import { sayUk } from '../shared/uk-audio';
 import Keypad from './Keypad';
 
 interface Payload {
@@ -63,7 +64,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   // щоб «Показати ще раз» (Q22) теж запускав відлік, а не лише перше монтування.
   useEffect(() => {
     if (phase !== 'show') return;
-    const timer = setTimeout(() => setPhase('input'), showDurationMs(digits.length));
+    sayUk('p_remember', 'Запамʼятай!');
+    const timer = setTimeout(() => setPhase('input'), showDurationMs(digits.length) + 1500);
     return () => clearTimeout(timer);
   }, [phase, digits.length]);
 
@@ -110,6 +112,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         >
           {digits}
         </div>
+        <button className="g-btn primary" style={{ marginTop: 10 }} onClick={() => setPhase('input')}>
+          Запамʼятав ✓
+        </button>
       </PromptCard>
     );
   }

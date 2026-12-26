@@ -30,7 +30,7 @@ function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
   }
   // L3
   if (difficulty === 1) return { length: 4, max: 60, steps: [2, 3, 5], kinds: ['linear'], descending: false };
-  if (difficulty === 2) return { length: 4, max: 100, steps: [3], kinds: ['linear', 'doubling'], descending: true };
+  if (difficulty === 2) return { length: 5, max: 100, steps: [3], kinds: ['linear', 'doubling'], descending: true };
   return { length: 5, max: 200, steps: [2, 3, 4], kinds: ['triangular', 'doubling', 'linear'], descending: true };
 }
 

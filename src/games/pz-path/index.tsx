@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useBoardProgress } from '../shared/preschool';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
 import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { canAdd, generate, type PathTask } from './core';
@@ -10,6 +11,9 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, 
   const sum = path.reduce((s, i) => s + grid[i], 0);
   const done = sum === target;
   useFinish(done, onAnswer);
+  // пʼять відміток угорі: наскільки сума наблизилась до цілі
+  const report = useBoardProgress();
+  useEffect(() => report(done ? 5 : sum < target ? Math.floor((sum / target) * 5) : 0), [done, sum, target, report]);
 
   const tap = (i: number) => {
     if (done) return;

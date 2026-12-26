@@ -92,9 +92,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     return (
       <>
         <PromptCard question="Порахуй, скільки тут грошей" answerState={answerState}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', margin: '8px auto', maxWidth: 300 }}>
-            {items.map((v, i) => (
-              <MoneyChip key={i} value={v} unit={unit} />
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(items.length, 5)}, auto)`, gap: 6, justifyContent: 'center', justifyItems: 'center', alignItems: 'center', margin: '8px auto' }}>
+            {[...items].sort((a, b) => b - a).map((v, i) => (
+              <MoneyChip key={i} value={v} unit={unit} size={52} />
             ))}
           </div>
         </PromptCard>
@@ -109,8 +109,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     const choices = options.map((o) => ({
       value: o.id,
       node: (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'center' }}>
-          {o.items.map((v, i) => (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(o.items.length, 5)}, auto)`, gap: 4, justifyContent: 'center', justifyItems: 'center', alignItems: 'center' }}>
+          {[...o.items].sort((a, b) => b - a).map((v, i) => (
             <MoneyChip key={i} value={v} unit={unit} size={38} />
           ))}
         </div>
@@ -123,7 +123,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
             {target} {label}
           </div>
         </PromptCard>
-        <ChoiceGrid options={choices} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={2} />
+        <ChoiceGrid options={choices} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />
       </>
     );
   }

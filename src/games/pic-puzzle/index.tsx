@@ -54,7 +54,9 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
       <div className="g-card" style={{ marginBottom: 12 }}>
         <div className="g-question">{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
       </div>
-      <div style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '0 auto', aspectRatio: `${cols} / ${rows}` }}>
+      {/* зразок: яку картинку складаємо */}
+      <img src={src} alt="Зразок" draggable={false} style={{ width: 'min(30%, 150px)', aspectRatio: '1', objectFit: 'fill', borderRadius: 14, margin: '0 auto 12px', display: 'block', flex: 'none' }} />
+      <div style={{ position: 'relative', width: '100%', maxWidth: '60vh', margin: '0 auto', aspectRatio: `${cols} / ${rows}`, flex: 'none' }}>
         {hint && !done && <div style={{ position: 'absolute', inset: 0, backgroundImage: `url(${src})`, backgroundSize: '100% 100%', opacity: 0.18, borderRadius: 14 }} />}
         <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
           {order.map((piece, pos) => (

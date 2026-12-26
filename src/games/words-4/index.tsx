@@ -54,11 +54,11 @@ export const NUMERALS: { s: string; w: string; a: 'кількісний' | 'по
 
 /** Час словами → цифри; дистрактори — типові помилки (на годину далі, чверть замість пів). */
 export const TIMES: { t: string; a: string; wrong: [string, string, string] }[] = [
-  { t: 'о пів на третю', a: '2:30', wrong: ['3:30', '2:15', '2:45'] },
+  { t: 'пів на третю', a: '2:30', wrong: ['3:30', '2:15', '2:45'] },
   { t: 'за чверть пʼята', a: '4:45', wrong: ['5:15', '4:15', '4:30'] },
   { t: 'пів на шосту', a: '5:30', wrong: ['6:30', '5:15', '5:45'] },
   { t: 'за чверть девʼята', a: '8:45', wrong: ['9:15', '8:15', '8:30'] },
-  { t: 'о пів на десяту', a: '9:30', wrong: ['10:30', '9:15', '9:45'] },
+  { t: 'пів на десяту', a: '9:30', wrong: ['10:30', '9:15', '9:45'] },
 ];
 
 /** Ступені порівняння: у кожного рядка одна правильна форма; решта — інші ступені або інше слово. */
@@ -108,13 +108,13 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
 }
 
 /** Тап по словах у алфавітному порядку; не те — хитається. */
-function AlphaBoard({ words, answer, disabled, onDone }: { words: string[]; answer: string; disabled: boolean; onDone: (v: string) => void }) {
+function AlphaBoard({ words, answer, disabled, onDone, onMistake }: { words: string[]; answer: string; disabled: boolean; onDone: (v: string) => void; onMistake: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
   const sorted = answer.split(' ');
   const tap = (w: string) => {
     if (disabled || picked.includes(w)) return;
-    if (w !== sorted[picked.length]) { setShake(w); window.setTimeout(() => setShake(null), 400); return; }
+    if (w !== sorted[picked.length]) { onMistake(); setShake(w); window.setTimeout(() => setShake(null), 400); return; }
     const nx = [...picked, w];
     setPicked(nx);
     if (nx.length === words.length) window.setTimeout(() => onDone(nx.join(' ')), 300);
@@ -145,7 +145,7 @@ const PHRASES = {
   degree: { key: 'p_w4_degree', text: 'Вибери правильну форму прикметника.' },
 } as const;
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
+function Component({ round, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
   const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
@@ -154,7 +154,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     return (
       <>
         <PromptCard question={`${phrase.text} Дивись і на другу букву.`} answerState={answerState} say={say} sayKey={round.id} />
-        <AlphaBoard key={round.id} words={p.words} answer={String(round.answer)} disabled={disabled} onDone={onAnswer} />
+        <AlphaBoard key={round.id} words={p.words} answer={String(round.answer)} disabled={disabled} onDone={onAnswer} onMistake={onMistake} />
       </>
     );
   }
@@ -162,8 +162,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   return (
     <>
       <PromptCard question={question} answerState={answerState} say={say} sayKey={round.id}>
-        {p.mode === 'num' && <div style={big}>{p.s}</div>}
-        {p.mode === 'degree' && <div style={big}>{p.s}</div>}
+        {p.mode === 'num' || p.mode === 'degree' ? <div style={big}>{p.s}</div> : null}
       </PromptCard>
       <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 19, fontWeight: 800 }}>{o}</span> }))}
         correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={2} />

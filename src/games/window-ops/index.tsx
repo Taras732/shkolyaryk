@@ -49,7 +49,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
       return { id: `r${i}`, payload: { mode: 'check', q: `${a} − ${b} = ${c}`, options: shuffle([right, `${a} + ${b} = ${a + b}`, `${a} + ${c} = ${a + c}`]) }, answer: right };
     }
     const right = `${a} − ${b} = ${c}`;
-    return { id: `r${i}`, payload: { mode: 'check', q: `${c} + ${b} = ${a}`, options: shuffle([right, `${a} + ${b} = ${a + b}`, `${b} + ${c} = ${a}`]) }, answer: right };
+    return { id: `r${i}`, payload: { mode: 'check', q: `${c} + ${b} = ${a}`, options: shuffle([right, `${a} + ${b} = ${a + b}`, `${a} + ${c} = ${a + c}`]) }, answer: right };
   });
   return { difficulty, rounds };
 }

@@ -40,7 +40,7 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
     <>
       <Task
         text={`Відміряй рівно ${t.target} л`}
-        sub={`${t.tap ? 'Торкнись банки, потім іншої — переллєш з першої в другу.' : 'Крана немає — тільки переливати з банки в банку.'} Ходів: ${moves} (можна за ${minMoves(t)})`}
+        sub={`${t.tap ? 'Торкнись банки, потім іншої.' : 'Крана немає — лише переливай.'} Ходів: ${moves} (можна за ${minMoves(t)})`}
         done={done}
         doneText={`Є ${t.target} л! 🎉 Ходів: ${moves}`}
       />

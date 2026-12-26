@@ -258,7 +258,9 @@ export function generate(
     const categoriesInPool = BASE_CATEGORIES.filter((cat) => pool.some((o) => o.category === cat));
     const categories = categoriesInPool.length > 0 ? categoriesInPool : BASE_CATEGORIES;
     const mode = modeForClass(difficulty, unitKeys);
-    const pairs = CONVERT_PAIRS_HARD.filter((p) => unitKeys.includes(p.big) && unitKeys.includes(p.small));
+    // 1 клас: лише сусідні одиниці (дм → см), щоб числа лишались у межах 100
+    const pairs = CONVERT_PAIRS_HARD.filter((p) => unitKeys.includes(p.big) && unitKeys.includes(p.small))
+      .filter((p) => classLevel !== 'grade1' || unitByKey(p.big).inBase / unitByKey(p.small).inBase <= 10);
 
     const rounds: Round<Payload, string>[] = Array.from({ length: 5 }, (_, i) => {
       let payload: Payload;

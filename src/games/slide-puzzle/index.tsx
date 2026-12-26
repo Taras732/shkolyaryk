@@ -54,7 +54,7 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
         <div className="g-question">{done ? `Готово! ${name} 🎉` : 'Торкнись шматочка біля порожнього місця — він посунеться'}</div>
         <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--c-mut)' }}>Ходів: {moves}</div>
       </div>
-      <div style={{ width: '100%', maxWidth: 360, margin: '0 auto', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
+      <div style={{ width: '100%', maxWidth: 480, margin: '0 auto', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
         {board.map((piece, pos) =>
           piece === empty && !done ? (
             <div key={pos} style={{ borderRadius: 10, background: 'var(--c-line)' }} />

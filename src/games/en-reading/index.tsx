@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { canSpeak, speak } from '../english-words/speech';
+import { speak } from '../english-words/speech';
 import { CVC, LETTERS } from './data';
 import { SESSION, buildSession, knownCount, record, type Question, type ReadingProgress } from './core';
 
@@ -37,7 +37,7 @@ function generate(difficulty: Difficulty): LevelData<BoardPayload, Answer> {
 }
 
 const QUESTION: Record<Question['mode'], string> = {
-  sound: 'Що починається з цього звуку?',
+  sound: 'Що починається з цієї букви?',
   read: 'Прочитай і обери картинку',
   listen: 'Послухай і знайди слово',
   phrase: 'Прочитай і обери картинку',
@@ -113,11 +113,6 @@ function Session({ quiz: initial, onRecord, onMistake, onDone }: { quiz: Questio
       <div className={`g-card${picked && !correct ? ' shake' : ''}`} style={{ marginBottom: 6 }}>
         <div className="g-question">{QUESTION[q.mode]}</div>
         {prompt}
-        {canSpeak() && q.mode === 'sound' && picked === null && (
-          <button type="button" className="g-btn soft" style={{ width: 'auto', padding: '6px 14px', fontSize: 13, marginTop: 8 }} onClick={() => speak(q.say)}>
-            🔊 Підказка
-          </button>
-        )}
       </div>
       <div className="g-choices" style={{ ['--g-cols' as string]: 3 }}>
         {q.options.map((o) => {

@@ -61,7 +61,7 @@ const englishWordPicture: GameDefinition<Payload, string> = {
   id: 'english-word-picture',
   title: 'Word & Picture',
   subject: 'english',
-  levels: ['L0'],
+  levels: ['L3'],
   icon: '🇬🇧',
   description: 'Слово та картинка.',
   accent: '#E0F2FE',

@@ -59,16 +59,16 @@ export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel
 
 /** Клітинка розгортки. Питана грань підсвічена, решта — звичайні. */
 function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boolean; dim?: boolean }) {
-  if (!mark) return <span style={{ width: 46, height: 46 }} />;
+  if (!mark) return <span style={{ width: 68, height: 68 }} />;
   return (
     <span
       style={{
-        width: 46,
-        height: 46,
+        width: 68,
+        height: 68,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 24,
+        fontSize: 36,
         borderRadius: 8,
         border: asked ? '3px solid var(--c-primary)' : '2px solid var(--c-line)',
         background: asked ? 'var(--c-primary-soft)' : 'var(--c-card)',
@@ -145,9 +145,9 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
   );
 }
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
+function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { net, askFace, options } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0);
 
   if (showIntro) return <RulesIntro onStart={() => setShowIntro(false)} />;
 

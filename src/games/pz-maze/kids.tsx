@@ -97,7 +97,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
           onPointerMove={(e) => dragging.current && pull(e.clientX, e.clientY)}
           onPointerUp={() => { dragging.current = false; }}
           onPointerCancel={() => { dragging.current = false; }}
-          style={{ position: 'relative', width: 'min(100%, 340px)', aspectRatio: '1', background: '#FFF6E6', borderRadius: 18, outline: `6px solid ${HEDGE_DARK}`,
+          style={{ position: 'relative', width: 'min(100%, 480px)', aspectRatio: '1', background: '#FFF6E6', borderRadius: 18, outline: `6px solid ${HEDGE_DARK}`,
             touchAction: 'none', userSelect: 'none', cursor: 'pointer', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)` }}>
           {walls.map((w, i) => (
             <div key={i} style={{ borderTop: line(w & N), borderRight: line(w & E), borderBottom: line(w & S), borderLeft: line(w & W), margin: -3, borderRadius: 4,

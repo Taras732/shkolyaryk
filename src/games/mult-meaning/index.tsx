@@ -28,10 +28,11 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
   const rounds: Round<Payload, Answer>[] = Array.from({ length: ROUNDS }, (_, i) => {
     if (difficulty === 1) {
       const k = randInt(2, 4), n = pick(T) === 2 ? randInt(2, 5) : randInt(2, 4);
-      const right = `${k} × ${n}`;
+      // шкільний запис: «по n узяти k разів» = n × k
+      const right = `${n} × ${k}`;
       // відволікачі — лише з ІНШИМ значенням: «4 + 4» для 2 груп по 4 теж правильно, тож його не даємо
       const val = (e: string) => { const [a, op, b] = e.split(' '); return op === '×' ? Number(a) * Number(b) : Number(a) + Number(b); };
-      const wrong = shuffle([`${k} + ${n}`, `${n} × ${n}`, `${k + 1} × ${n}`, `${k} × ${n + 1}`]).filter((e, j, arr) => val(e) !== k * n && arr.indexOf(e) === j);
+      const wrong = shuffle([`${n} + ${k}`, `${n} × ${n}`, `${n} × ${k + 1}`, `${n + 1} × ${k}`]).filter((e, j, arr) => val(e) !== k * n && arr.indexOf(e) === j);
       const options = [right, ...wrong.slice(0, 2)];
       return { id: `r${i}`, payload: { mode: 'groups', k, n, e: pick(EMOJI), options: shuffle(options) }, answer: right };
     }
@@ -72,7 +73,7 @@ function Groups({ k, n, e }: { k: number; n: number; e: string }) {
 const Row = ({ n, e, label }: { n: number; e: string; label: string }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
     <span style={{ width: 52, fontWeight: 800, fontSize: 14 }}>{label}</span>
-    <span style={{ fontSize: 22 }}>{Array.from({ length: n }, () => e).join('')}</span>
+    <span style={{ fontSize: 22, display: 'flex' }}>{Array.from({ length: n }, (_, k) => <span key={k} style={{ marginLeft: k && k % 5 === 0 ? 10 : 0 }}>{e}</span>)}</span>
   </div>
 );
 
@@ -90,7 +91,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const big = { fontSize: 40, fontWeight: 900, textAlign: 'center' as const, fontFamily: 'var(--font-round)' };
   return (
     <>
-      <PromptCard question={p.mode === 'times' ? `У Олі ${p.a}, у Петра ${p.b}. У скільки разів в Олі більше?` : phrase.text} answerState={answerState} say={say} sayKey={round.id}>
+      <PromptCard question={p.mode === 'times' ? `В Олі ${p.a}, у Петра ${p.b}. У скільки разів в Олі більше?` : phrase.text} answerState={answerState} say={say} sayKey={round.id}>
         {p.mode === 'groups' && <Groups k={p.k} n={p.n} e={p.e} />}
         {(p.mode === 'special' || p.mode === 'unknown') && <div style={big}>{p.q}</div>}
         {p.mode === 'times' && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Row n={p.a} e={p.e} label="Оля" /><Row n={p.b} e={p.e} label="Петро" /></div>}
@@ -112,7 +113,7 @@ const multMeaning: GameDefinition<Payload, Answer> = {
   // «чому так» — за 💡 після відповіді
   explain: (round) => {
     const p = round.payload;
-    if (p.mode === 'groups') return { steps: [`${p.k} групи по ${p.n} — це ${p.k} × ${p.n} = ${p.k * p.n}.`, 'Множення — це додавання однакових доданків: ' + Array.from({ length: p.k }, () => p.n).join(' + ') + '.'] };
+    if (p.mode === 'groups') return { steps: [`${p.k} групи по ${p.n} — це ${p.n} × ${p.k} = ${p.k * p.n}.`, 'Перший множник — скільки в групі, другий — скільки груп: ' + Array.from({ length: p.k }, () => p.n).join(' + ') + '.'] };
     if (p.mode === 'special') {
       if (p.kind === 'one') return { steps: [p.q.replace('?', String(round.answer)), 'Помножити чи поділити на 1 — число не змінюється.'] };
       if (p.kind === 'zero') return { steps: [p.q.replace('?', '0'), 'Нуль, помножений чи поділений на число, — нуль.'] };

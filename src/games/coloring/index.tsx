@@ -92,10 +92,10 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
             <path key={r.id} d={r.d} fill={fill[r.id] ?? '#FFFFFF'} stroke="#3a2a35" strokeWidth={3} strokeLinejoin="round" onClick={() => paint(r.id)} style={{ cursor: 'pointer' }} />
           ))}
         </svg>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', maxWidth: 330 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 360 }}>
           {PALETTE.map((c) => (
             <motion.button key={c} type="button" aria-label={`Колір ${c}`} whileTap={{ scale: 0.88 }} onClick={() => setColor(c)}
-              style={{ width: 40, height: 40, borderRadius: '50%', border: c === '#FFFFFF' ? '2px solid #E5D7C3' : 0, background: c, cursor: 'pointer',
+              style={{ width: 52, height: 52, borderRadius: '50%', border: c === '#FFFFFF' ? '2px solid #E5D7C3' : 0, background: c, cursor: 'pointer',
                 boxShadow: color === c ? `0 0 0 4px #fff, 0 0 0 7px ${c === '#FFFFFF' ? '#B9A88F' : c}` : '0 3px 0 rgba(0,0,0,.15)' }} />
           ))}
         </div>

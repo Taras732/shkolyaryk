@@ -92,9 +92,9 @@ function ConsequenceView({ action, onNext }: { action: ScenarioAction; onNext: (
   );
 }
 
-function Component({ round, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, string>) {
+function Component({ round, roundIndex, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, string>) {
   const { situation, icon, actions } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0); // вступ — раз на гру
   const [chosen, setChosen] = useState<ScenarioAction | null>(null);
 
   // новий раунд — скидаємо показаний наслідок

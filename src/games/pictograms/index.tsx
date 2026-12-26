@@ -61,7 +61,8 @@ function Pictogram({ rows }: { rows: Row[] }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
       {rows.map((r) => (
         <div key={r.e} style={{ display: 'flex', gap: 2, fontSize: 24, lineHeight: 1.1, background: '#F8FAFC', borderRadius: 10, padding: '4px 8px' }}>
-          {Array.from({ length: r.n }, (_, k) => <span key={k}>{r.e}</span>)}
+          {/* проміжок після пʼятого: група по 5, а довжина рядка лишається порівнюваною */}
+          {Array.from({ length: r.n }, (_, k) => <span key={k} style={{ marginLeft: k && k % 5 === 0 ? 12 : 0 }}>{r.e}</span>)}
         </div>
       ))}
     </div>

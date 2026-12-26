@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   GameDefinition,
   GameComponentProps,
@@ -145,14 +145,17 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
   );
 }
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
+function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { start, commands, options } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0); // вступ — раз на гру
+
+  // розбір лишається на екрані, доки дитина сама його не закриє
+  const [reveal, setReveal] = useState(false);
+  useEffect(() => {
+    if (answerState === 'incorrect') setReveal(true);
+  }, [answerState]);
 
   if (showIntro) return <RulesIntro onStart={() => setShowIntro(false)} />;
-
-  // при помилці показуємо ВЕСЬ ланцюг станів — розвʼязок, а не «невірно»
-  const reveal = answerState === 'incorrect';
 
   return (
     <>
@@ -161,7 +164,14 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
           <Row state={start} />
         </div>
         <CommandList commands={commands} />
-        {reveal && <TraceView start={start} commands={commands} />}
+        {reveal && (
+          <>
+            <TraceView start={start} commands={commands} />
+            <button type="button" className="g-btn primary" style={{ marginTop: 10 }} onClick={() => setReveal(false)}>
+              Зрозуміло →
+            </button>
+          </>
+        )}
       </PromptCard>
       <ChoiceGrid
         options={options.map((o) => ({ value: key(o), node: <Row state={o} small /> }))}

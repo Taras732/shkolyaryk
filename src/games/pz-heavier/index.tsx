@@ -21,7 +21,11 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const { weighings, ask, options } = round.payload;
   return (
     <>
-      <PromptCard question={ask === 'heaviest' ? 'Хто найважчий?' : 'Хто найлегший?'} answerState={answerState}>
+      <PromptCard question={
+        options.some((o) => ['🐱', '🐶', '🐰', '🦊'].includes(o))
+          ? ask === 'heaviest' ? 'Хто найважчий?' : 'Хто найлегший?'
+          : ask === 'heaviest' ? 'Що найважче?' : 'Що найлегше?'
+      } answerState={answerState}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 6 }}>
           {weighings.map((w, i) => (
             <Weighing key={i} {...w} />

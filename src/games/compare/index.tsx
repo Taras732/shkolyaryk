@@ -11,22 +11,13 @@ function Bunch({ n, emoji }: { n: number; emoji: string }) {
   return (
     <div
       style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 3,
-        justifyContent: 'center',
-        maxWidth: 120,
         padding: 12,
         border: '1.5px solid var(--c-line)',
         borderRadius: 16,
         background: '#F6F7FB',
       }}
     >
-      {Array.from({ length: n }).map((_, k) => (
-        <span key={k} style={{ fontSize: 24 }}>
-          {emoji}
-        </span>
-      ))}
+      <Objects n={n} emoji={emoji} size={20} />
     </div>
   );
 }

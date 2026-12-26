@@ -17,7 +17,7 @@ const CATEGORY_QUESTION: Record<MeasureCategory, string> = {
   temp: 'Що тепліше?',
 };
 
-function ObjectCard({ obj }: { obj: ObjectFact }) {
+function ObjectCard({ obj, hideValue }: { obj: ObjectFact; hideValue?: boolean }) {
   return (
     <div
       style={{
@@ -34,9 +34,11 @@ function ObjectCard({ obj }: { obj: ObjectFact }) {
     >
       <span style={{ fontSize: 40 }}>{obj.emoji}</span>
       <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--c-ink)', textAlign: 'center' }}>{obj.name}</span>
-      <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--c-primary)', fontFamily: 'var(--font-round)' }}>
-        {obj.value} {unitByKey(obj.unitKey).label}
-      </span>
+      {!hideValue && (
+        <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--c-primary)', fontFamily: 'var(--font-round)' }}>
+          {obj.value} {unitByKey(obj.unitKey).label}
+        </span>
+      )}
     </div>
   );
 }
@@ -63,7 +65,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
       <>
         <PromptCard question="Чим це виміряти?" answerState={answerState}>
           <div style={{ display: 'flex', justifyContent: 'center', margin: '8px auto' }}>
-            <ObjectCard obj={obj} />
+            <ObjectCard obj={obj} hideValue />
           </div>
         </PromptCard>
         <ChoiceGrid

@@ -75,16 +75,17 @@ export function generate(difficulty: Difficulty, _level?: unknown, classLevel?: 
 function Blocks({ n }: { n: number }) {
   const tens = Math.floor(n / 10);
   const ones = n % 10;
-  const C = 11;
+  const C = 18;
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 5, flexWrap: 'wrap', maxWidth: 300 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 5, flexWrap: 'wrap', maxWidth: '100%' }}>
       {Array.from({ length: tens }, (_, t) => (
         <svg key={`t${t}`} width={C + 4} height={C * 10 + 4} viewBox={`0 0 ${C + 4} ${C * 10 + 4}`} aria-hidden>
           {Array.from({ length: 10 }, (_, k) => <rect key={k} x={2} y={2 + k * C} width={C} height={C} fill="#60A5FA" stroke="#1E3A8A" strokeWidth={1} />)}
         </svg>
       ))}
+      {/* одиниці — рядами по 5 */}
       {ones > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column-reverse', flexWrap: 'wrap', height: C * 5 + 4, gap: 0, marginLeft: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(ones, 5)}, ${C + 4}px)`, marginLeft: 6 }}>
           {Array.from({ length: ones }, (_, k) => (
             <svg key={k} width={C + 4} height={C + 2} viewBox={`0 0 ${C + 4} ${C + 2}`} aria-hidden>
               <rect x={2} y={1} width={C} height={C} fill="#FCA5A5" stroke="#7F1D1D" strokeWidth={1} />
@@ -123,8 +124,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
       <>
         <PromptCard question={`Скільки ${p.ask} у числі ${p.n}?`} answerState={answerState} sayKey={round.id}>
           <div style={{ fontSize: 64, fontWeight: 900, textAlign: 'center', letterSpacing: 6, fontFamily: 'var(--font-round)' }}>
-            <span style={{ color: p.ask === 'десятків' ? '#2563EB' : 'var(--c-ink)' }}>{Math.floor(p.n / 10)}</span>
-            <span style={{ color: p.ask === 'одиниць' ? '#DC2626' : 'var(--c-ink)' }}>{p.n % 10}</span>
+            <span style={{ color: answerState === 'correct' && p.ask === 'десятків' ? '#2563EB' : 'var(--c-ink)' }}>{Math.floor(p.n / 10)}</span>
+            <span style={{ color: answerState === 'correct' && p.ask === 'одиниць' ? '#DC2626' : 'var(--c-ink)' }}>{p.n % 10}</span>
           </div>
         </PromptCard>
         <ChoiceGrid options={p.options.map((n) => ({ value: n }))} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={3} />
@@ -170,7 +171,7 @@ const tensOnes: GameDefinition<Payload, Answer> = {
       return { steps: [`${t} ${t === 1 ? 'десяток' : t < 5 ? 'десятки' : 'десятків'} і ${o} ${o === 1 ? 'одиниця' : o >= 2 && o <= 4 ? 'одиниці' : 'одиниць'}.`, `${t * 10} + ${o} = ${p.n}.`], why: 'Спершу пишемо десятки, потім одиниці: 4 десятки і 7 одиниць — 47, а не 74.' };
     }
     if (p.mode === 'part') return { steps: [`У числі ${p.n}: ${Math.floor(p.n / 10)} — десятки, ${p.n % 10} — одиниці.`, 'Ліва цифра — десятки, права — одиниці.'] };
-    if (p.mode === 'split') return { steps: [`${p.n} = ${p.n - (p.n % 10)} + ${p.n % 10}`, `${Math.floor(p.n / 10)} десятки — це ${p.n - (p.n % 10)}, а ${p.n % 10} — одиниці.`] };
+    if (p.mode === 'split') return { steps: [`${p.n} = ${p.n - (p.n % 10)} + ${p.n % 10}`, `${Math.floor(p.n / 10)} ${p.n < 20 ? 'десяток' : p.n < 50 ? 'десятки' : 'десятків'} — це${p.n - (p.n % 10)}, а ${p.n % 10} — одиниці.`] };
     const [ta, tb] = [Math.floor(p.a / 10), Math.floor(p.b / 10)];
     return ta !== tb
       ? { steps: [`Порівнюємо десятки: ${ta} і ${tb}.`, `Більше десятків — більше число: ${Math.max(p.a, p.b)}.`] }

@@ -59,7 +59,7 @@ function SchoolMaze({ round, onAnswer }: GameComponentProps<P, Answer>) {
   return (
     <>
       <Task text={`Проведи ${hero} до ${goal}`} sub="Стрілками внизу або торкнись сусідньої клітинки" done={done} doneText={`Смакота! ${hero}${goal} 🎉`} />
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, maxWidth: 360, margin: '0 auto', background: 'var(--c-card)', border: line }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, width: '100%', maxWidth: 480, margin: '0 auto', background: 'var(--c-card)', border: line }}>
         {walls.map((w, i) => {
           // клітинка поруч із героєм: у який бік від героя вона лежить
           const fromHero = [pos - n, pos + 1, pos + n, pos - 1].indexOf(i);

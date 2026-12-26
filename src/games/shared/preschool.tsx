@@ -79,7 +79,7 @@ export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTo
         <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 21, lineHeight: 1.25, color: 'var(--c-ink)' }}>{text}</div>
         {onSay && <Speaker onClick={onSay} />}
       </div>
-      <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: sceneBg, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         {sceneTop && <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>{sceneTop}</div>}
         {children ?? <img src={pet.img} alt="" style={{ height: '70%', maxHeight: 200, objectFit: 'contain' }} />}
         {children && peek && (
@@ -129,7 +129,8 @@ export function Balloons<T extends string | number>({
   const text = options.some((o) => (typeof o.node === 'string' || o.node === undefined) && String(o.node ?? o.value).length > 2);
   // 1 клас: варіант-розмітка (фішка з підписом, монети, вираз) — «пігулка» за вмістом, з переносом рядка
   const pill = school && options.some((o) => o.node !== undefined && typeof o.node !== 'string' && typeof o.node !== 'number');
-  const long = options.some((o) => (typeof o.node === 'string' || o.node === undefined) && String(o.node ?? o.value).length > 8);
+  // довжину міряємо по значенню: вузол часто обгорнутий у <span>, а текст у ньому — те саме значення
+  const long = options.some((o) => String(o.value).length > 6);
   return (
     <div style={long
       ? { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, padding: '4px 0 10px', flex: 'none' }

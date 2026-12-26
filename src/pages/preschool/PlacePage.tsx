@@ -50,7 +50,7 @@ export default function PlacePage() {
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#FFF8EE', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 6px', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 6px', maxWidth: 640, width: '100%', margin: '0 auto' }}>
         <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/hub')} aria-label="Додому"
           style={{ width: 46, height: 46, borderRadius: 14, border: 0, background: '#fff', fontSize: 22, boxShadow: '0 5px 0 #F1E3CF', cursor: 'pointer' }}>🏠</motion.button>
         <div style={{ ...big, flex: 1, fontSize: 20, color: 'var(--c-ink)' }}>{place.title}</div>
@@ -59,7 +59,7 @@ export default function PlacePage() {
 
       {/* мова стежки — лише на місцях з англійською (Острів Слів) */}
       {place.en && (
-        <div style={{ maxWidth: 520, width: '100%', margin: '0 auto', padding: '2px 16px 6px' }}>
+        <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', padding: '2px 16px 6px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#fff', borderRadius: 18, padding: 4, boxShadow: '0 4px 0 #F1E3CF' }}>
             {([['uk', 'Українська'], ['en', 'English']] as const).map(([l, t]) => (
               <button key={l} onClick={() => pickLang(l)}
@@ -77,7 +77,7 @@ export default function PlacePage() {
         </div>
       ) : (
         <div
-          style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '8px 0', maxWidth: 520, width: '100%', margin: '0 auto', touchAction: 'pan-y' }}
+          style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '8px 0', maxWidth: 640, width: '100%', margin: '0 auto', touchAction: 'pan-y' }}
           onPointerDown={(e) => setX0(e.clientX)}
           onPointerUp={(e) => {
             if (x0 === null) return;

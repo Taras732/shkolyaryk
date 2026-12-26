@@ -20,7 +20,7 @@ const COUNTRIES: Country[] = [
   { code: 'DE', name: 'Німеччина', tier: 1 },
   { code: 'FR', name: 'Франція', tier: 1 },
   { code: 'IT', name: 'Італія', tier: 1 },
-  { code: 'GB', name: 'Британія', tier: 1 },
+  { code: 'GB', name: 'Велика Британія', tier: 1 },
   { code: 'ES', name: 'Іспанія', tier: 2 },
   { code: 'US', name: 'США', tier: 2 },
   { code: 'JP', name: 'Японія', tier: 2 },

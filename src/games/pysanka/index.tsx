@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
@@ -29,7 +29,10 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
   }, []);
   const paint = (i: number) => setEgg((e) => ({ ...e, bands: e.bands.map((b, k) => (k === i ? { o, c } : b)) }));
   const filled = egg.bands.filter(Boolean).length;
+  const saved = useRef(false);
   const done = () => {
+    if (saved.current) return;
+    saved.current = true;
     if (filled) { savePysanka(pid, egg); addSticker(pid, 'symbols', 'pysanka'); sayUk('pys.done', 'Яка гарна писанка! Покладемо в хатинку друга.'); }
     window.setTimeout(() => onAnswer(BOARD_DONE), filled ? 1600 : 0);
   };
@@ -58,7 +61,7 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
           style={{ border: 0, borderRadius: 20, padding: '10px 26px', background: '#F08A24', color: '#fff', fontFamily: 'var(--font-round)', fontWeight: 900, fontSize: 18, boxShadow: '0 5px 0 #C2620A', cursor: 'pointer' }}>
           Готово ✓
         </motion.button>
-        {count > 0 && <div style={{ fontFamily: 'var(--font-round)', fontWeight: 800, fontSize: 13, color: '#8a6a4a' }}>У кошику друга вже {count} {count === 1 ? 'писанка' : count < 5 ? 'писанки' : 'писанок'}</div>}
+        {count > 0 && <div style={{ fontFamily: 'var(--font-round)', fontWeight: 800, fontSize: 13, color: '#8a6a4a' }}>У кошику друга вже {count} {count % 10 === 1 && count % 100 !== 11 ? 'писанка' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'писанки' : 'писанок'}</div>}
       </div>
     </TaskBubble>
   );

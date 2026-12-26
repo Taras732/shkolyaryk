@@ -38,8 +38,9 @@ const randInt = (a: number, b: number) => a + Math.floor(Math.random() * (b - a 
 
 /** Пара в межах 10: для + сума ≤ 10, для − від більшого. */
 function pair(op: '+' | '−'): [number, number] {
-  if (op === '+') { const a = randInt(2, 7); return [a, randInt(1, 10 - a)]; }
-  const a = randInt(3, 9); return [a, randInt(1, a - 1)];
+  // b від 2: «Прилетіли ще 1 пташка» — не по-українськи
+  if (op === '+') { const a = randInt(2, 7); return [a, randInt(2, 10 - a)]; }
+  const a = randInt(3, 8); return [a, randInt(2, a - 1)];
 }
 
 export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
@@ -55,8 +56,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
     if (difficulty === 2) {
       const right = `${story(t, a, op, b)} ${ask(t, op)}`;
       const flip = op === '−' ? `${story(t, a, '+', b)} ${ask(t, '+')}` : `${story(t, a + b, '−', b)} ${ask(t, '−')}`;
-      const [a2, b2] = op === '+' ? [Math.min(9, a + 1), b] : [a, Math.max(1, b === 1 ? 2 : b - 1)];
-      const nums = `${story(t, a2, op, b2)} ${ask(t, op)}`;
+      const nums = `${story(t, a + 1, op, b)} ${ask(t, op)}`;
       return { id: `r${i}`, payload: { mode: 'story' as const, expr: `${a} ${op} ${b}`, options: shuffle([...new Set([right, flip, nums])]) }, answer: right };
     }
     // d3: три частини, у кожній — правильна й хибна
@@ -71,7 +71,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
 function Picture({ e, a, op, b }: { e: string; a: number; op: '+' | '−'; b: number }) {
   const total = op === '+' ? a + b : a;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'center', maxWidth: 280, fontSize: 30 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, auto)', gap: 6, justifyContent: 'center', fontSize: 36 }}>
       {Array.from({ length: total }, (_, k) => {
         const added = op === '+' && k >= a;
         const gone = op === '−' && k >= a - b;
@@ -105,7 +105,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
           <Picture e={p.e} a={p.a} op={p.op} b={p.b} />
           <div style={{ fontSize: 18, fontWeight: 700, textAlign: 'center', marginTop: 8 }}>{p.text}</div>
         </PromptCard>
-        <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 16, fontWeight: 800 }}>{o}</span> }))} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />
+        <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 20, fontWeight: 800 }}>{o}</span> }))} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />
       </>
     );
   }
@@ -115,7 +115,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <PromptCard question={phrase.text} answerState={answerState} say={say} sayKey={round.id}>
           <div style={{ fontSize: 44, fontWeight: 900, textAlign: 'center' }}>{p.expr}</div>
         </PromptCard>
-        <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{o}</span> }))} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />
+        <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.3 }}>{o}</span> }))} correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />
       </>
     );
   }
@@ -135,7 +135,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
       <div style={{ textAlign: 'center', fontWeight: 800, color: 'var(--c-mut)', marginBottom: 6 }}>
         {['1. Скільки було?', '2. Що сталося?', '3. Що питаємо?'][Math.min(step, 2)]}
       </div>
-      <ChoiceGrid key={step} options={p.slots[Math.min(step, 2)].map((o) => ({ value: o, node: <span style={{ fontSize: 16, fontWeight: 800 }}>{o}</span> }))}
+      <ChoiceGrid key={step} options={p.slots[Math.min(step, 2)].map((o) => ({ value: o, node: <span style={{ fontSize: 20,fontWeight: 800 }}>{o}</span> }))}
         correct={round.answer} disabled={disabled} answerState="idle" onPick={choose} columns={1} />
     </>
   );

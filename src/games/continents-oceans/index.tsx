@@ -22,7 +22,7 @@ const FACTS: Fact[] = [
   { question: 'Скільки материків на Землі?', emoji: '🧮', answer: '6', pool: ['5', '6', '7', '4'], tier: 1 },
   { question: 'На якому материку живуть кенгуру?', emoji: '🦘', answer: 'Австралія', pool: CONTINENTS, tier: 1 },
   { question: 'На якому материку пустеля Сахара?', emoji: '🏜️', answer: 'Африка', pool: CONTINENTS, tier: 1 },
-  { question: 'На якому материку живуть пінгвіни?', emoji: '🐧', answer: 'Антарктида', pool: CONTINENTS, tier: 1 },
+  { question: 'На якому материку живуть імператорські пінгвіни?', emoji: '🐧', answer: 'Антарктида', pool: CONTINENTS, tier: 1 },
   { question: 'На якому материку розташована Україна?', emoji: '🗺️', answer: 'Євразія', pool: CONTINENTS, tier: 1 },
   {
     question: 'На якому материку розташовані США і Канада?',
@@ -46,7 +46,7 @@ const FACTS: Fact[] = [
   { question: 'Який материк найменший?', emoji: '🏝️', answer: 'Австралія', pool: CONTINENTS, tier: 3 },
   { question: 'Який океан найбільший?', emoji: '🌊', answer: 'Тихий океан', pool: OCEANS, tier: 1 },
   {
-    question: 'Який океан омиває Європу й Америку?',
+    question: 'Який океан між Європою й Америкою?',
     emoji: '⚓',
     answer: 'Атлантичний океан',
     pool: OCEANS,

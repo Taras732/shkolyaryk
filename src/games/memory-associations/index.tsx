@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round, ProfileLevel } from '../types';
 import type { Choice } from '../shared/ui';
 import { PromptCard, ChoiceGrid, shuffle, randInt } from '../shared/ui';
@@ -65,6 +65,12 @@ function SchoolAssoc({ round, disabled, answerState, onAnswer }: GameComponentPr
   const { pairs, query, queryIsA } = round.payload;
   const [phase, setPhase] = useState<'memorize' | 'answer'>('memorize');
 
+  // раз на раунд: інакше варіанти тасуються на кожному рендері й «стрибають» після помилки
+  const options = useMemo<Choice<string>[]>(
+    () => shuffle(pairs.map((p) => (queryIsA ? p.b : p.a))).map((v) => ({ value: v })),
+    [pairs, queryIsA],
+  );
+
   // Показ пар: через розрахований час переходимо до фази відповіді.
   // (Скидання фаз між раундами відбувається через key={round.id} у GameShell — перемонтування.)
   useEffect(() => {
@@ -89,8 +95,6 @@ function SchoolAssoc({ round, disabled, answerState, onAnswer }: GameComponentPr
       </PromptCard>
     );
   }
-
-  const options: Choice<string>[] = shuffle(pairs.map((p) => (queryIsA ? p.b : p.a))).map((v) => ({ value: v }));
 
   return (
     <>
