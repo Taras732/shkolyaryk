@@ -40,7 +40,7 @@ interface ProfileState {
   createProfile: (nickname: string, ageGroup: ChildProfile['age_group'], avatarId: string, parentUserId?: string, classLevel?: ClassLevel | null) => Promise<void>;
   deleteProfile: (profileId: string, parentUserId?: string) => Promise<void>;
   selectProfile: (profileId: string) => void;
-  /** Змінити клас дитини (рівень — за дитиною, не за віком). Локально; у Supabase поки не синхронізується. */
+  /** Змінити клас дитини (рівень — за дитиною, не за віком). Під акаунтом — і в базі. */
   setProfileClass: (profileId: string, classLevel: ClassLevel, parentUserId?: string) => void;
   updateProgress: (profileId: string, gameId: string, level: number, starsEarned: number, history: any, parentUserId?: string) => Promise<void>;
   syncPendingData: (parentUserId: string) => Promise<void>;
@@ -55,6 +55,10 @@ const getUserProfilesKey = (userId: string) => `shk_user_${userId}_profiles`;
 const getUserActiveProfileKey = (userId: string) => `shk_user_${userId}_active_profile_id`;
 const getUserProgressKey = (userId: string) => `shk_user_${userId}_progress`;
 const getSyncQueueKey = (userId: string) => `shk_sync_queue_${userId}`;
+
+/** Діти акаунта, відомі цьому пристрою. */
+export const cachedProfileIds = (userId: string): string[] =>
+  (storage.getJSON<ChildProfile[]>(getUserProfilesKey(userId)) ?? []).map((p) => p.id);
 
 interface SyncQueueItem {
   id: string;
@@ -110,6 +114,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
       // Fetch fresh data from Supabase in the background
       try {
+        // без чинного токена RLS віддає порожній список без помилки — ним не можна затирати дітей на пристрої
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('немає чинного входу');
         await get().syncPendingData(parentUserId);
 
         const { data: dbProfiles, error: pError } = await supabase
@@ -145,6 +152,19 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           });
         }
 
+        // Чого база ще не прийняла (або що зіграно, поки йшов запит), лишається з пристрою
+        const local = storage.getJSON<Record<string, Record<string, GameProgress>>>(localProgressKey) || {};
+        const localProfiles = storage.getJSON<ChildProfile[]>(localProfilesKey) || [];
+        for (const item of storage.getJSON<SyncQueueItem[]>(getSyncQueueKey(parentUserId)) || []) {
+          const kid = localProfiles.find((p) => p.id === item.profileId);
+          if (item.type === 'create_profile') {
+            if (kid && !dbProfiles.some((p) => p.id === kid.id)) dbProfiles.push(kid);
+          } else {
+            const mine = local[item.profileId]?.[item.payload.game_id];
+            if (mine) (dbProgressMap[item.profileId] ??= {})[item.payload.game_id] = mine;
+          }
+        }
+
         // Cache fresh data locally
         storage.setJSON(localProfilesKey, dbProfiles);
         storage.setJSON(localProgressKey, dbProgressMap);
@@ -171,6 +191,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     storage.setJSON(parentUserId ? getUserProfilesKey(parentUserId) : getGuestProfilesKey(), profiles);
     const active = get().activeProfile;
     set({ profiles, activeProfile: active && active.id === profileId ? { ...active, class_level: classLevel } : active });
+    // інакше наступне завантаження з бази повернуло б старий клас
+    if (parentUserId) void supabase.from('profiles').update({ class_level: classLevel }).eq('id', profileId).then(({ error }) => {
+      if (error) console.warn('Клас не збережено в базі:', error.message);
+    });
   },
 
   createProfile: async (nickname, ageGroup, avatarId, parentUserId, classLevel) => {
@@ -341,7 +365,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     if (queue.length === 0) return;
 
     set({ syncing: true });
-    const failedItems: SyncQueueItem[] = [];
+    const done = new Set<string>();
 
     // Temporary map to translate local temporary profile IDs to DB created profile IDs
     const idMap: Record<string, string> = {};
@@ -360,12 +384,13 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
           if (existing && existing.length > 0) {
             idMap[item.profileId] = targetProfileId;
+            done.add(item.id);
             continue;
           }
 
           // Insert у Supabase з ТИМ САМИМ локальним id (валідний UUID), щоб id
           // профілю був ЄДИНИЙ у localStorage і БД. Інакше запити кабінету/плану/
-          // mastery по локальному id б'ють по неіснуючому DB-рядку → порожньо.
+          // mastery по локальному id бʼють по неіснуючому DB-рядку → порожньо.
           const { error } = await supabase
             .from('profiles')
             .insert({
@@ -394,28 +419,27 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
           if (error) throw error;
 
-          // Also increment stars in DB profiles
-          const { data: currentProfile } = await supabase
-            .from('profiles')
-            .select('total_stars')
-            .eq('id', targetProfileId)
-            .single();
+          // Загальні зірки дитини = сума найкращих зірок за всіма іграми (так само рахує updateProgress)
+          const { data: rows } = await supabase
+            .from('progress')
+            .select('stars')
+            .eq('profile_id', targetProfileId);
 
-          if (currentProfile) {
+          if (rows && rows.length > 0) {
             await supabase
               .from('profiles')
-              .update({ total_stars: item.payload.stars }) // Simplify: sync stars directly
+              .update({ total_stars: rows.reduce((sum, r) => sum + (r.stars ?? 0), 0) })
               .eq('id', targetProfileId);
           }
         }
+        done.add(item.id);
       } catch (err) {
         console.error('Error syncing item:', item, err);
-        failedItems.push(item);
       }
     }
 
-    // Save remaining failed items back to queue
-    storage.setJSON(queueKey, failedItems);
+    // Прибираємо лише відправлене: поки йшов запит, у чергу могла стати нова гра
+    storage.setJSON(queueKey, (storage.getJSON<SyncQueueItem[]>(queueKey) || []).filter((i) => !done.has(i.id)));
     set({ syncing: false });
   }
 }));

@@ -61,7 +61,7 @@ export function stopUk(): void {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
-/** Озвучити: `key` — ім'я файлу, `text` — що казати голосом пристрою, якщо файлу немає. */
+/** Озвучити: `key` — імʼя файлу, `text` — що казати голосом пристрою, якщо файлу немає. */
 export function sayUk(key: string, text: string): void {
   if (isRepeat(key)) return;
   stopUk(); // новий звук гасить попередній разом із чергою

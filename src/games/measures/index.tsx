@@ -188,8 +188,8 @@ const measures: GameDefinition<Payload, string> = {
   icon: '📏',
   description: 'Виміри та величини.',
   accent: '#E0F2FE',
-  // Гра тренує довжину/масу/об'єм (ml/l) + перетворення одиниць та температуру (Hard);
-  // seed skill-graph нема окремого skill для об'єму/температури — ці раунди лишаються
+  // Гра тренує довжину/масу/обʼєм (ml/l) + перетворення одиниць та температуру (Hard);
+  // seed skill-graph нема окремого skill для обʼєму/температури — ці раунди лишаються
   // непокритими в skillIds (успадковано з A3, не розширюємо тут).
   skillIds: {
     1: ['math.measure.l1.length-units', 'math.measure.l1.mass-units'],

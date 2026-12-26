@@ -6,7 +6,7 @@
 
 ## Стек
 - Vite 5 + React 18 + TypeScript strict, React Router 6, `vite-plugin-pwa`
-- Zustand; дані гостя в localStorage (ключі `shk_guest_*`)
+- Zustand; вхід лише з акаунтом (пошта+пароль, Google). `shk_guest_*` у localStorage — лише старі встановлення, нових гостей не створюємо
 - Supabase (вхід, профілі, прогрес); Cloudflare Worker `worker/homework` (фото-помічник, сімейна синхронізація, звіти)
 - `motion`, `three` + `@react-three/fiber`, `canvas-confetti`
 
@@ -16,6 +16,7 @@ src/App.tsx      маршрути
 src/pages/       екрани: Start (/), Hub (/hub), AfterSchool, DayPlan, Family, ParentHome, GamePlayer…
 src/games/<id>/  одна гра = одна тека; registry.ts — список GAMES і доступність за класом
 src/games/GameShell.tsx   оболонка: раунди, зірки, фініш, «Чому?»
+src/analytics/   події й помилки: контракт events.ts, черга analytics-core.ts; події гри шле GameShell (окремі ігри track не викликають); без імен і пошти
 src/school/      навчальне ядро: навички, план дня, засвоєння, звіти (логіка в *-core.ts, тести поруч)
 src/rules/       уроки «Правило» · src/pets/ друг-звірятко · src/stores/ профіль і вхід
 worker/homework/ окремий пакет зі своїм package.json
@@ -28,13 +29,16 @@ e2e/solve/       сценарії-розв'язувачі: одна гра = <id
 npm run check    # усе разом: типи, лінтер, тести, браузер. Зелене перед кожним комітом
 npm run dev      # http://localhost:3000
 npm test         # лише тести логіки
+npm run test:worker # тести воркера worker/homework (входить у check)
 npm run e2e      # лише браузер: телефон 390×844 і планшет 820×1180
 npm run e2e:play # бот проходить ігри до фінішу: PLAY_CLASS=preschool|grade1..4, PLAY_ONLY='id1|id2'. Не входить у check
 npm run e2e:solve # сценарії e2e/solve/: гра проходить рівень 1 до фінішу на обох ширинах. Не входить у check
 npm run build
 ```
 - Для `check` `.env` не потрібен: тести мають власні заглушки й не ходять у справжню базу.
-- Браузер для `e2e` на новій машині: `npx playwright install chromium`.
+- Браузер для `e2e` на новій машині: `npx playwright install chromium`. Для `test:worker` — `npm --prefix worker/homework install`.
+- Воркер: усі шляхи — `Authorization: Bearer <токен акаунта Supabase>` (ES256 через JWKS з `SUPABASE_URL`; HS256 лише із секретом `SUPABASE_JWT_SECRET`), без токена 401. `/explain` ще й згода на фото і ліміт `DAILY_LIMIT` (типово 10) на акаунт за добу. Дані в KV окремо для кожного акаунта (`sync:v1:<sub>`, `kids:<sub>`, `day:<sub>:…`). Telegram-звіт лише для `TG_REPORT_ACCOUNT`; `LEGACY_FAMILY_ACCOUNT` одноразово отримує старий `sync:v1`. `X-Family-Code`/`FAMILY_CODE` застарілі. Клієнт бере заголовок з `workerAuthHeaders()` (`src/school/worker-auth.ts`); без сесії запит не йде.
+- e2e кабінету з воркером (`homework.spec.ts`, `family-isolation.spec.ts`) у звичайному `e2e` пропускаються (потрібна збірка з адресою воркера); їх окремо жене `npm run e2e:worker`, він входить у `check`.
 - Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play` / `e2e:solve`, а не голим `npx playwright test`.
 - Як відкрити застосунок за дитину без входу — `asChild()` в `e2e/app.ts`; гра за адресою `/game/<id>`.
 - На localhost у грі є перемикач рівня складності 1/2/3.
@@ -62,5 +66,6 @@ npm run build
    const opSeq = shuffle(ops);
    ```
 4. **Набори:** список наборів перемішати один раз і брати за номером завдання.
+5. **Зерно:** не зашивати сталий seed. Генератор із власним rng бере `seed = freshSeed()` (`src/games/seed.ts`) останнім параметром; тест поруч (`seed.test.ts`) передає своє зерно.
 
 Перевірка: 5 раундів кожної гри, різноманіття за шкалою 1–5; нижче 4 — переробити.

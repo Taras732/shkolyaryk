@@ -104,7 +104,7 @@ describe('Вимкни всі лампи', () => {
       expect(allOff(g.board)).toBe(false);
       const presses: number[] = [];
       for (let i = 0; i < g.n * g.n; i++) presses.push(i);
-      // перебір усіх підмножин для 3×3 (512) — доводить розв'язність
+      // перебір усіх підмножин для 3×3 (512) — доводить розвʼязність
       if (g.n === 3) {
         const ok = Array.from({ length: 512 }).some((_, mask) => allOff(presses.filter((i) => mask & (1 << i)).reduce((b, i) => press(b, i, 3), g.board)));
         expect(ok).toBe(true);

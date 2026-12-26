@@ -58,7 +58,7 @@ export function rectangleCells(w: number, h: number): string[] {
 /**
  * Прямокутник bw×bh із вирізаним прямокутним "виступом" nw×nh у правому
  * верхньому куті → складена (L-подібна) фігура. Виріз строго менший за обидва
- * виміри (nw<bw, nh<bh), тож результат завжди одна зв'язна фігура.
+ * виміри (nw<bw, nh<bh), тож результат завжди одна звʼязна фігура.
  */
 export function lShapeCells(bw: number, bh: number, nw: number, nh: number): string[] {
   const cut = new Set<string>();

@@ -19,6 +19,6 @@ export function addToWardrobe(profileId: string, item: string) {
   try {
     localStorage.setItem(key(profileId), JSON.stringify([...cur, item]));
   } catch {
-    // без пам'яті річ просто не збережеться
+    // без памʼяті річ просто не збережеться
   }
 }

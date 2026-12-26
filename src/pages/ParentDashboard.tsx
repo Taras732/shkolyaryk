@@ -6,11 +6,14 @@ import { fetchAttempts, fetchDailyPlan, fetchMastery, fetchOfflineTasks, fetchSk
 import { computeStreakDays, groupProgressBySubject, recentActivities } from '@/school/progress-core';
 import { buildParentInsight } from '@/school/insights-core';
 import { getWeeklyReport } from '@/school/report';
+import { buildCabinet, type Cabinet } from '@/school/parent-cabinet-core';
+import { loadFacts, supabaseEventSource } from '@/school/cabinet-source';
 import { getOrCreateTodayPlan } from '@/school/planner';
 import { completeOfflineTask } from '@/school/offline';
 import { describeOfflineTask } from '@/school/offline-core';
 import { countCompleted, partitionPlanItems, sortPlanItems } from '@/pages/dayplan-core';
-import { GAMES, getGame, profileClass } from '@/games/registry';
+import { GAMES, gameSkills, gamesForClass, getGame, profileClass, SUBJECT_META } from '@/games/registry';
+import type { ClassLevel, Subject } from '@/games/types';
 import { CLASS_META } from '@/games/types';
 import type { WeeklyReport as WeeklyReportData } from '@/school/report-core';
 import WeeklyReportCard from '@/components/WeeklyReport';
@@ -34,10 +37,20 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 
+/** skillId → ігри, доступні класу дитини (з урахуванням skillsFor), для кнопки «потренувати». */
+function classGamesBySkill(cls: ClassLevel): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const g of gamesForClass(cls)) {
+    const ids = new Set([1, 2, 3].flatMap((d) => gameSkills(g, d, cls)));
+    for (const sid of ids) map.set(sid, [...(map.get(sid) ?? []), g.id]);
+  }
+  return map;
+}
+
 export default function ParentDashboard() {
   const navigate = useNavigate();
   const { user, deleteAccount, loading: authLoading } = useAuthStore();
-  const { profiles, activeProfile, deleteProfile } = useProfileStore();
+  const { profiles, activeProfile, deleteProfile, loadProfiles, selectProfile } = useProfileStore();
 
   const [confirmDeleteType, setConfirmDeleteType] = useState<'none' | 'account' | 'profile'>('none');
   const [targetProfileId, setTargetProfileId] = useState<string | null>(null);
@@ -48,12 +61,19 @@ export default function ParentDashboard() {
   const [masteryRows, setMasteryRows] = useState<SkillMastery[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [prereqs, setPrereqs] = useState<SkillPrerequisite[]>([]);
+  const [cabinetFacts, setCabinetFacts] = useState<Awaited<ReturnType<typeof loadFacts>> | null>(null);
   const [weekly, setWeekly] = useState<WeeklyReportData | null>(null);
   const [todayPlan, setTodayPlan] = useState<{ plan: DailyPlan; items: DailyPlanItem[] } | null>(null);
   const [offlineById, setOfflineById] = useState<Record<string, OfflineTask>>({});
   const [planBusy, setPlanBusy] = useState(false);
   const [progressLoading, setProgressLoading] = useState(false);
   const [progressError, setProgressError] = useState<string | null>(null);
+
+  // Пряме відкриття /parent або оновлення сторінки: стор профілів ще порожній.
+  useEffect(() => {
+    if (profiles.length === 0) void loadProfiles(user?.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   useEffect(() => {
     if (selectedProfileId) return;
@@ -75,9 +95,11 @@ export default function ParentDashboard() {
       fetchDailyPlan(selectedProfileId, today),
       fetchOfflineTasks(),
       fetchSkillPrerequisites(), // P1: без DAG не побачити, що затик — у передумові
+      loadFacts(supabaseEventSource, selectedProfileId, Date.now()),
     ])
-      .then(([skillsRes, masteryRes, attemptsRes, weeklyRes, planRes, offlineRes, prereqRes]) => {
+      .then(([skillsRes, masteryRes, attemptsRes, weeklyRes, planRes, offlineRes, prereqRes, factsRes]) => {
         if (cancelled) return;
+        setCabinetFacts(factsRes);
         setSkills(skillsRes);
         setMasteryRows(masteryRes);
         setAttempts(attemptsRes);
@@ -102,7 +124,7 @@ export default function ParentDashboard() {
   const streak = useMemo(() => computeStreakDays(attempts, new Date().toISOString().slice(0, 10)), [attempts]);
 
   // P1 — головна відповідь батькові: не «60% прогресу», а «де затик і що робити».
-  // skillId → ігри, що тренують навичку (беремо з реєстру: та сама прив'язка, що живить mastery).
+  // skillId → ігри, що тренують навичку (беремо з реєстру: та сама привʼязка, що живить mastery).
   const gamesBySkill = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const g of GAMES) {
@@ -118,9 +140,26 @@ export default function ParentDashboard() {
   );
   const selectedProfile = profiles.find((p) => p.id === selectedProfileId) ?? null;
 
+  const cabinet: Cabinet | null = useMemo(() => {
+    if (!cabinetFacts || !selectedProfile) return null;
+    const cls = profileClass(selectedProfile);
+    return buildCabinet({
+      facts: cabinetFacts.facts,
+      now: Date.now(),
+      skills,
+      mastery: masteryRows,
+      classLevel: cls,
+      skillsOf: (gameId, level) => {
+        const g = getGame(gameId);
+        return g ? gameSkills(g, level, cls) : [];
+      },
+      gamesBySkill: classGamesBySkill(cls),
+    });
+  }, [cabinetFacts, selectedProfile, skills, masteryRows]);
+
   const formatGameLabel = (gameId: string | null) => {
     if (!gameId) return 'Гра';
-    return gameId.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    return getGame(gameId)?.title ?? 'Гра';
   };
 
   const formatDay = (iso: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short' }).format(new Date(iso));
@@ -281,6 +320,84 @@ export default function ParentDashboard() {
                   </div>
                 )}
 
+                {!progressLoading && !progressError && cabinet && (
+                  <div data-testid="cabinet-week" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div className="card-clay" style={{ padding: '16px' }}>
+                      <div className="font-display" style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '8px' }}>ЦЕЙ ТИЖДЕНЬ</div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-dark)' }}>
+                        Днів із заняттями: {cabinet.activeDays} з 7 · ігор: {cabinet.games}
+                        {cabinet.minutes !== null && ` · ${cabinet.minutes} хв`}
+                      </div>
+                      <div style={{ display: 'flex', gap: '4px', marginTop: '10px' }} aria-hidden>
+                        {cabinet.days.map((d) => (
+                          <div
+                            key={d.day}
+                            title={d.day}
+                            style={{ flex: 1, height: '8px', borderRadius: '4px', background: d.games > 0 ? 'var(--success)' : 'var(--surface-soft)' }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="card-clay" style={{ padding: '16px' }} data-testid="cabinet-hard">
+                      <div className="font-display" style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '8px' }}>ДЕ ВАЖКО</div>
+                      {cabinet.hard.length === 0 ? (
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                          Поки що нічого тривожного. Тема зʼявиться тут, коли дитина дасть щонайменше 5 відповідей і часто помилятиметься.
+                        </div>
+                      ) : (
+                        cabinet.hard.map((h) => (
+                          <div key={h.skillId} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '6px 0' }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-dark)' }}>{h.title}</div>
+                              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                                помилок {h.wrong}, підказок {h.hints} з {h.answers} відповідей
+                              </div>
+                            </div>
+                            {h.gameId && (
+                              <button
+                                className="pd-profile-tab"
+                                style={{ flexShrink: 0, fontSize: '12px', minHeight: '44px', padding: '4px 12px' }}
+                                onClick={() => {
+                                  // гра йде за активною дитиною — спершу та, чий кабінет відкрито
+                                  if (selectedProfileId) selectProfile(selectedProfileId);
+                                  navigate(`/game/${h.gameId}`);
+                                }}
+                              >
+                                Потренувати
+                              </button>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="card-clay" style={{ padding: '16px' }}>
+                      <div className="font-display" style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '8px' }}>ПРОЙДЕНІ ТЕМИ</div>
+                      {cabinet.practiced.length === 0 ? (
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>Цього тижня ще не було завершених ігор.</div>
+                      ) : (
+                        cabinet.practiced.map((p) => (
+                          <div key={p.skillId} style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-dark)', padding: '3px 0' }}>
+                            {p.mastered ? '✅' : '▫️'} {p.title}
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="card-clay" style={{ padding: '16px' }} data-testid="cabinet-program">
+                      <div className="font-display" style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '8px' }}>ПРОГРАМА КЛАСУ</div>
+                      {cabinet.program.total === 0 ? (
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>Для цього класу ще немає списку тем.</div>
+                      ) : (
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-dark)' }}>
+                          Пройдено {cabinet.program.mastered} · в роботі {cabinet.program.inProgress} · не починали {cabinet.program.notStarted}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {!progressLoading && !progressError && (
                   <>
                     <div
@@ -305,7 +422,7 @@ export default function ParentDashboard() {
                     {subjectsProgress.map((subj) => (
                       <div key={subj.subject} className="card-clay" style={{ padding: '16px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)' }}>{subj.subject}</div>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)' }}>{SUBJECT_META[subj.subject as Subject]?.title ?? subj.subject}</div>
                           <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)' }}>{subj.masteryPct}%</div>
                         </div>
                         <div

@@ -50,7 +50,7 @@ export function scheduleForDay(cl: ClassLevel, weekday: number): Subject[] {
 }
 
 export const WEEKDAY_NAMES: readonly string[] = [
-  'неділя', 'понеділок', 'вівторок', 'середа', 'четвер', "п'ятниця", 'субота',
+  'неділя', 'понеділок', 'вівторок', 'середа', 'четвер', "пʼятниця", 'субота',
 ];
 
 /** Локальна назва дня тижня (0=нд…6=сб). */

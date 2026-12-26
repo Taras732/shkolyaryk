@@ -27,21 +27,24 @@ npm run lint      # ESLint
 Тести (Vitest, `*-core.test.ts` поруч з логікою):
 
 ```bash
-npx vitest run
+npx vitest run       # лише логіка застосунку
+npm run test:worker  # тести воркера worker/homework
+npm run check        # усе разом: типи, лінтер, обидва набори тестів, браузер
 ```
 
 ## Структура
 
 ```
 src/
-  pages/        # екрани: Welcome, Auth, Onboarding, RoleSelect, Hub, DayPlan,
-                # GamePlayer, Placement, ParentDashboard
+  pages/        # екрани: Start (вхід і реєстрація), ResetPassword, Privacy, Hub,
+                # DayPlan, GamePlayer, Placement, ParentDashboard
   games/        # каталог навчальних ігор (registry.ts = реєстр + profileClass/
                 # рівні складності; types.ts = ClassLevel/CLASS_META/Subject;
                 # кожна гра — окрема тека з generate()/компонентом)
   school/       # навчальне ядро: mastery (засвоєння навичок), planner
                 # (щоденний план), placement (діагностика), progress, report
                 # (тижневі звіти), offline (офлайн-завдання), db.ts (Supabase-запити)
+  analytics/    # події й помилки → Supabase (analytics_events), черга в localStorage
   components/   # переюзабельні UI-компоненти (ParentalGate, WeeklyReport, OfflineTask)
   stores/       # Zustand: useAuthStore (сесія/акаунт), useProfileStore (профілі дітей)
   content/      # статичний навчальний контент

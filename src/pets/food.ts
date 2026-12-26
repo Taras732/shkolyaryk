@@ -3,7 +3,7 @@ import { localDay, type LogEntry } from '@/school/game-log';
 /**
  * Їжа друга (рішення 10.10.2026): за кожен крок «на сьогодні», пройдений сьогодні, — одна (до 3),
  * за кожні 2 вільні гри — ще одна (до 2). Окремої «валюти» немає: зароблене виводиться з журналу ігор,
- * зберігаємо лише, скільки друг уже з'їв сьогодні. Наступного дня — з нуля, нічого не «згорає з докором».
+ * зберігаємо лише, скільки друг уже зʼїв сьогодні. Наступного дня — з нуля, нічого не «згорає з докором».
  */
 export const PLAN_FOOD_MAX = 3;
 export const FREE_FOOD_MAX = 2;
@@ -34,12 +34,12 @@ export function markEaten(profileId: string, now = Date.now()): number {
   try {
     localStorage.setItem(key(profileId), JSON.stringify({ day: localDay(now), eaten }));
   } catch {
-    // без пам'яті друг просто поїсть ще раз — не біда
+    // без памʼяті друг просто поїсть ще раз — не біда
   }
   return eaten;
 }
 
-/** Животик (v2): яблучка-знання за кроки плану сьогодні — друг з'їдає їх на фініші гри. */
+/** Животик (v2): яблучка-знання за кроки плану сьогодні — друг зʼїдає їх на фініші гри. */
 export function tummyToday(log: LogEntry[], planIds: string[], now = Date.now()): number {
   const day = localDay(now);
   const plan = new Set(planIds);

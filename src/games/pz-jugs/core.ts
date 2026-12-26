@@ -1,7 +1,7 @@
 import type { Difficulty } from '../types';
 
 /**
- * Переливайка: банки заданого об'єму, треба відміряти рівно `target` літрів у будь-якій.
+ * Переливайка: банки заданого обʼєму, треба відміряти рівно `target` літрів у будь-якій.
  * З краном (`tap: true`) банку можна наповнити й вилити; без крана — лише переливати
  * (класика: 8 л повна, 5 і 3 порожні → розділити навпіл).
  */
@@ -46,7 +46,7 @@ export function pour(t: JugTask, s: number[], from: number, to: number): number[
   return s.map((v, k) => (k === from ? v - amount : k === to ? v + amount : v));
 }
 
-/** Найменше ходів до розв'язку (BFS) — для тестів і для підказки «можна за N». */
+/** Найменше ходів до розвʼязку (BFS) — для тестів і для підказки «можна за N». */
 export function minMoves(t: JugTask): number {
   const key = (s: number[]) => s.join(',');
   const seen = new Set([key(t.start)]);

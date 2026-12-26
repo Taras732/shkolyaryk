@@ -38,7 +38,7 @@ function save(id: string, p: WordProgress) {
   try {
     localStorage.setItem(keyFor(id), JSON.stringify(p));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 }
 

@@ -116,7 +116,7 @@ export default function ParentalGate({ isOpen, onClose, onSuccess }: ParentalGat
           marginTop: '8px',
           lineHeight: '1.4'
         }}>
-          Будь ласка, доведіть, що ви дорослий, розв'язавши приклад:
+          Будь ласка, доведіть, що ви дорослий, розвʼязавши приклад:
         </p>
 
         {/* Problem Display */}

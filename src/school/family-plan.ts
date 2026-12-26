@@ -49,7 +49,7 @@ export function savePlan(profileId: string, plan: FamilyPlan): void {
   try {
     localStorage.setItem(keyFor(profileId), JSON.stringify(plan));
   } catch {
-    // без пам'яті — лишиться типовий план
+    // без памʼяті — лишиться типовий план
   }
 }
 

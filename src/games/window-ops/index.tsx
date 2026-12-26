@@ -39,7 +39,10 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
       return { id: `r${i}`, payload: { mode: 'order', q: brackets ? `${x} − (${y} + ${z})` : `${x} − ${y} + ${z}`, options: near(right, [wrong]) }, answer: right };
     }
     const sub = i % 2 === 0;
-    const a = randInt(30, 99), b = randInt(11, a - 10), c = a - b;
+    const a = randInt(30, 99);
+    let b = randInt(11, a - 10);
+    if (b * 2 === a) b -= 1; // однакові доданки дали б два однакові варіанти
+    const c = a - b;
     // хибні — без відʼємних чисел і без другої правильної перевірки (для додавання вірні обидві: a − b і a − c)
     if (sub) {
       const right = `${c} + ${b} = ${a}`;

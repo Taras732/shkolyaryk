@@ -212,7 +212,7 @@ const memoryPairs: GameDefinition<Payload, Answer> = {
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default memoryPairs;

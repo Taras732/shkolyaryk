@@ -13,7 +13,7 @@ interface Payload {
 
 type Answer = typeof BOARD_DONE;
 
-/** Розв'язана дошка через рандомізований backtracking (мала дошка — швидко). */
+/** Розвʼязана дошка через рандомізований backtracking (мала дошка — швидко). */
 function generateSolvedGrid(size: Size): number[][] {
   const { br, bc } = boxDims(size);
   const grid: number[][] = Array.from({ length: size }, () => Array(size).fill(0));
@@ -51,7 +51,7 @@ function generateSolvedGrid(size: Size): number[][] {
   return grid;
 }
 
-/** Прибрати випадкові клітинки, лишивши ~givenCount підказок і єдиний розв'язок. */
+/** Прибрати випадкові клітинки, лишивши ~givenCount підказок і єдиний розвʼязок. */
 function buildPuzzle(solution: number[][], size: Size, givenCount: number): Cell[][] {
   const positions: [number, number][] = [];
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) positions.push([r, c]);
@@ -87,7 +87,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;
 
-  // Усі клітинки заповнено (заповнюємо лише правильними цифрами) — поле розв'язано.
+  // Усі клітинки заповнено (заповнюємо лише правильними цифрами) — поле розвʼязано.
   useEffect(() => {
     if (doneRef.current) return;
     const filled = grid.every((row) => row.every((v) => v !== null));

@@ -5,6 +5,7 @@ import { gameSkills } from './registry';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { recordActivity } from '@/utils/activity';
 import { logGame } from '@/school/game-log';
+import { track, setCurrentGame } from '@/analytics';
 import { sendGameEvent } from '@/school/report-sync';
 import { scheduleFamilySync } from '@/school/family-sync-run';
 import { fetchPrereqHint, type PrereqHint } from '@/school/hint';
@@ -180,6 +181,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const [explainOpen, setExplainOpen] = useState(false);
   const timerRef = useRef<number | undefined>(undefined);
   const pendingRef = useRef<'ADVANCE' | 'CLEAR_FEEDBACK'>('ADVANCE');
+  const explainAtRef = useRef(0);
   const [boardFilled, setBoardFilled] = useState(0);
 
   const round = state.levelData.rounds[Math.min(state.roundIndex, state.levelData.rounds.length - 1)];
@@ -190,6 +192,50 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
       game.isCorrect ? game.isCorrect(round, answer) : answer === round.answer,
     [game, round],
   );
+
+  // Аналітика: номер спроби й час від показу завдання; скидається, коли змінилось завдання.
+  const attemptRef = useRef(0);
+  const taskStartRef = useRef(Date.now());
+  const runRef = useRef({ started: Date.now(), finishedEpoch: -1, task: 0, level: 1 });
+  const abandonRef = useRef<{ epoch: number; timer: number; abandon: () => void } | null>(null);
+  if (state.finished) runRef.current.finishedEpoch = state.epoch;
+  // завдання й рівень — в ефекті, не в рендері: прибирання запуску нижче має бачити старі значення
+  useEffect(() => {
+    attemptRef.current = 0;
+    taskStartRef.current = Date.now();
+    runRef.current.task = state.roundIndex + 1;
+    runRef.current.level = state.difficulty;
+  }, [state.roundIndex, state.epoch, state.difficulty]);
+
+  // game_start на кожен запуск рівня; game_abandon, якщо пішли до фіналу (відкладено на тик:
+  // StrictMode імітує розмонтування й одразу монтує знову — це не вихід).
+  useEffect(() => {
+    const pending = abandonRef.current;
+    if (pending) window.clearTimeout(pending.timer);
+    abandonRef.current = null;
+    if (!pending || pending.epoch !== state.epoch) {
+      pending?.abandon(); // новий запуск (ще раз, інший рівень): попередній закриваємо одразу
+      runRef.current.started = Date.now();
+      const from = new URLSearchParams(window.location.search).get('from') ?? 'direct';
+      track('game_start', { gameId: game.id, level: state.difficulty, from });
+    }
+    setCurrentGame(game.id);
+    const epoch = state.epoch;
+    const run = runRef.current;
+    return () => {
+      const payload = { gameId: game.id, level: run.level, task: run.task };
+      const abandon = () => {
+        if (run.finishedEpoch !== epoch) track('game_abandon', payload);
+      };
+      const timer = window.setTimeout(() => {
+        abandonRef.current = null;
+        abandon();
+        setCurrentGame(undefined);
+      }, 0);
+      abandonRef.current = { epoch, timer, abandon };
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.epoch]);
 
   const handleAnswer = useCallback(
     (answer: unknown) => {
@@ -204,6 +250,8 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
       // 11.10 (рішення Тараса): пояснення «чому» не вискакує саме — після відповіді поруч зʼявляється 💡,
       // натиснула — пауза й опис, «Зрозуміло» — далі. Правильна відповідь підсвічується, як і раніше.
       const ok = checkCorrect(answer);
+      attemptRef.current += 1;
+      track('task_answer', { gameId: game.id, task: state.roundIndex + 1, correct: ok, ms: Date.now() - taskStartRef.current, attempt: attemptRef.current });
       const why = game.explain?.(round, answer) ?? null;
       setExplain(why);
       setExplainOpen(false);
@@ -214,25 +262,35 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
       const ms = why ? FEEDBACK_WITH_WHY_MS : ok ? FEEDBACK_CORRECT_MS : FEEDBACK_WRONG_MS;
       timerRef.current = window.setTimeout(() => { setExplain(null); dispatch({ type: next }); }, ms);
     },
-    [state.answerState, state.finished, checkCorrect, game, round],
+    [state.answerState, state.finished, state.roundIndex, checkCorrect, game, round],
   );
 
   /** 💡 — пауза: таймер переходу зупиняємо, поки дитина читає. */
   const openExplain = useCallback(() => {
     window.clearTimeout(timerRef.current);
+    // підказка — лише пояснення після помилки (далі нова спроба того самого); після правильної це не «важко»
+    if (pendingRef.current === 'CLEAR_FEEDBACK') track('hint_used', { gameId: game.id, task: state.roundIndex + 1 });
+    explainAtRef.current = Date.now();
     setExplainOpen(true);
-  }, []);
+  }, [game.id, state.roundIndex]);
 
   /** «Зрозуміло» — далі (правильно: наступне завдання; помилка: ще спроба того самого). */
   const dismissExplain = useCallback(() => {
+    if (explainAtRef.current) track('explain_view', { topic: game.id, seconds: Math.round((Date.now() - explainAtRef.current) / 1000) });
+    explainAtRef.current = 0;
     setExplain(null);
     setExplainOpen(false);
     dispatch({ type: pendingRef.current });
-  }, []);
+  }, [game.id]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const handleMistake = useCallback(() => dispatch({ type: 'MISTAKE' }), []);
+  // ігри-поля повідомляють лише помилки; правильні рахує кабінет з game_finish (tasks, mistakes)
+  const handleMistake = useCallback(() => {
+    attemptRef.current += 1;
+    track('task_answer', { gameId: game.id, task: state.roundIndex + 1, correct: false, ms: Date.now() - taskStartRef.current, attempt: attemptRef.current });
+    dispatch({ type: 'MISTAKE' });
+  }, [game.id, state.roundIndex]);
 
   // Зберегти прогрес при завершенні.
   useEffect(() => {
@@ -240,6 +298,8 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
     confetti({ particleCount: 140, spread: 80, origin: { y: 0.5 }, disableForReducedMotion: true });
     recordActivity(profileId);
+    track('game_finish', { gameId: game.id, level: state.difficulty, stars: state.stars, mistakes: state.mistakes, tasks: total, durationMs: Date.now() - runRef.current.started });
+    if (newUnlocked > state.difficulty) track('level_up', { gameId: game.id, level: newUnlocked });
     logGame(profileId, { at: Date.now(), gameId: game.id, difficulty: state.difficulty, mistakes: state.mistakes, stars: state.stars, total, cls: classLevel });
     const kid = profiles.find((p) => p.id === profileId);
     if (kid) sendGameEvent(kid, game, state.difficulty, state.mistakes);
@@ -397,7 +457,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
         <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 520, margin: '0 auto', padding: '16px 16px 28px' }}>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <FiveStars filled={five} size={36} />
-            {/* друг v2: як гра сказалась на друзі — прокинувся, з'їв яблучко-знання, ласощі в кошик */}
+            {/* друг v2: як гра сказалась на друзі — прокинувся, зʼїв яблучко-знання, ласощі в кошик */}
             <PetFinish gameId={game.id} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>

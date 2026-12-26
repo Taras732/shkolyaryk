@@ -313,7 +313,7 @@ export default function Onboarding() {
             {/* Nickname input */}
             <div style={{ marginTop: '28px' }}>
               <label style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-dark)', fontFamily: 'var(--font-display)' }}>
-                ІМ'Я УЧНЯ (НІКНЕЙМ)
+                ІМʼЯ УЧНЯ (НІКНЕЙМ)
               </label>
               <input 
                 type="text"

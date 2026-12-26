@@ -51,7 +51,7 @@ describe('perimeter-area: perimeterOf/areaOf — коректність на в�
   });
 });
 
-/** Перевірка зв'язності фігури (BFS по сусідніх клітинках) — незалежна від perimeterOf/areaOf. */
+/** Перевірка звʼязності фігури (BFS по сусідніх клітинках) — незалежна від perimeterOf/areaOf. */
 function isConnected(cells: string[]): boolean {
   if (cells.length === 0) return true;
   const set = new Set(cells);

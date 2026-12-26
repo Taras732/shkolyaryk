@@ -37,7 +37,7 @@ export interface RuleStatement {
 }
 
 /**
- * PD2 — розв'язаний зразок ПЕРЕД застосуванням. Це не те саме, що підказка
+ * PD2 — розвʼязаний зразок ПЕРЕД застосуванням. Це не те саме, що підказка
  * ПІД ЧАС: зразок знімає навантаження, поки дитина ще не має що згадувати.
  */
 export interface WorkedExample {
@@ -165,7 +165,7 @@ export const SCAFFOLD_NONE_FROM = 0.75;
  * хоч expertise reversal визначається компетентністю КОНКРЕТНОЇ дитини.
  * mastery (EMA з A4) — правильна змінна.
  *
- * Правило (фаза 'rule') не згасає ніколи — згасає лише розв'язаний зразок.
+ * Правило (фаза 'rule') не згасає ніколи — згасає лише розвʼязаний зразок.
  */
 export function scaffoldFor(mastery: number): ScaffoldLevel {
   if (mastery < SCAFFOLD_FULL_BELOW) return 'full';

@@ -33,9 +33,9 @@ export function buildWeeklyReport(input: {
   const { attempts, mastery, skills, weekEndISO } = input;
 
   // Конвертуємо weekEndISO на Date (початок дня)
-  const weekEnd = new Date(weekEndISO + 'T00:00:00Z');
-  const weekStart = new Date(weekEnd);
-  weekStart.setUTCDate(weekEnd.getUTCDate() - 6); // 7 днів = від D-6 до D
+  const weekStart = new Date(weekEndISO + 'T00:00:00Z');
+  weekStart.setUTCDate(weekStart.getUTCDate() - 6); // 7 днів = від D-6 до D включно
+  const weekEnd = new Date(weekEndISO + 'T23:59:59.999Z'); // кінець дня D: сьогоднішні ігри рахуються
 
   // Фільтруємо спроби за вікном
   const weekAttempts = attempts.filter((a) => {

@@ -26,7 +26,7 @@ function saveReading(id: string, log: ReadingLog) {
   try {
     localStorage.setItem(readingKey(id), JSON.stringify(log));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 }
 

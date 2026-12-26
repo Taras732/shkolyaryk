@@ -33,4 +33,10 @@ describe('window-ops', () => {
       }
     }
   });
+  it('d3: варіанти перевірки не повторюються', () => {
+    for (let i = 0; i < 2000; i++) for (const r of generate(3).rounds) {
+      const p = r.payload as { options: string[] };
+      expect(new Set(p.options).size, p.options.join(' | ')).toBe(3);
+    }
+  });
 });

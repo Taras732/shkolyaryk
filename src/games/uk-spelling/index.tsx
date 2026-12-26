@@ -27,7 +27,7 @@ const ukSpelling: GameDefinition<Payload, string> = {
   subject: 'language',
   levels: ['L3'],
   icon: '✍️',
-  description: 'Обери, як правильно написати слово, — і запам’ятай правило.',
+  description: 'Обери, як правильно написати слово, — і запамʼятай правило.',
   accent: '#FEF9C3',
   // теми різняться за класом — тут навички 2 класу на «Легко/Середньо» і 3 класу на «Складно»
   skillIds: {

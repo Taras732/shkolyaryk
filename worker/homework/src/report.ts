@@ -15,6 +15,8 @@ export interface ReportEnv {
   /** Тема (topic) у групі з темами — як у Life OS: звіт Школярика окремою темою. */
   TG_THREAD_ID?: string;
   REPORT_HOUR: string;
+  /** sub акаунта, якому йде звіт у Telegram (група Life OS). Порожнє — звіти вимкнені для всіх. */
+  TG_REPORT_ACCOUNT?: string;
 }
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -40,16 +42,19 @@ interface KidDay {
 }
 
 const TTL = 9 * 24 * 60 * 60;
-const dayKey = (day: string, kid: string) => `day:${day}:${kid}`;
-const KIDS = 'kids';
+const dayKey = (account: string, day: string, kid: string) => `day:${account}:${day}:${kid}`;
+const kidsKey = (account: string) => `kids:${account}`;
 
-export async function storeEvent(e: Event, env: ReportEnv): Promise<void> {
-  const kids = ((await env.REPORTS.get(KIDS, 'json')) as Record<string, string> | null) ?? {};
+/** Telegram-звіт і прив'язка — лише для одного акаунта з TG_REPORT_ACCOUNT. */
+export const isReportAccount = (env: Pick<ReportEnv, 'TG_REPORT_ACCOUNT'>, account: string) => !!env.TG_REPORT_ACCOUNT && env.TG_REPORT_ACCOUNT === account;
+
+export async function storeEvent(e: Event, env: ReportEnv, account: string): Promise<void> {
+  const kids = ((await env.REPORTS.get(kidsKey(account), 'json')) as Record<string, string> | null) ?? {};
   if (kids[e.kid.id] !== e.kid.name) {
     kids[e.kid.id] = e.kid.name;
-    await env.REPORTS.put(KIDS, JSON.stringify(kids));
+    await env.REPORTS.put(kidsKey(account), JSON.stringify(kids));
   }
-  const key = dayKey(e.day, e.kid.id);
+  const key = dayKey(account, e.day, e.kid.id);
   const cur = ((await env.REPORTS.get(key, 'json')) as KidDay | null) ?? { name: e.kid.name, games: [], afterSchoolDone: false, shaky: [], stickers: [] };
   cur.name = e.kid.name;
   if (e.type === 'game' && e.game) {
@@ -103,11 +108,11 @@ export function composeReport(label: string, kids: Record<string, string>, days:
   return lines.join('\n');
 }
 
-export async function buildReport(env: ReportEnv, now: Date): Promise<{ text: string; kids: number }> {
+export async function buildReport(env: ReportEnv, account: string, now: Date): Promise<{ text: string; kids: number }> {
   const { day, label } = kyivNow(now);
-  const kids = ((await env.REPORTS.get(KIDS, 'json')) as Record<string, string> | null) ?? {};
+  const kids = ((await env.REPORTS.get(kidsKey(account), 'json')) as Record<string, string> | null) ?? {};
   const days: Record<string, KidDay | null> = {};
-  for (const id of Object.keys(kids)) days[id] = (await env.REPORTS.get(dayKey(day, id), 'json')) as KidDay | null;
+  for (const id of Object.keys(kids)) days[id] = (await env.REPORTS.get(dayKey(account, day, id), 'json')) as KidDay | null;
   return { text: composeReport(label, kids, days), kids: Object.keys(kids).length };
 }
 
@@ -151,7 +156,9 @@ export async function sendTelegram(env: ReportEnv, text: string): Promise<boolea
 
 /** Cron щогодини: надсилаємо лише в REPORT_HOUR за Києвом і лише якщо є хоч одна дитина. */
 export async function scheduledReport(env: ReportEnv, now: Date): Promise<void> {
+  const account = env.TG_REPORT_ACCOUNT;
+  if (!account) return;
   if (kyivNow(now).hour !== Number(env.REPORT_HOUR || '20')) return;
-  const { text, kids } = await buildReport(env, now);
+  const { text, kids } = await buildReport(env, account, now);
   if (kids > 0) await sendTelegram(env, text);
 }

@@ -2,7 +2,8 @@ import { Capacitor } from '@capacitor/core';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Welcome from '@/pages/Welcome';
-import Auth from '@/pages/Auth';
+import ResetPassword from '@/pages/ResetPassword';
+import Privacy from '@/pages/Privacy';
 import Onboarding from '@/pages/Onboarding';
 import RoleSelect from '@/pages/RoleSelect';
 import Hub from '@/pages/Hub';
@@ -39,10 +40,15 @@ function WebShell({ children }: { children: ReactNode }) {
 
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initialize);
+  const hasSession = useAuthStore((state) => !!state.session);
 
-  // прогрес дітей між пристроями сім'ї: на старті і коли застосунок знову стає видимим
+  // прогрес дітей між пристроями сімʼї: щойно зʼявилась сесія (старт, вхід) — токен
+  // для воркера є лише з нею; і коли застосунок знову стає видимим
   useEffect(() => {
-    void runFamilySync();
+    if (hasSession) void runFamilySync();
+  }, [hasSession]);
+
+  useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && void runFamilySync();
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
@@ -61,7 +67,10 @@ export default function App() {
         <Route path="/" element={<WebShell><Start /></WebShell>} />
         <Route path="/old/welcome" element={<PhoneFrame><Welcome /></PhoneFrame>} />
         <Route path="/welcome" element={<Navigate to="/" replace />} />
-        <Route path="/auth" element={<PhoneFrame><Auth /></PhoneFrame>} />
+        {/* гостей немає: старий /auth веде на вхід поштою */}
+        <Route path="/auth" element={<Navigate to="/?sheet=mail" replace />} />
+        <Route path="/reset-password" element={<WebShell><ResetPassword /></WebShell>} />
+        <Route path="/privacy" element={<WebShell><Privacy /></WebShell>} />
         <Route path="/role" element={<Navigate to="/" replace />} />
         <Route path="/old/role" element={<PhoneFrame><RoleSelect /></PhoneFrame>} />
         <Route path="/onboarding" element={<WebShell><Start /></WebShell>} />

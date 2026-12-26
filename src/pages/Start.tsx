@@ -5,7 +5,8 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { CLASS_LEVELS, type ClassLevel } from '@/games/types';
 import PuppetBunny from '@/pages/poc/PuppetBunny';
-import { ensureTestFamily } from '@/school/test-family';
+import { hasPrivacyConsent } from '@/stores/consent-core';
+import { validEmail } from '@/stores/auth-errors-core';
 import { deviceChild, redeemCode, setDeviceChild } from '@/school/device-code';
 import type { Face } from '@/pages/poc/Bunny';
 
@@ -17,7 +18,10 @@ import type { Face } from '@/pages/poc/Bunny';
  * Старі екрани (Welcome, Auth, RoleSelect, Onboarding, Placement) лишились у коді, але не на шляху.
  */
 type Role = 'parent' | 'student';
-type Step = 'hello' | 'child' | 'pick';
+type Step = 'hello' | 'child' | 'pick' | 'consent';
+/** Група дитини: малята (до 4) і дошкільнята — обидва «preschool» для ігор, але різний age_group. */
+type Group = 'toddler' | ClassLevel;
+const GROUPS: readonly Group[] = ['toddler', ...CLASS_LEVELS];
 
 const ROLE_KEY = 'shk.role';
 const FRIENDS = [
@@ -110,19 +114,40 @@ function readRole(): Role | null {
   }
 }
 
+/** Дві окремі галочки: політика приватності (обовʼязкова) і фото завдань для ІІ-помічника (за бажанням). */
+function Consents(props: { privacy: boolean; photo: boolean; onPrivacy: (v: boolean) => void; onPhoto: (v: boolean) => void }) {
+  const row = { ...big, display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: 'var(--c-ink)', lineHeight: 1.35, minHeight: 44, textAlign: 'left' } as const;
+  const box = { width: 24, height: 24, flexShrink: 0, marginTop: 1, accentColor: 'var(--c-primary)' } as const;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <label style={row}>
+        <input type="checkbox" checked={props.privacy} onChange={(e) => props.onPrivacy(e.target.checked)} style={box} />
+        <span>Я прочитав(ла) <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--c-primary)' }}>політику приватності</a> і погоджуюсь з нею</span>
+      </label>
+      <label style={row}>
+        <input type="checkbox" checked={props.photo} onChange={(e) => props.onPhoto(e.target.checked)} style={box} />
+        <span>Дозволяю надсилати фото завдань помічнику «Що в завданні?» (ІІ). Без цього помічник вимкнений. Можна не погоджуватись.</span>
+      </label>
+    </div>
+  );
+}
+
 export default function Start() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading: authLoading, signInGuest, signInWithGoogle, signIn, signUp, error: authError } = useAuthStore();
+  const { user, signInWithGoogle, signIn, signUp, requestPasswordReset, saveConsent, clearPending, clearError, pendingEmail, loading: authBusy, error: authError } = useAuthStore();
   const { profiles, loading, loadProfiles, createProfile, selectProfile } = useProfileStore();
   const [step, setStep] = useState<Step | null>(null);
   const [role, setRole] = useState<Role>(readRole() ?? 'parent');
   const [name, setName] = useState('');
-  const [level, setLevel] = useState<ClassLevel>('preschool');
+  const [level, setLevel] = useState<Group>('preschool');
+  const [agreePrivacy, setAgreePrivacy] = useState(false);
+  const [agreePhoto, setAgreePhoto] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const [friend, setFriend] = useState(FRIENDS[0].id);
   // ?sheet=mail | signup — відкрити одразу вхід поштою чи реєстрацію (карта екранів у DEV)
   const sheetParam = new URLSearchParams(location.search).get('sheet');
-  const [sheet, setSheet] = useState<'signin' | 'mail'>(sheetParam === 'mail' || sheetParam === 'signup' ? 'mail' : 'signin');
+  const [sheet, setSheet] = useState<'signin' | 'mail' | 'forgot'>(sheetParam === 'mail' || sheetParam === 'signup' ? 'mail' : 'signin');
   const [code, setCode] = useState('');
   const [codeMsg, setCodeMsg] = useState('');
   const [codeHelp, setCodeHelp] = useState(false);
@@ -152,11 +177,14 @@ export default function Start() {
   // ?login=1 — показати вхід, як на новому пристрої (для перевірки коду на одному браузері)
   const wantLogin = new URLSearchParams(location.search).has('login');
   useEffect(() => {
-    if (authLoading || loading || step !== null) return;
+    // чекаємо і вхід (сесію з памʼяті), і профілі саме цього акаунта: getState() — бо loadProfiles міняє loading у тому ж коміті
+    if (loading || authBusy || step !== null || useProfileStore.getState().loading) return;
     const mine = deviceChild();
     const own = mine ? profiles.find((p) => p.id === mine) : undefined;
-    if (wantLogin) setStep('hello');
-    else if (wantAdd) setStep('child');
+    // Google без галочок: спершу згода. Без інтернету її не зберегти, тож родину, де вже є діти, не блокуємо — спитаємо згодом
+    if (user && !hasPrivacyConsent(user) && !(profiles.length > 0 && !navigator.onLine)) setStep('consent');
+    else if (wantLogin) setStep('hello');
+    else if (wantAdd) setStep(user ? 'child' : 'hello'); // нових гостей не створюємо: дитину додає лише акаунт
     else if (own && !wantPick) {
       // пристрій дитини (увійшла за кодом) — одразу її головна
       selectProfile(own.id);
@@ -174,26 +202,14 @@ export default function Start() {
     }
     else if (user && readRole() !== 'student') navigate('/parents', { replace: true }); // батьки без дітей — дашборд з підсвіченим «Додай дитину»
     else setStep(user ? 'child' : 'hello');
-  }, [authLoading, loading, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
+  }, [loading, authBusy, profiles, step, wantPick, wantAdd, wantLogin, user, selectProfile, navigate]);
+
+  // інший екран входу — стара помилка тут уже ні до чого
+  useEffect(() => { clearError(); }, [sheet, clearError]);
 
   // повернення з Google веде на /onboarding = цей самий екран; далі вирішує ефект маршруту
   const google = async () => {
     await signInWithGoogle();
-  };
-
-  // гість: локальний режим без акаунта, профіль дитини створює дорослий
-  const guest = async () => {
-    pickRole('parent');
-    await signInGuest();
-    setStep('child');
-  };
-
-  // спробувати без реєстрації: гість + тестова родина → одразу дашборд батьків
-  const tryDemo = async () => {
-    pickRole('parent');
-    await signInGuest();
-    await ensureTestFamily();
-    navigate('/parents');
   };
 
   // TODO(supabase): код родини звіряється на сервері (таблиця family_codes); без бази — чесна відмова
@@ -216,30 +232,31 @@ export default function Start() {
     try {
       localStorage.setItem(ROLE_KEY, r);
     } catch {
-      // без пам'яті — не біда
+      // без памʼяті — не біда
     }
-    if (r === 'student' && level === 'preschool') setLevel('grade1');
+    if (r === 'student' && (level === 'preschool' || level === 'toddler')) setLevel('grade1');
   };
 
   const byMail = async () => {
     try {
       localStorage.setItem(ROLE_KEY, role);
     } catch {
-      // без пам'яті — не біда
+      // без памʼяті — не біда
     }
-    await (mailNew ? signUp(email.trim(), pw) : signIn(email.trim(), pw));
+    await (mailNew ? signUp(email.trim(), pw, { photoAi: agreePhoto }) : signIn(email.trim(), pw));
     // увійшли — профілі підвантажаться під акаунт, далі вирішить той самий ефект маршруту
     if (!useAuthStore.getState().error) setStep(null);
   };
 
   const create = async () => {
     if (!name.trim()) return;
-    await createProfile(name.trim(), AGE_GROUP[level], friend, user?.id, level);
+    if (!user) { setStep('hello'); return; } // без акаунта дитину не створюємо (план: нових гостей нема)
+    const cls: ClassLevel = level === 'toddler' ? 'preschool' : level;
+    await createProfile(name.trim(), level === 'toddler' ? 'under_4' : AGE_GROUP[cls], friend, user.id, cls);
     const made = useProfileStore.getState().profiles.find((p) => p.nickname === name.trim());
     if (made) selectProfile(made.id);
-    // батьківський акаунт — у «Батькам» з кодом для нової дитини; гість — одразу грати
-    if (wantAdd || user) navigate(made ? `/parents?code=${made.id}` : '/parents', { replace: true });
-    else navigate('/hub', { replace: true });
+    // батьківський акаунт — у «Батькам» з кодом для нової дитини
+    navigate(made ? `/parents?code=${made.id}` : '/parents', { replace: true });
   };
 
   const pick = (id: string) => {
@@ -248,7 +265,7 @@ export default function Start() {
   };
 
   if (step === null) return null;
-  const levels = role === 'student' ? CLASS_LEVELS.filter((l) => l !== 'preschool') : CLASS_LEVELS;
+  const levels = role === 'student' ? GROUPS.filter((l) => l !== 'preschool' && l !== 'toddler') : GROUPS;
 
   return (
     <div style={{ width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -303,12 +320,21 @@ export default function Start() {
                     <button onClick={() => { pickRole('parent'); setMailNew(true); setSheet('mail'); }} style={{ ...link, fontSize: 14 }}>
                       <span style={{ color: 'var(--c-primary)' }}>Зареєструватися</span>
                     </button>
-                    <button onClick={guest} style={{ ...link, fontSize: 12, opacity: 0.8 }}>Без акаунта</button>
                   </div>
-                  <button onClick={tryDemo} style={{ ...link, fontSize: 13, color: '#C2620A', marginTop: -2 }}>Спробувати без реєстрації →</button>
                 </>
               )}
-              {sheet === 'mail' && (
+              {sheet === 'mail' && pendingEmail && (
+                <>
+                  <div style={{ ...big, fontSize: 20, color: 'var(--c-ink)', textAlign: 'center' }}>Перевірте пошту 📬</div>
+                  <div style={{ ...big, fontSize: 14, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.4 }}>
+                    Ми надіслали лист на <b style={{ wordBreak: 'break-all' }}>{pendingEmail}</b>. Натисніть посилання в листі, а потім поверніться сюди й увійдіть.
+                  </div>
+                  <div style={{ ...big, fontSize: 12, color: 'var(--c-mut)', textAlign: 'center' }}>Не бачите листа? Загляньте в «Спам».</div>
+                  <motion.button whileTap={{ scale: 0.97 }} style={primary}
+                    onClick={() => { clearPending(); setMailNew(false); setPw(''); }}>Увійти</motion.button>
+                </>
+              )}
+              {sheet === 'mail' && !pendingEmail && (
                 <>
                   <div style={{ ...big, fontSize: 20, color: 'var(--c-ink)', textAlign: 'center' }}>{mailNew ? 'Реєстрація' : 'Вхід поштою'}</div>
                   {/* реєстрація дзеркальна до входу: та сама кнопка Google зверху, пошта — другорядно */}
@@ -319,19 +345,56 @@ export default function Start() {
                     </>
                   )}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Пошта" autoComplete="email" style={field} />
-                  <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Пароль" autoComplete={mailNew ? 'new-password' : 'current-password'} style={field} />
-                  <motion.button whileTap={{ scale: 0.97 }} onClick={byMail} disabled={!email || pw.length < 6}
-                    style={mailNew
-                      ? { ...big, border: '2px solid var(--c-line)', borderRadius: 20, padding: '13px 0', fontSize: 16, background: '#fff', color: 'var(--c-ink)', cursor: 'pointer', opacity: email && pw.length >= 6 ? 1 : 0.5 }
-                      : { ...primary, opacity: email && pw.length >= 6 ? 1 : 0.5 }}>
-                    {mailNew ? 'Створити акаунт' : 'Увійти'}
-                  </motion.button>
-                  <button onClick={() => setSheet('signin')} style={link}>← Назад</button>
+                  <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Пароль (від 6 символів)" autoComplete={mailNew ? 'new-password' : 'current-password'} style={field} />
+                  {mailNew && <Consents privacy={agreePrivacy} photo={agreePhoto} onPrivacy={setAgreePrivacy} onPhoto={setAgreePhoto} />}
+                  {(() => {
+                    const ok = validEmail(email) && pw.length >= 6 && (!mailNew || agreePrivacy);
+                    return (
+                      <motion.button whileTap={{ scale: 0.97 }} onClick={byMail} disabled={!ok || authBusy}
+                        style={mailNew
+                          ? { ...big, border: '2px solid var(--c-line)', borderRadius: 20, padding: '13px 0', fontSize: 16, background: '#fff', color: 'var(--c-ink)', cursor: 'pointer', opacity: ok ? 1 : 0.5 }
+                          : { ...primary, opacity: ok ? 1 : 0.5 }}>
+                        {authBusy ? 'Зачекайте…' : mailNew ? 'Створити акаунт' : 'Увійти'}
+                      </motion.button>
+                    );
+                  })()}
+                  {!mailNew && <button onClick={() => { setResetSent(false); setSheet('forgot'); }} style={{ ...link, minHeight: 44 }}>Забули пароль?</button>}
+                  <button onClick={() => setSheet('signin')} style={{ ...link, minHeight: 44 }}>← Назад</button>
+                </>
+              )}
+              {sheet === 'forgot' && (
+                <>
+                  <div style={{ ...big, fontSize: 20, color: 'var(--c-ink)', textAlign: 'center' }}>Новий пароль</div>
+                  {resetSent ? (
+                    <div style={{ ...big, fontSize: 14, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.4 }}>
+                      Якщо такий акаунт є, ми надіслали лист із посиланням. Відкрийте його, щоб задати новий пароль.
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ ...big, fontSize: 13, color: 'var(--c-mut)', textAlign: 'center' }}>Напишіть пошту, на яку створено акаунт.</div>
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Пошта" autoComplete="email" style={field} />
+                      <motion.button whileTap={{ scale: 0.97 }} disabled={!validEmail(email) || authBusy}
+                        onClick={async () => { if (await requestPasswordReset(email.trim())) setResetSent(true); }}
+                        style={{ ...primary, opacity: validEmail(email) ? 1 : 0.5 }}>{authBusy ? 'Зачекайте…' : 'Надіслати лист'}</motion.button>
+                    </>
+                  )}
+                  <button onClick={() => setSheet('mail')} style={{ ...link, minHeight: 44 }}>← Назад</button>
                 </>
               )}
               {authError && <div style={{ ...big, fontSize: 13, color: '#B04A6A', textAlign: 'center' }}>{authError}</div>}
             </div>
           </>
+        )}
+
+        {step === 'consent' && (
+          <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, margin: 'auto 0' }}>
+            <div style={{ ...big, fontSize: 22, color: 'var(--c-ink)', textAlign: 'center' }}>Перед початком</div>
+            <Consents privacy={agreePrivacy} photo={agreePhoto} onPrivacy={setAgreePrivacy} onPhoto={setAgreePhoto} />
+            <motion.button whileTap={{ scale: 0.97 }} disabled={!agreePrivacy || authBusy}
+              onClick={async () => { if (await saveConsent(agreePhoto)) setStep(null); }}
+              style={{ ...primary, opacity: agreePrivacy ? 1 : 0.5 }}>{authBusy ? 'Зачекайте…' : 'Продовжити'}</motion.button>
+            {authError && <div style={{ ...big, fontSize: 13, color: '#B04A6A', textAlign: 'center' }}>{authError}</div>}
+          </div>
         )}
 
         {step === 'child' && (() => {
@@ -348,15 +411,15 @@ export default function Start() {
                 style={{ ...big, ...card, border: 0, fontSize: 26, textAlign: 'center', padding: '14px 12px', color: 'var(--c-ink)', outline: 'none' }} />
 
               <div>
-                <div style={label}>{role === 'student' ? 'Клас' : 'Садок чи клас'}</div>
+                <div style={label}>{role === 'student' ? 'Клас' : 'Група'}</div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 118 }}>
                   {levels.map((l) => {
                     const on = level === l;
-                    const step5 = CLASS_LEVELS.indexOf(l); // 0 садок … 4 клас — висота сходинки
+                    const step5 = GROUPS.indexOf(l); // 0 малята … 5 4 клас — висота сходинки
                     return (
                       <motion.button key={l} onClick={() => setLevel(l)} whileTap={{ scale: 0.94 }}
-                        style={{ ...big, flex: 1, height: `${44 + step5 * 14}%`, border: 0, borderRadius: '14px 14px 8px 8px', cursor: 'pointer', background: on ? 'var(--c-primary)' : TILE_BG[step5 % TILE_BG.length], color: on ? '#fff' : 'var(--c-ink)', boxShadow: on ? '0 6px 14px rgba(124,58,237,.3)' : 'var(--c-shadow)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 8, lineHeight: 1, transition: 'background .2s' }}>
-                        {l === 'preschool' ? <span style={{ fontSize: 13 }}>садок</span> : (
+                        style={{ ...big, flex: 1, height: `${38 + step5 * 12.4}%`, border: 0, borderRadius: '14px 14px 8px 8px', cursor: 'pointer', background: on ? 'var(--c-primary)' : TILE_BG[step5 % TILE_BG.length], color: on ? '#fff' : 'var(--c-ink)', boxShadow: on ? '0 6px 14px rgba(124,58,237,.3)' : 'var(--c-shadow)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 8, lineHeight: 1, transition: 'background .2s' }}>
+                        {l === 'toddler' ? <span style={{ fontSize: 12 }}>малята</span> : l === 'preschool' ? <span style={{ fontSize: 11 }}>дошкіл.</span> : (
                           <>
                             <span style={{ fontSize: 22 }}>{l.slice(-1)}</span>
                             <span style={{ fontSize: 10, opacity: 0.75 }}>клас</span>
@@ -403,7 +466,7 @@ export default function Start() {
                   </motion.button>
                 );
               })}
-              <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStep('child')}
+              <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStep(user ? 'child' : 'hello')}
                 style={{ ...big, border: '2px dashed var(--c-line)', borderRadius: 24, background: 'transparent', padding: '14px 8px', cursor: 'pointer', fontSize: 16, color: 'var(--c-mut)' }}>
                 + Ще дитина
               </motion.button>

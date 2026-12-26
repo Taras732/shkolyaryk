@@ -11,8 +11,7 @@ import {
   compressPhoto,
   explainPhoto,
   inDictionary,
-  loadFamilyCode,
-  saveFamilyCode,
+  homeworkAccess,
   wordStatus,
   type HomeworkError,
   type HomeworkExplanation,
@@ -24,11 +23,10 @@ const STATUS_COLOR: Record<Status, string> = { new: 'var(--c-warn-ink)', learnin
 /** «Що в завданні?» — фото сторінки → що треба зробити, з чого почати, які слова нові. */
 export default function Homework() {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user, session } = useAuthStore();
   const { activeProfile, loadProfiles } = useProfileStore();
   const profileId = activeProfile?.id ?? 'guest';
-  const [code, setCode] = useState(loadFamilyCode);
-  const [codeDraft, setCodeDraft] = useState('');
+  const access = homeworkAccess(user);
   const [dict, setDict] = useState<Dict>(() => loadDict(profileId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<HomeworkError | null>(null);
@@ -50,13 +48,9 @@ export default function Homework() {
     setShown(0);
     try {
       const image = await compressPhoto(file);
-      setResult(await explainPhoto(image, code));
+      setResult(await explainPhoto(image, session?.access_token ?? ''));
     } catch (e) {
       const err = (typeof e === 'string' ? e : 'image') as HomeworkError;
-      if (err === 'code') {
-        saveFamilyCode('');
-        setCode('');
-      }
       setError(err);
     } finally {
       setBusy(false);
@@ -86,28 +80,12 @@ export default function Homework() {
         📷 Помічник ще не підключений. Скоро тут можна буде сфотографувати завдання і зрозуміти, що треба зробити.
       </div>
     );
-  } else if (!code) {
+  } else if (access !== 'ok') {
     body = (
-      <div className="g-card">
-        <div className="g-question">Для батьків: введіть сімейний код один раз</div>
-        <input
-          type="password"
-          inputMode="numeric"
-          value={codeDraft}
-          onChange={(e) => setCodeDraft(e.target.value)}
-          style={{ width: '100%', padding: 14, fontSize: 20, borderRadius: 'var(--c-r-sm)', border: '1.5px solid var(--c-line)', textAlign: 'center', marginBottom: 12 }}
-        />
-        <button
-          className="g-btn primary"
-          disabled={!codeDraft.trim()}
-          onClick={() => {
-            saveFamilyCode(codeDraft.trim());
-            setCode(codeDraft.trim());
-            setCodeDraft('');
-          }}
-        >
-          Зберегти
-        </button>
+      <div className="g-card" data-testid="homework-off" style={{ color: 'var(--c-mut)', fontWeight: 700 }}>
+        {access === 'no_login'
+          ? '📷 Щоб користуватись помічником, батькам потрібно увійти в акаунт.'
+          : '📷 Помічник вимкнений: батьки не дозволили надсилати фото завдань.'}
       </div>
     );
   } else {
@@ -119,7 +97,7 @@ export default function Homework() {
         </button>
 
         {error && (
-          <div className="g-card" style={{ color: 'var(--c-warn-ink)', fontWeight: 700, marginBottom: 14 }}>
+          <div className="g-card" role="alert" data-testid="homework-error" style={{ color: 'var(--c-warn-ink)', fontWeight: 700, marginBottom: 14 }}>
             {ERROR_TEXT[error]}
           </div>
         )}
@@ -193,7 +171,7 @@ export default function Homework() {
                   );
                 })}
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-mut)', marginTop: 8 }}>
-                  ＋ додає слово в «Мої слова» — воно з'явиться в повторенні.
+                  ＋ додає слово в «Мої слова» — воно зʼявиться в повторенні.
                 </div>
               </div>
             )}

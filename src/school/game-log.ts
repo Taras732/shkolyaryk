@@ -34,7 +34,7 @@ export function logGame(profileId: string, entry: LogEntry): void {
   try {
     localStorage.setItem(keyFor(profileId), JSON.stringify(arr));
   } catch {
-    // без пам'яті — звіт буде неповним, гра не страждає
+    // без памʼяті — звіт буде неповним, гра не страждає
   }
 }
 

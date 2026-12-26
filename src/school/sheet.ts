@@ -86,7 +86,7 @@ export function buildSheet(i: SheetInput): SheetSection[] {
   const wp = wordGen(i.difficulty, 'L3', i.cl).rounds[0];
   out.push({
     title: 'Задача',
-    hint: 'Спершу напиши, яка тут дія, потім розв’яжи.',
+    hint: 'Спершу напиши, яка тут дія, потім розвʼяжи.',
     items: [{ task: wp.payload.text, answer: `${wp.payload.solution.join('; ')} → ${wp.answer}` }],
   });
 

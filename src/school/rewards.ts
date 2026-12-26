@@ -49,7 +49,7 @@ export function saveRewards(profileId: string, r: Rewards): void {
   try {
     localStorage.setItem(keyFor(profileId), JSON.stringify(r));
   } catch {
-    // без пам'яті — наліпка не збережеться, гра не страждає
+    // без памʼяті — наліпка не збережеться, гра не страждає
   }
 }
 

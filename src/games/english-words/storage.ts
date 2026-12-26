@@ -2,7 +2,7 @@ import { emptyDict, type Dict } from './core';
 
 /**
  * Словник дитини — локально на пристрої, окремо на кожен профіль (як статистика
- * таблиці множення). Сховище недоступне — гра працює без пам'яті, не падає.
+ * таблиці множення). Сховище недоступне — гра працює без памʼяті, не падає.
  */
 const keyFor = (profileId: string) => `shk.en.v1.${profileId}`;
 
@@ -19,6 +19,6 @@ export function saveDict(profileId: string, dict: Dict): void {
   try {
     localStorage.setItem(keyFor(profileId), JSON.stringify(dict));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 }

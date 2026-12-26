@@ -34,7 +34,7 @@ const SEMANTIC_PAIRS: PairItem[] = [
   { key: 'snow-sled', a: '❄️', b: '🛷' },
 ];
 
-/** Скільки пар запам'ятовувати за рівнем профілю та складністю. */
+/** Скільки пар запамʼятовувати за рівнем профілю та складністю. */
 function pairsFor(level: ProfileLevel, difficulty: Difficulty): number {
   if (level === 'L0') return difficulty === 1 ? 3 : difficulty === 2 ? 4 : 5;
   return difficulty === 1 ? 4 : difficulty === 2 ? 5 : 6;
@@ -76,7 +76,7 @@ function SchoolAssoc({ round, disabled, answerState, onAnswer }: GameComponentPr
 
   if (phase === 'memorize') {
     return (
-      <PromptCard question="Запам'ятай пари!" answerState="idle">
+      <PromptCard question="Запамʼятай пари!" answerState="idle">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', margin: '8px auto' }}>
           {pairs.map((p) => (
             <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 40 }}>
@@ -108,11 +108,11 @@ const memoryAssociations: GameDefinition<Payload, string> = {
   subject: 'memory',
   levels: ['L0', 'L3'],
   icon: '🔗',
-  description: "Запам'ятай пари.",
+  description: "Запамʼятай пари.",
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default memoryAssociations;

@@ -45,7 +45,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   return (
     <>
-      <PromptCard question="Розв'яжи приклад" answerState={answerState}>
+      <PromptCard question="Розвʼяжи приклад" answerState={answerState}>
         <div style={{ fontSize: 44, fontWeight: 900, color: 'var(--c-ink)', fontFamily: 'var(--font-round)' }}>
           {a} {op} {b} = ?
         </div>
@@ -95,7 +95,7 @@ const mathExamples: GameDefinition<Payload, number> = {
   subject: 'math',
   levels: ['L0', 'L3'],
   icon: '➕',
-  description: "Розв'яжи приклад — введи відповідь.",
+  description: "Розвʼяжи приклад — введи відповідь.",
   accent: '#EEEBFF',
   // Гра спільна для L0 (лише +, межа 10) і L3 (+,−,×,÷ залежно від складності, межа 100);
   // skillIds не розрізняє рівень профілю, тож відображає складніший L3-контент.

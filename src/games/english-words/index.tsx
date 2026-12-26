@@ -120,7 +120,7 @@ function Dictionary({ dict, onBack }: { dict: Dict; onBack: () => void }) {
       </button>
       {seen.length === 0 && (
         <div className="g-card" style={{ color: 'var(--c-mut)', fontWeight: 700 }}>
-          Тут з'являться слова, які ти вчиш. Почни з будь-якої теми!
+          Тут зʼявляться слова, які ти вчиш. Почни з будь-якої теми!
         </div>
       )}
       {groups.map((g) => {
@@ -223,7 +223,7 @@ function QuizRun({
     if (ok) speak(q.word.en);
     else {
       onMistake();
-      // повернеться в кінці сесії іншим режимом — щоб не відповідала з пам'яті про позицію
+      // повернеться в кінці сесії іншим режимом — щоб не відповідала з памʼяті про позицію
       setQueue([...queue, { ...q, mode: q.mode === 'listen' ? 'read' : 'listen', options: [...q.options].reverse() }]);
     }
   };

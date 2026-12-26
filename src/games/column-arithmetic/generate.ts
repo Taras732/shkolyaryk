@@ -43,7 +43,7 @@ function genPair(op: Op, cfg: Cfg): { a: number; b: number } {
     const b = randInt(cfg.min, bMax);
     return { a, b };
   }
-  // віднімання: b <= a, щоб результат був невід'ємний
+  // віднімання: b <= a, щоб результат був невідʼємний
   const b = randInt(cfg.min, a);
   return { a, b };
 }
