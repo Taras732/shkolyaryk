@@ -454,11 +454,12 @@ def trim_tail(path: Path) -> None:
     tmp.replace(path)
 
 
-def tetiana(text: str, rate: str, path: Path) -> None:
-    """Українська — голосом «Тетяна» (сервіс tts-uk, той самий, що в NES; вибір Тараса 27.12).
-    Адреса — TTS_UK_URL, за замовчуванням сервіс на node-auto через тунель/локально."""
-    body = json.dumps({"input": text, "voice": "uk", "speed": 0.75 if rate == RATE_NAME else 0.9}).encode()
-    url = os.environ.get("TTS_UK_URL", "http://127.0.0.1:8881") + "/v1/audio/speech"
+def kateryna(text: str, rate: str, path: Path) -> None:
+    """Українська — голосом «Катерина Потапенко» (StyleTTS2 на ASUS ROG, той самий, що основний у NES;
+    вибір Тараса 27.12). Походження голосу невідоме: лише для своєї родини, не для продажу."""
+    body = json.dumps({"model": "multi", "input": text, "voice": "Катерина Потапенко",
+                       "response_format": "mp3", "speed": 0.8 if rate == RATE_NAME else 0.9}).encode()
+    url = os.environ.get("ROG_TTS_URL", "http://100.125.33.52:8890") + "/v1/audio/speech"
     req = urllib.request.Request(url, data=body, headers={"content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as r:
         path.write_bytes(r.read())
@@ -474,7 +475,7 @@ async def main() -> None:
         if key in OVERRIDES:
             voice, text, rate = OVERRIDES[key]
         if voice == VOICE:
-            tetiana(text, rate, path)
+            kateryna(text, rate, path)
         else:
             await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
         trim_tail(path)

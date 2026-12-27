@@ -1,5 +1,5 @@
 """Озвучка умов із src/games/shared/uk-instructions.json тим самим голосом, що й решта гри
-(«Тетяна», сервіс tts-uk). Створює лише відсутні public/audio/uk/<key>.mp3 і дописує маніфест.
+(«Катерина Потапенко», ASUS ROG). Створює лише відсутні public/audio/uk/<key>.mp3 і дописує маніфест.
 Запуск: python scripts/gen-uk-instructions.py   (потрібні edge-tts і ffmpeg)
 """
 import asyncio
@@ -20,7 +20,7 @@ async def main() -> None:
         path = base.OUT / f"{key}.mp3"
         if path.exists():
             continue
-        base.tetiana(text, base.RATE_PHRASE, path)
+        base.kateryna(text, base.RATE_PHRASE, path)
         base.trim_tail(path)
         print("ok", key)
     keys = sorted(p.stem for p in base.OUT.glob("*.mp3"))
