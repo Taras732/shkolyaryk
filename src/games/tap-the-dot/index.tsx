@@ -129,7 +129,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const bp = place(beeF, now, speed * 0.8);
 
   return (
-    <TaskBubble text={bee ? 'Лови світлячків, але не чіпай бджілку!' : 'Лови світлячків!'} sceneBg="linear-gradient(180deg, #2E2A5A 0%, #4B3F7A 70%, #6B5A8E 100%)">
+    <TaskBubble text={bee ? 'Лови світлячків, але не чіпай бджілку!' : 'Лови світлячків!'}
+      onSay={() => (bee ? sayUk('p_fly_bee', 'Лови світлячків, але не чіпай бджілку!') : sayUk('p_fly', 'Лови світлячків!'))} sceneBg="linear-gradient(180deg, #2E2A5A 0%, #4B3F7A 70%, #6B5A8E 100%)">
       <style>{`
         @keyframes tf-glow { 0%,100% { transform: scale(1); opacity: .95 } 50% { transform: scale(1.18); opacity: .75 } }
         @keyframes tf-flash { 0% { transform: scale(.6); opacity: 1 } 100% { transform: scale(2.6); opacity: 0 } }

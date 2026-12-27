@@ -102,7 +102,8 @@ function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameC
   const size = cols === 2 ? 110 : 86;
 
   return (
-    <TaskBubble text={phase === 'answer' ? 'Що змінилось? Натисни!' : 'Запамʼятай!'}>
+    <TaskBubble text={phase === 'answer' ? 'Що змінилось? Натисни!' : 'Запамʼятай!'}
+      onSay={() => (phase === 'answer' ? sayUk('p_changed', 'Що змінилось?') : sayUk('p_remember', 'Запамʼятай!'))}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         {/* таймер запамʼятовування — смужка, що зменшується */}
         <div key={phase} style={{ width: 180, height: 10, borderRadius: 10, background: 'rgba(255,255,255,.7)', overflow: 'hidden', visibility: phase === 'memorize' ? 'visible' : 'hidden' }}>

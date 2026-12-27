@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { usePet } from '@/pets/pets';
 
 /**
@@ -14,6 +15,9 @@ const ITEMS = [
   { k: 'parents', icon: '👪', label: 'Батькам' },
 ] as const;
 
+// на планшеті батьківського входу немає (27.12): статистика й діти — з браузера батьків
+const VISIBLE = ITEMS.filter((it) => it.k !== 'parents' || !Capacitor.isNativePlatform());
+
 export default function BottomNav({ active = null, onHome, onFriend }: { active?: NavTab; onHome?: () => void; onFriend?: () => void }) {
   const navigate = useNavigate();
   const pet = usePet(); // «Друг» — обличчя свого звірятка, а не завжди зайчик
@@ -21,7 +25,7 @@ export default function BottomNav({ active = null, onHome, onFriend }: { active?
   return (
     <nav style={{ position: 'relative', zIndex: 2, padding: '6px 14px calc(12px + env(safe-area-inset-bottom))' }}>
       <div style={{ display: 'flex', gap: 4, background: '#fff', borderRadius: 26, boxShadow: '0 5px 0 #F1E3CF', padding: 6 }}>
-        {ITEMS.map((it) => {
+        {VISIBLE.map((it) => {
           const on = active === it.k;
           return (
             <button key={it.k} onClick={go[it.k]} aria-current={on ? 'page' : undefined}

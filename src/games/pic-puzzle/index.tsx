@@ -54,12 +54,13 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
 
   return (
     <>
-      <div className="g-card" style={{ marginBottom: 12 }}>
-        <div className="g-question" onClick={() => say?.()}>{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
+      <div className="g-card" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="g-question" style={{ flex: 1 }} onClick={() => say?.()}>{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
+        {say && <button type="button" aria-label="Послухати ще раз" onClick={() => say()} style={{ flex: 'none', width: 60, height: 60, borderRadius: '50%', border: 0, background: '#FFE7CF', fontSize: 26, cursor: 'pointer' }}>🔊</button>}
       </div>
       {/* зразок: яку картинку складаємо */}
       <img src={src} alt="Зразок" draggable={false} style={{ width: 'min(30%, 150px)', aspectRatio: '1', objectFit: 'fill', borderRadius: 14, margin: '0 auto 12px', display: 'block', flex: 'none' }} />
-      <div style={{ position: 'relative', width: '100%', maxWidth: '60vh', margin: '0 auto', aspectRatio: `${cols} / ${rows}`, flex: 'none' }}>
+      <div style={{ position: 'relative', width: '100%', maxWidth: '52vh', margin: '0 auto', aspectRatio: `${cols} / ${rows}`, flex: 'none' }}>
         {hint && !done && <div style={{ position: 'absolute', inset: 0, backgroundImage: `url(${src})`, backgroundSize: '100% 100%', opacity: 0.18, borderRadius: 14 }} />}
         <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
           {order.map((piece, pos) => (
