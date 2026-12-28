@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
-import { scheduledReport } from './report';
+import { kyivNow, scheduledReport } from './report';
 
 const ORIGIN = 'http://localhost:5179';
 const SUPA = 'https://ref.supabase.co';
@@ -42,7 +42,7 @@ async function req(env: unknown, path: string, token: string | null, method = 'P
 const syncBody = (id: string, data: string) => ({ profiles: [{ id, name: id }], states: { [id]: { tables: { data, at: 1 } } } });
 const event = (id: string, name: string, title = 'Гра') => ({
   kid: { id, name },
-  day: new Date().toISOString().slice(0, 10),
+  day: kyivNow(new Date()).day,
   type: 'game',
   game: { id: 'g', title, icon: '🎲', difficulty: 1, mistakes: 0 },
 });
