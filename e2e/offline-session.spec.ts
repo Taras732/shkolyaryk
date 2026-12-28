@@ -15,7 +15,7 @@ test('прострочений вхід без інтернету: дитина 
   }, [session(-3600, { consent_privacy_at: '2026-12-01T00:00:00Z' }), kid]);
   await page.goto('/');
   await page.waitForURL(/\/hub/, { timeout: 5_000 });
-  await expect(page.getByText('Тест').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Тест' })).toBeVisible();
   await page.goto('/game/compare');
   await expect(page.getByText('Завантаження…')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('sb-placeholder-auth-token'))).not.toBeNull();
@@ -47,7 +47,7 @@ test('старе встановлення без входу: дитина гра
   await page.addInitScript((g) => { if (!localStorage.getItem('shk_guest_profiles')) for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v); }, guest);
   await page.goto('/');
   await page.waitForURL(/\/hub/, { timeout: 5_000 });
-  await expect(page.getByText('Тест').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Тест' })).toBeVisible();
   await page.addInitScript((s) => localStorage.setItem('sb-placeholder-auth-token', s), session(3600, { consent_privacy_at: '2026-12-01T00:00:00Z' }));
   await page.goto('/');
   await page.waitForURL(/\/(parents|\?|$)/);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useCallback, useState, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import confetti from 'canvas-confetti';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { gameSkills } from './registry';
@@ -349,7 +350,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
 
   const GameComponent = game.Component;
   /** Дев-стенд або localhost — показуємо інструменти перевірки (перемикач рівня). */
-  const DEV_HOST = import.meta.env.DEV || /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname) && !('Capacitor' in window);
+  const DEV_HOST = import.meta.env.DEV || /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname) && !Capacitor.isNativePlatform();
   const young = classLevel === 'preschool' || classLevel === 'grade1';
   const icon = young ? '🥕' : '⭐';
   const frame = { position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' } as const;
