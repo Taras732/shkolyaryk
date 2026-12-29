@@ -374,6 +374,7 @@ export default function Family() {
           <div style={{ flex: 1, fontWeight: 900, fontFamily: 'var(--font-round)', color: 'var(--c-ink)' }}>Для батьків</div>
         </div>
         <div className="g-scroll">
+         <div className="tab-zoom">
           <ReportPanel />
           {profiles.length === 0 && <div className="g-card" style={small}>Профілів дітей ще немає.</div>}
           {profiles.map((child) => (
@@ -406,6 +407,7 @@ export default function Family() {
               <Week child={child} />
             </div>
           ))}
+         </div>
         </div>
       </div>
     </div>

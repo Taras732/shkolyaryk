@@ -105,6 +105,7 @@ export default function AfterSchool() {
           <div style={{ flex: 1, fontWeight: 900, fontFamily: 'var(--font-round)', color: 'var(--c-ink)' }}>Після школи · 15 хв</div>
         </div>
         <div className="g-scroll">
+         <div className="tab-zoom">
           <div className="g-card" style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 40 }}>{allDone ? '🎉' : '🎒'}</div>
             <div style={{ fontWeight: 900, fontSize: 18, color: 'var(--c-ink)', marginTop: 4 }}>
@@ -230,6 +231,7 @@ export default function AfterSchool() {
               </div>
             )}
           </div>
+         </div>
         </div>
       </div>
     </div>

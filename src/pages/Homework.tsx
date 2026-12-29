@@ -185,7 +185,7 @@ export default function Homework() {
     <div className="g-screen">
       <div className="play-col">
         {top}
-        <div className="g-scroll">{body}</div>
+        <div className="g-scroll"><div className="tab-zoom">{body}</div></div>
       </div>
     </div>
   );
