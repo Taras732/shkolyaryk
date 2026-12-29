@@ -41,8 +41,8 @@ function ExampleTile({ num, blocked }: { num: number | null; blocked?: boolean }
   return (
     <span
       style={{
-        width: 32,
-        height: 32,
+        width: 40,
+        height: 40,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -51,7 +51,7 @@ function ExampleTile({ num, blocked }: { num: number | null; blocked?: boolean }
         background: blocked ? '#FFE2E2' : num === null ? 'transparent' : 'var(--c-card)',
         fontFamily: 'var(--font-round)',
         fontWeight: 800,
-        fontSize: 14,
+        fontSize: 20,
         color: blocked ? 'var(--c-err-ink)' : 'var(--c-ink)',
       }}
     >

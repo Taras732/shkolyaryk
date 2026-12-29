@@ -58,15 +58,15 @@ function MoodMap({ highlight }: { highlight?: string }) {
           textAlign: 'center',
         }}
       >
-        <div style={{ fontSize: 20 }}>{q.mark}</div>
-        <div style={{ fontSize: 10.5, fontWeight: 800, color: 'var(--c-mut)', lineHeight: 1.25, marginTop: 2 }}>
+        <div style={{ fontSize: 24 }}>{q.mark}</div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--c-mut)', lineHeight: 1.25, marginTop: 2 }}>
           {q.label}
         </div>
       </div>
     );
   };
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, maxWidth: 300, margin: '10px auto' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, maxWidth: 400, margin: '10px auto' }}>
       {cell('red')}
       {cell('yellow')}
       {cell('blue')}
@@ -81,22 +81,22 @@ function MoodMap({ highlight }: { highlight?: string }) {
  */
 function RulesIntro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto' }}>
-      <div style={{ fontSize: 34, marginBottom: 4 }}>🧭</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Карта настрою</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
-        Будь-який настрій можна знайти за <b>двома питаннями</b>:
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto' }}>
+      <div style={{ fontSize: 40, marginBottom: 4 }}>🧭</div>
+      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Карта настрою</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
+        Настрій знайдеш за <b>двома питаннями</b>:
       </p>
-      <p style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.6, margin: '6px 0 0', textAlign: 'left' }}>
-        1. Скільки в ньому <b>сили</b> — багато чи мало?
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.6, margin: '6px 0 0', textAlign: 'left' }}>
+        1. Багато в ньому <b>сили</b> чи мало?
         <br />
         2. Він <b>приємний</b> чи ні?
       </p>
 
       <MoodMap />
 
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.45, margin: '0 0 14px' }}>
-        Злість і страх — обидва «багато сили, неприємно», тому вони поруч. Спершу шукай місце, а вже тоді добирай точне слово 🎯
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
+        Злість і страх поруч: багато сили, неприємно. Спершу знайди місце, потім слово 🎯
       </p>
 
       <button type="button" className="g-btn primary" onClick={onStart}>

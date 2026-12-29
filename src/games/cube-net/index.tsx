@@ -109,11 +109,11 @@ function NetView({ net, askFace }: { net: CubeNet; askFace?: FaceId }) {
 function RulesIntro({ onStart }: { onStart: () => void }) {
   const demo: CubeNet = { a: '🔴', b: '🔵', c: '🟢', d: '🟡', top: '🟣', bottom: '🟠' };
   return (
-    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto', boxSizing: 'border-box' }}>
-      <div style={{ fontSize: 36, marginBottom: 4 }}>🎲</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Склади куб подумки</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
-        Це розгортка куба. Якщо її скласти — вийде кубик, і кожна грань стане навпроти якоїсь іншої.
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto', boxSizing: 'border-box' }}>
+      <div style={{ fontSize: 40, marginBottom: 4 }}>🎲</div>
+      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Склади куб подумки</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
+        Це розгортка куба. Склади її — і кожна грань стане навпроти іншої.
       </p>
 
       <NetView net={demo} />
@@ -127,18 +127,18 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
           textAlign: 'left',
         }}
       >
-        <div style={{ fontWeight: 900, fontSize: 12, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
+        <div style={{ fontWeight: 900, fontSize: 15, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
           Правило
         </div>
-        <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--c-ink)', lineHeight: 1.45 }}>
-          У довгому рядку грані стоять навпроти <b>через одну</b>: 🔴 навпроти 🟢, а 🔵 навпроти 🟡.
+        <div style={{ fontWeight: 800, fontSize: 19, color: 'var(--c-ink)', lineHeight: 1.4 }}>
+          У рядку навпроти — <b>через одну</b>: 🔴↔🟢, 🔵↔🟡.
           <br />
-          А верхня 🟣 — навпроти нижньої 🟠.
+          Верхня 🟣 ↔ нижня 🟠.
         </div>
       </div>
 
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', margin: '0 0 14px' }}>
-        Сусідні грані навпроти не бувають — вони торкаються боками 🎯
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', margin: '0 0 14px' }}>
+        Сусіди навпроти не бувають 🎯
       </p>
 
       <button type="button" className="g-btn primary" onClick={onStart}>
