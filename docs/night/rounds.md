@@ -12,3 +12,8 @@
 - Виправив: `shared/drag.tsx` (portal, `onLostPointerCapture`, другий палець), `pz-share` (стиль через `disabled`, `move`), `cube-net` і `number-tiles` (розмір під zoom), `levelStars` у `types.ts` + тест, регулярний вираз з `/i`, тест пар SIMILAR, `uk-words` «Чому?», вступ «Плиток», документи й CLAUDE.md.
 - Нові перевірки: «поле після вступу в межах екрана й картки» (`buttons-in-screen.spec.ts`; на старому коді падали cube-net і number-tiles на телефоні), «привид під пальцем» і «з тарілки на тарілку» (`drag-games.spec.ts`; на старому коді падали).
 - Знімки: `docs/night/shots/review3-*-before.png` і `review3-*-after.png` (cube-net, number-tiles, телефон і планшет).
+
+## Ніч 5, огляд коду, раунд 4
+- Знайшов: «Склади слова» з плану — це й syllable-words («Склади → слово»), а вона ігнорувала складність. У `blocked-5.md` бракувало трьох недойдених ігор без сценарію (logic-sequences, uk-letters, whats-changed). У звіті «майже всі — обмеження бота» подано як перевірене, хоча `e2e:solve` цієї ночі не переганяли.
+- Виправив: syllable-words — складність задає кількість картинок (2/3/4), `optionsFor` + тест `core.test.ts`, браузер `e2e/syllable-words-levels.spec.ts`. Документи: `blocked-5.md`, `report-5.md` (18 ігор, примітка про `e2e:solve`), `decisions.md`.
+- Знімки: `docs/night/shots/review4-syllable-words-l1-*.png`, `review4-syllable-words-l3-*.png` (телефон і планшет). «Було» — 3 картинки на всіх рівнях, знімка немає.
