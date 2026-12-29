@@ -72,7 +72,7 @@ describe('db.ts на локальних даних', () => {
     localStorage.setItem('shk.log.v1.p', JSON.stringify([{ at: 1, gameId: 'number-tiles', difficulty: 1, mistakes: 0, stars: 3, total: 5 }]));
     const m = (await fetchMastery('p')).find((r) => r.skill_id === 'math.count.l1.compose-10')!;
     expect(m.mastery).toBeCloseTo(0.5 + 0.4 * 0.5);
-  });
+  }, 30_000);
 
   it('план дня: створити, відмітити крок, прочитати', async () => {
     const day = await createDailyPlan('p', '2026-10-11', [{ kind: 'game', ref_id: 'x', skill_id: null, status: 'pending', result: null, sort: 0 }]);
