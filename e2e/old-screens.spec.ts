@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { asChild, expectNoSideScroll, test } from './app';
 
 // Старі екрани: без горизонтального прокручування, знімки на обох ширинах.
@@ -14,3 +15,16 @@ for (const r of ROUTES) {
     await page.screenshot({ path: `docs/night/shots/old-${r}-${info.project.name}-${SUFFIX}.png`, fullPage: true });
   });
 }
+
+// Діагностика за прямою адресою: профіль підтягується, видно вступ і запитання (не «оберіть учня»).
+test('діагностика /placement: вступ і запитання за прямою адресою', async ({ page }, info) => {
+  await asChild(page, 'grade2');
+  await page.goto('/placement');
+  await expect(page.getByText('Визначимо твій рівень!')).toBeVisible();
+  await expectNoSideScroll(page);
+  await page.screenshot({ path: `docs/night/shots/old-placement-intro-${info.project.name}-${SUFFIX}.png`, fullPage: true });
+  await page.getByRole('button', { name: /Почати/ }).click();
+  await expect(page.getByText('Обери правильну відповідь')).toBeVisible();
+  await expectNoSideScroll(page);
+  await page.screenshot({ path: `docs/night/shots/old-placement-question-${info.project.name}-${SUFFIX}.png`, fullPage: true });
+});
