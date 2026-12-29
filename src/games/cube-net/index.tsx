@@ -57,14 +57,17 @@ export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel
   return { difficulty, rounds };
 }
 
+/** Сторона клітинки: на вузькому телефоні менша — гра ще збільшується zoom-ом 1.25 (index.css), 4 клітинки мають влізти. */
+const CELL = 'min(68px, 13.5vw)';
+
 /** Клітинка розгортки. Питана грань підсвічена, решта — звичайні. */
 function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boolean; dim?: boolean }) {
-  if (!mark) return <span style={{ width: 68, height: 68 }} />;
+  if (!mark) return <span style={{ width: CELL, height: CELL }} />;
   return (
     <span
       style={{
-        width: 68,
-        height: 68,
+        width: CELL,
+        height: CELL,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -106,7 +109,7 @@ function NetView({ net, askFace }: { net: CubeNet; askFace?: FaceId }) {
 function RulesIntro({ onStart }: { onStart: () => void }) {
   const demo: CubeNet = { a: '🔴', b: '🔵', c: '🟢', d: '🟡', top: '🟣', bottom: '🟠' };
   return (
-    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto' }}>
+    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto', boxSizing: 'border-box' }}>
       <div style={{ fontSize: 36, marginBottom: 4 }}>🎲</div>
       <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Склади куб подумки</h2>
       <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>

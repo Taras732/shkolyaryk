@@ -7,7 +7,7 @@ import { LEVELS, SIZE, isSolved, moveTo, parse, position, range, type Band, type
 const TEXT = 'Звільни дорогу червоній машині!';
 const PAINT = ['#4A90E2', '#4CAF6D', '#F5A623', '#9B6FD6', '#2BB7B0', '#D98BB5', '#8C9AAF', '#C49A6C', '#7BBF3F', '#5C6BC0', '#E8C547'];
 const FONT = { fontFamily: 'var(--font-round)', fontWeight: 900 } as const;
-const KEY = { ...FONT, minWidth: 92, height: 72, borderRadius: 22, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', fontSize: 30, color: 'var(--c-ink)', cursor: 'pointer' } as const;
+const KEY = { ...FONT, flex: '0 1 92px', minWidth: 0, height: 72, borderRadius: 22, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', fontSize: 30, color: 'var(--c-ink)', cursor: 'pointer' } as const;
 
 interface P {
   layout: string;
@@ -118,7 +118,7 @@ function Component({ round, disabled, onAnswer }: GameComponentProps<P, string>)
       <div role="status" style={{ ...FONT, textAlign: 'center', fontSize: 17, color: 'var(--c-mut)' }}>
         {done ? 'Виїхала! ⭐' : shake ? 'Туди не проїхати — зайнято' : selected ? 'Тягни машину або тисни стрілку' : 'Торкнись машини'}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
         {arrows.map((a, k) => (
           <button key={a} type="button" aria-label={selected && !selected.horizontal ? (k ? 'Вниз' : 'Вгору') : k ? 'Праворуч' : 'Ліворуч'}
             onClick={() => nudge(k ? 1 : -1)} style={{ ...KEY, background: '#FFE7CF', opacity: selected && !done ? 1 : 0.4 }}>

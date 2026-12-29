@@ -15,14 +15,18 @@ export const itemFor = (seed: number): CountItem => COUNT_ITEMS[Math.abs(seed) %
 export function Objects({ n, emoji, img, size = 44 }: { n: number; emoji?: string; img?: CountItem; size?: number }) {
   const rows: number[] = [];
   for (let left = n; left > 0; left -= 5) rows.push(Math.min(5, left));
+  // На телефоні картка в дитячому вигляді збільшена zoom-ом 1.45 (index.css, .pk-card) з полями 26 px:
+  // ряд із 5 предметів по 52 px вилазив за край картки й третій-п'ятий предмет не було видно.
+  const per = Math.min(5, n);
+  const fit = `min(${size}px, calc(((100vw - 32px) / 1.45 - 56px) / ${per + 0.12 * (per - 1)}))`;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.16), alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.16), alignItems: 'flex-start', maxWidth: '100%' }}>
       {rows.map((c, r) => (
-        <div key={r} style={{ display: 'flex', gap: Math.round(size * 0.12) }}>
+        <div key={r} style={{ display: 'flex', gap: Math.round(size * 0.12), maxWidth: '100%' }}>
           {Array.from({ length: c }).map((_, k) =>
             img ? (
               <img key={k} src={`/count/${img}.webp`} alt="" draggable={false}
-                style={{ width: size, height: size, objectFit: 'contain', filter: 'drop-shadow(0 2px 1px rgba(120,80,30,.18))' }} />
+                style={{ width: fit, height: fit, objectFit: 'contain', filter: 'drop-shadow(0 2px 1px rgba(120,80,30,.18))' }} />
             ) : (
               <span key={k} style={{ fontSize: size, lineHeight: 1, width: size * 1.1, textAlign: 'center' }}>
                 {emoji}

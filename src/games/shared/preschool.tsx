@@ -134,12 +134,15 @@ export function Balloons<T extends string | number>({
   const pill = school && options.some((o) => o.node !== undefined && typeof o.node !== 'string' && typeof o.node !== 'number');
   // довжину міряємо по значенню: вузол часто обгорнутий у <span>, а текст у ньому — те саме значення
   const long = options.some((o) => String(o.value).length > 6);
+  // один ряд кружечків не ширший за екран: на 390 px п'ять по 82 px (і чотири по 104) вилазили за край
+  const gap = n <= 3 ? 14 : 8;
+  const side = !grid && !long && !pill ? `min(${d}px, calc((100vw - 32px - ${gap * (n - 1)}px) / ${n}))` : `${d}px`;
   return (
     <div className={long ? 'pk-long' : undefined} style={long
       ? { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, padding: '4px 0 10px', flex: 'none' }
       : grid
       ? { display: 'grid', gridTemplateColumns: pill ? `repeat(${cols}, auto)` : `repeat(${cols}, ${d}px)`, justifyContent: 'center', gap: 10, padding: '4px 0 10px', flex: 'none' }
-      : { display: 'flex', flexWrap: pill ? 'wrap' : 'nowrap', justifyContent: 'center', gap: n <= 3 ? 14 : 8, padding: '4px 0 10px', flex: 'none' }}>
+      : { display: 'flex', flexWrap: pill ? 'wrap' : 'nowrap', justifyContent: 'center', gap, padding: '4px 0 10px', flex: 'none' }}>
       {options.map((o, i) => {
         const picked = sel === o.value;
         const ok = picked && answerState === 'correct';
@@ -155,9 +158,9 @@ export function Balloons<T extends string | number>({
               onClick={() => { if (disabled) return; setSel(o.value); onPick(o.value); }}
               style={{
                 ...BIG,
-                minWidth: d,
-                height: pill || long ? 'auto' : d,
-                minHeight: long ? 62 : d,
+                minWidth: side,
+                height: pill || long ? 'auto' : side,
+                minHeight: long ? 62 : side,
                 padding: pill || long ? '10px 16px' : text ? '0 16px' : 0,
                 border: 0,
                 borderRadius: long ? 24 : pill ? 32 : d,
