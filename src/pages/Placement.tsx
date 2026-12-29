@@ -38,14 +38,17 @@ type Phase = 'intro' | 'test' | 'done';
 
 export default function Placement() {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user, loading: authLoading } = useAuthStore();
   const { activeProfile, loadProfiles } = useProfileStore();
-  // Пряме відкриття /placement: профілі ще не завантажені — спершу завантажити.
-  const [tried, setTried] = useState(Boolean(activeProfile));
+  // Пряме відкриття /placement: профілі ще не завантажені — спершу дочекатися
+  // сесії, потім завантажити для цього акаунта (ключ — id користувача або гість).
+  const who = user?.id ?? 'guest';
+  const [triedFor, setTriedFor] = useState<string | null>(null);
+  const tried = triedFor === who;
   useEffect(() => {
-    if (activeProfile || tried) return;
-    loadProfiles(user?.id).finally(() => setTried(true));
-  }, [activeProfile, tried, user, loadProfiles]);
+    if (activeProfile || authLoading || tried) return;
+    loadProfiles(user?.id).finally(() => setTriedFor(who));
+  }, [activeProfile, authLoading, tried, who, user, loadProfiles]);
   const profileId = activeProfile?.id ?? '';
 
   const [phase, setPhase] = useState<Phase>('intro');
