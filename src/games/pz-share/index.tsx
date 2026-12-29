@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
 import { boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
+import { useDrag } from '../shared/drag';
 import { Objects } from '../shared/count-ui';
 import { TaskBubble, useBoardProgress } from '../shared/preschool';
 import { isFair, makeTasks, type ShareTask } from './core';
@@ -56,6 +57,14 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
     if (!withRest && pile - d === 0) check(ps, 0);
   };
 
+  // потягнув предмет з кошика на тарілку — поклав; потягнув з тарілки в кошик — повернув. Дотик по тарілці/«−» лишається
+  const { drag, ghostEl } = useDrag((payload, zone) => {
+    if (zone === null) return;
+    if (payload === 'basket' && zone.startsWith('plate-')) put(Number(zone.slice(6)), 1);
+    else if (payload.startsWith('plate-') && zone === 'basket') put(Number(payload.slice(6)), -1);
+  });
+  const one = <span style={{ fontSize: 34 }}>{t.emoji}</span>;
+
   const big = Math.max(...plates) > 4 || t.n > 12;
   const text = state === 'ok' ? `Так! Кожному по ${plates[0]}` : state === 'uneven' ? 'Не однаково! Переклади' : withRest ? 'Розклади порівну, зайве лиши в кошику і тисни ✓' : 'Розклади порівну';
 
@@ -63,7 +72,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
     <TaskBubble text={text} onSay={() => sayUk('p_share', 'Розклади порівну!')}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', position: 'relative', zIndex: 1 }}>
         {/* кошик */}
-        <div style={{ background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
+        <div data-drop="basket" data-testid="basket" {...(pile > 0 ? drag('basket', one) : {})} style={{ ...(pile > 0 ? drag('basket', one).style : {}), background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
           {pile > 0 ? <Items emoji={t.emoji} n={pile} size={big ? 22 : 28} /> : <span style={{ fontSize: 15, fontWeight: 800, color: '#B08A4A' }}>порожньо</span>}
         </div>
         {/* тарілки */}
@@ -74,8 +83,8 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
             const d = t.k === 3 ? 'min(124px, 27vw)' : 'min(140px, 36vw)';
             return (
               <div key={`${ti}-${i}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => put(i, 1)} aria-label="покласти на тарілку"
-                  style={{ width: d, height: d, borderRadius: '50%', border: 0, cursor: 'pointer', padding: 4,
+                <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => put(i, 1)} aria-label="покласти на тарілку" data-drop={`plate-${i}`} {...(p > 0 ? drag(`plate-${i}`, one) : {})}
+                  style={{ touchAction: 'none', width: d, height: d, borderRadius: '50%', border: 0, cursor: 'pointer', padding: 4,
                     background: state === 'ok' ? '#DCF7E3' : '#fff', display: 'grid', placeItems: 'center',
                     boxShadow: `inset 0 0 0 7px ${state === 'ok' ? '#BFEBCB' : '#F2EADF'}, 0 6px 0 ${odd ? '#F59E0B' : '#EED9BF'}`,
                     animation: odd ? 'pk-shake .4s ease' : state === 'ok' ? 'pk-pop .45s ease-out' : undefined }}>
@@ -96,6 +105,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
           </motion.button>
         )}
       </div>
+      {ghostEl}
     </TaskBubble>
   );
 }
