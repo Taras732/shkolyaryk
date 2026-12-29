@@ -234,6 +234,11 @@ export function computeStars(mistakes: number, rounds: number): 0 | 1 | 2 | 3 {
   return 1;
 }
 
+/** Зірки за весь рівень: поріг від starRounds (гра з одним полем-раундом), інакше від кількості раундів. */
+export function levelStars(mistakes: number, data: Pick<LevelData, 'rounds' | 'starRounds'>): 0 | 1 | 2 | 3 {
+  return computeStars(mistakes, data.starRounds ?? data.rounds.length);
+}
+
 /**
  * Level gate: скільки складностей відкрито після спроби.
  * Easy(1)→Medium(2) відкривається за 2⭐; Medium(2)→Hard(3) — за 3⭐.

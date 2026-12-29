@@ -126,7 +126,9 @@ const ukWords: GameDefinition<Payload, Answer> = {
       return { steps: [`«${m.word}» — це ${m.shownName} ${m.shown}`, `і ще ${m.otherName} ${m.other}.`, 'Одне слово — кілька значень.'] };
     }
     const s = SWAPS.find((x) => x.word === p.word)!;
-    return { steps: [`${s.word} ${s.emoji} — ${s.pair} ${s.pairEmoji}`, 'Один звук інший — і слово означає вже інше.'] };
+    // у тексті «Чому?» 🌺 — це гібіскус, а не мак (Pic тут не працює): для маку лише слово
+    const em = (e: string) => (e === '🌺' ? '' : ` ${e}`);
+    return { steps: [`${s.word}${em(s.emoji)} — ${s.pair}${em(s.pairEmoji)}`, 'Один звук інший — і слово означає вже інше.'] };
   },
   generate,
   Component,

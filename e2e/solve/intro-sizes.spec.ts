@@ -12,7 +12,7 @@ const INTROS = [
 ] as const;
 
 for (const [id, title] of INTROS) {
-  test(`вступ ${id}: текст не дрібніший за 17px, без бокового прокручування`, async ({ page }, info) => {
+  test(`вступ ${id}: текст не дрібніший за 15px, без бокового прокручування`, async ({ page }, info) => {
     await openGame(page, 'grade3', id);
     const h = page.getByRole('heading', { name: title });
     await expect(h).toBeVisible();
@@ -24,7 +24,6 @@ for (const [id, title] of INTROS) {
       for (let n = w.nextNode(); n; n = w.nextNode()) {
         const p = n.parentElement!;
         if (!n.textContent!.trim() || p.closest('svg, button')) continue;
-        if (p.closest('[data-demo]')) continue;
         m = Math.min(m, parseFloat(getComputedStyle(p).fontSize));
       }
       return m;

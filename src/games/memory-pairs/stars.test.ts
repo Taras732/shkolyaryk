@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeStars } from '../types';
+import { computeStars, levelStars } from '../types';
 import memoryPairs from './index';
 
 describe('memory-pairs: поріг зірок', () => {
@@ -13,5 +13,12 @@ describe('memory-pairs: поріг зірок', () => {
     expect(computeStars(2, data.starRounds!)).toBe(2);
     expect(computeStars(2, data.rounds.length)).toBe(1);
     expect(computeStars(0, data.starRounds!)).toBe(3);
+  });
+
+  it('оболонка бере поріг від starRounds, а без нього — від кількості раундів', () => {
+    const data = memoryPairs.generate(2, 'L0'); // 6 пар, 1 раунд
+    expect(levelStars(2, data)).toBe(2);
+    expect(levelStars(2, { rounds: data.rounds })).toBe(1);
+    expect(levelStars(0, data)).toBe(3);
   });
 });

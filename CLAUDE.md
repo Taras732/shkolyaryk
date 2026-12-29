@@ -21,7 +21,7 @@ src/school/      навчальне ядро: навички, план дня, �
 src/rules/       уроки «Правило» · src/pets/ друг-звірятко · src/stores/ профіль і вхід
 worker/homework/ окремий пакет зі своїм package.json
 e2e/             перевірки в браузері (Playwright)
-e2e/solve/       сценарії-розв'язувачі: одна гра = <id>.spec.ts; знімки посеред гри пише в docs/night/shots/
+e2e/solve/       сценарії-розв'язувачі: одна гра = <id>.spec.ts (спільні: intro-sizes); знімки посеред гри пише в docs/night/shots/
 ```
 
 ## Команди
@@ -40,6 +40,7 @@ npm run build
 - Воркер: усі шляхи — `Authorization: Bearer <токен акаунта Supabase>` (ES256 через JWKS з `SUPABASE_URL`; HS256 лише із секретом `SUPABASE_JWT_SECRET`), без токена 401. `/explain` ще й згода на фото і ліміт `DAILY_LIMIT` (типово 10) на акаунт за добу. Дані в KV окремо для кожного акаунта (`sync:v1:<sub>`, `kids:<sub>`, `day:<sub>:…`). Telegram-звіт лише для `TG_REPORT_ACCOUNT`; `LEGACY_FAMILY_ACCOUNT` одноразово отримує старий `sync:v1`. `X-Family-Code`/`FAMILY_CODE` застарілі. Клієнт бере заголовок з `workerAuthHeaders()` (`src/school/worker-auth.ts`); без сесії запит не йде.
 - e2e кабінету з воркером (`homework.spec.ts`, `family-isolation.spec.ts`) у звичайному `e2e` пропускаються (потрібна збірка з адресою воркера); їх окремо жене `npm run e2e:worker`, він входить у `check`.
 - Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play` / `e2e:solve`, а не голим `npx playwright test`.
+- `e2e` (а з ним `check`) перевіряє: кожна кнопка гри цілком на екрані, поле ігор зі вступом після «старт» (`buttons-in-screen.spec.ts`), перетягування (`drag-games.spec.ts`). `old-screens.spec.ts` перезаписує знімки `docs/night/shots/old-*-after.png` (`SHOT_SUFFIX=before` — знімки «було»).
 - Як відкрити застосунок за дитину без входу — `asChild()` в `e2e/app.ts`; гра за адресою `/game/<id>`.
 - На localhost у грі є перемикач рівня складності 1/2/3.
 
@@ -49,6 +50,9 @@ npm run build
 - Чисту логіку виносити з React у `*-core.ts` і тестувати
 - Гра має підтримувати заявлені `levels` і класи в `AVAILABLE_BY_CLASS`
 - У перевірках і прикладах не використовувати справжні імена дітей і `.family-code`
+- Перетягування: `useDrag` (`src/games/shared/drag.tsx`), місця скидання `data-drop="…"`, дотик лишається запасним способом
+- Емодзі-слово на картинці — через `Pic` (`shared/pic.tsx`, 🌺 малюється як мак); зірки прогресу поля — `useBoardProgress` + `fiveOf`; гра з одним полем-раундом задає `starRounds` у `LevelData`
+- Поле гри з `zoom` (index.css, `.kids[data-game=…]`) — розміри у `vw` ділити на zoom, інакше на телефоні край поля за екраном. Старі екрани на планшеті — клас `.tab-zoom`
 
 ## Межі
 - Прод, `scripts/deploy-dev.sh`, міграції `supabase/`, викатка воркера — лише зі згоди Тараса

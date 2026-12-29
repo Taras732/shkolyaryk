@@ -1,7 +1,7 @@
 import type { Difficulty } from '../types';
 
 /** Звірятка зі схожим звучанням: на «складно» їх ставимо поруч, щоб довелось слухати уважно. */
-const SIMILAR: string[][] = [['cat', 'mouse'], ['dog', 'pig'], ['cow', 'horse'], ['cyc_hen', 'frog']];
+export const SIMILAR: string[][] = [['cat', 'mouse'], ['dog', 'pig'], ['cow', 'horse'], ['cyc_hen', 'frog']];
 
 export const optionCount = (d: Difficulty): number => (d === 1 ? 3 : 4);
 

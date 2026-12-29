@@ -5,8 +5,8 @@ export const DRAG_THRESHOLD = 8;
 export interface Pt { x: number; y: number }
 
 /** Рух від точки торкання вважається перетягуванням, а не дотиком, лише після порогу. */
-export function isDrag(from: Pt, to: Pt, threshold = DRAG_THRESHOLD): boolean {
-  return Math.hypot(to.x - from.x, to.y - from.y) > threshold;
+export function isDrag(from: Pt, to: Pt): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) > DRAG_THRESHOLD;
 }
 
 /** Значення data-drop найближчого предка (або самого елемента), де можна скинути; null — мимо. */

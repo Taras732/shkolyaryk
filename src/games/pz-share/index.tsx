@@ -57,13 +57,25 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
     if (!withRest && pile - d === 0) check(ps, 0);
   };
 
-  // потягнув предмет з кошика на тарілку — поклав; потягнув з тарілки в кошик — повернув. Дотик по тарілці/«−» лишається
+  const one = <span style={{ fontSize: 34 }}>{t.emoji}</span>;
+
+  /** Переклав предмет з тарілки на тарілку: кошик не змінився. */
+  const move = (from: number, to: number) => {
+    if (state === 'ok' || from === to || plates[from] === 0) return;
+    const ps = plates.map((v, k) => (k === from ? v - 1 : k === to ? v + 1 : v));
+    setPlates(ps);
+    setState('play');
+    if (!withRest && pile === 0) check(ps, 0);
+  };
+
+  // потягнув з кошика на тарілку — поклав; з тарілки в кошик — повернув; з тарілки на тарілку — переклав. Дотик по тарілці/«−» лишається
   const { drag, ghostEl } = useDrag((payload, zone) => {
     if (zone === null) return;
     if (payload === 'basket' && zone.startsWith('plate-')) put(Number(zone.slice(6)), 1);
     else if (payload.startsWith('plate-') && zone === 'basket') put(Number(payload.slice(6)), -1);
+    else if (payload.startsWith('plate-') && zone.startsWith('plate-')) move(Number(payload.slice(6)), Number(zone.slice(6)));
   });
-  const one = <span style={{ fontSize: 34 }}>{t.emoji}</span>;
+  const basket = drag('basket', one, pile === 0);
 
   const big = Math.max(...plates) > 4 || t.n > 12;
   const text = state === 'ok' ? `Так! Кожному по ${plates[0]}` : state === 'uneven' ? 'Не однаково! Переклади' : withRest ? 'Розклади порівну, зайве лиши в кошику і тисни ✓' : 'Розклади порівну';
@@ -72,7 +84,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
     <TaskBubble text={text} onSay={() => sayUk('p_share', 'Розклади порівну!')}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', position: 'relative', zIndex: 1 }}>
         {/* кошик */}
-        <div data-drop="basket" data-testid="basket" {...(pile > 0 ? drag('basket', one) : {})} style={{ ...(pile > 0 ? drag('basket', one).style : {}), background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
+        <div data-drop="basket" data-testid="basket" {...basket} style={{ ...basket.style, background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
           {pile > 0 ? <Items emoji={t.emoji} n={pile} size={big ? 22 : 28} /> : <span style={{ fontSize: 15, fontWeight: 800, color: '#B08A4A' }}>порожньо</span>}
         </div>
         {/* тарілки */}
@@ -81,10 +93,11 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
             const odd = state === 'uneven' && p !== Math.min(...plates);
             // ряд із 5 має вміститись і на телефоні, і на планшеті
             const d = t.k === 3 ? 'min(124px, 27vw)' : 'min(140px, 36vw)';
+            const dnd = drag(`plate-${i}`, one, p === 0);
             return (
               <div key={`${ti}-${i}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => put(i, 1)} aria-label="покласти на тарілку" data-drop={`plate-${i}`} {...(p > 0 ? drag(`plate-${i}`, one) : {})}
-                  style={{ touchAction: 'none', width: d, height: d, borderRadius: '50%', border: 0, cursor: 'pointer', padding: 4,
+                <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => put(i, 1)} aria-label="покласти на тарілку" data-drop={`plate-${i}`} {...dnd}
+                  style={{ ...dnd.style, width: d, height: d, borderRadius: '50%', border: 0, cursor: 'pointer', padding: 4,
                     background: state === 'ok' ? '#DCF7E3' : '#fff', display: 'grid', placeItems: 'center',
                     boxShadow: `inset 0 0 0 7px ${state === 'ok' ? '#BFEBCB' : '#F2EADF'}, 0 6px 0 ${odd ? '#F59E0B' : '#EED9BF'}`,
                     animation: odd ? 'pk-shake .4s ease' : state === 'ok' ? 'pk-pop .45s ease-out' : undefined }}>

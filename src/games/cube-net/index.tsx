@@ -57,21 +57,23 @@ export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel
   return { difficulty, rounds };
 }
 
-/** Сторона клітинки: на вузькому телефоні менша — гра ще збільшується zoom-ом 1.25 (index.css), 4 клітинки мають влізти. */
-const CELL = 'min(68px, 13.5vw)';
+/** Сторона клітинки: на вузькому телефоні менша — гра ще збільшується zoom-ом 1.25 (index.css), 4 клітинки мають влізти.
+ *  У грі розгортка ще й у картці питання (.pk-card, zoom 1.45), разом ≈1.8 — тому там клітинка менша. */
+const CELL_INTRO = 'min(68px, 13.5vw)';
+const CELL_PLAY = 'min(68px, 8.5vw)';
 
 /** Клітинка розгортки. Питана грань підсвічена, решта — звичайні. */
-function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boolean; dim?: boolean }) {
-  if (!mark) return <span style={{ width: CELL, height: CELL }} />;
+function Cell({ mark, size, asked = false, dim = false }: { mark?: string; size: string; asked?: boolean; dim?: boolean }) {
+  if (!mark) return <span style={{ width: size, height: size }} />;
   return (
     <span
       style={{
-        width: CELL,
-        height: CELL,
+        width: size,
+        height: size,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 36,
+        fontSize: `calc(${size} * 0.53)`, // 36 px при клітинці 68 px; на телефоні менше разом із клітинкою
         borderRadius: 8,
         border: asked ? '3px solid var(--c-primary)' : '2px solid var(--c-line)',
         background: asked ? 'var(--c-primary-soft)' : 'var(--c-card)',
@@ -84,11 +86,11 @@ function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boo
 }
 
 /** Хрестоподібна розгортка: смуга a-b-c-d, top над b, bottom під b. */
-function NetView({ net, askFace }: { net: CubeNet; askFace?: FaceId }) {
+function NetView({ net, askFace, size = CELL_INTRO }: { net: CubeNet; askFace?: FaceId; size?: string }) {
   const row = (cells: (FaceId | null)[]) => (
     <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
       {cells.map((id, i) => (
-        <Cell key={i} mark={id ? net[id] : undefined} asked={!!id && id === askFace} />
+        <Cell key={i} mark={id ? net[id] : undefined} size={size} asked={!!id && id === askFace} />
       ))}
     </div>
   );
@@ -157,7 +159,7 @@ function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameC
   return (
     <>
       <PromptCard question={`Що буде навпроти ${net[askFace]}, якщо скласти куб?`} answerState={answerState}>
-        <NetView net={net} askFace={askFace} />
+        <NetView net={net} askFace={askFace} size={CELL_PLAY} />
       </PromptCard>
       <ChoiceGrid
         options={options.map((o) => ({ value: o, node: <span style={{ fontSize: 30 }}>{o}</span> }))}

@@ -27,7 +27,7 @@ import {
   type AnswerState,
   type LevelData,
   BOARD_DONE,
-  computeStars,
+  levelStars,
   unlockedAfter,
   type GameExplain,
 } from './types';
@@ -75,13 +75,13 @@ function reducer(state: ShellState, action: Action): ShellState {
     case 'ADVANCE': {
       const next = state.roundIndex + 1;
       if (next >= state.levelData.rounds.length) {
-        const stars = computeStars(state.mistakes, state.levelData.starRounds ?? state.levelData.rounds.length);
+        const stars = levelStars(state.mistakes, state.levelData);
         return { ...state, finished: true, stars, answerState: 'idle' };
       }
       return { ...state, roundIndex: next, answerState: 'idle' };
     }
     case 'FINISH': {
-      const stars = computeStars(state.mistakes, state.levelData.starRounds ?? state.levelData.rounds.length);
+      const stars = levelStars(state.mistakes, state.levelData);
       return { ...state, finished: true, stars, answerState: 'idle' };
     }
     case 'RESET':

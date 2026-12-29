@@ -73,7 +73,7 @@ function ExampleRow({ cells, ok, label }: { cells: (number | null)[]; ok: boolea
           {ok ? '✅' : '❌'}
         </span>
       </div>
-      <div style={{ fontSize: 16, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
+      <div style={{ fontSize: 17, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
     </div>
   );
 }
@@ -88,19 +88,15 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
       <div style={{ fontSize: 38, marginBottom: 4 }}>🔟</div>
       <h2 className="g-title" onClick={() => say?.()} style={{ fontSize: 24, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
       <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
-        Торкнись двох плиток. Якщо числа <b>однакові</b> або разом дають <b>10</b> — вони зникнуть.
+        Торкнись двох плиток: <b>однакові</b> або разом <b>10</b> — зникнуть.
       </p>
       <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
-        Це працює лише в одному рядку чи стовпчику — і тільки якщо між ними нічого немає.
+        Лише в рядку чи стовпчику, і між ними — порожньо.
       </p>
 
-      <ExampleRow cells={[4, 6]} ok label="4 і 6 разом дають 10 — можна!" />
-      <ExampleRow cells={[5, null, 5]} ok label="Між ними порожньо — теж можна!" />
-      <ExampleRow cells={[4, 7, 6]} ok={false} label="А тут заважає плитка між ними — ні" />
-
-      <p style={{ fontSize: 16, color: 'var(--c-mut)', fontWeight: 800, margin: '4px 0 16px' }}>
-        Мета: прибрати геть усі плитки з поля 🎯
-      </p>
+      <ExampleRow cells={[4, 6]} ok label="4 і 6 — це 10: можна" />
+      <ExampleRow cells={[5, null, 5]} ok label="Між ними порожньо: можна" />
+      <ExampleRow cells={[4, 7, 6]} ok={false} label="Заважає плитка: ні" />
 
       <button type="button" className="g-btn primary" onClick={onStart}>
         Почати гру 🎮
@@ -207,7 +203,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     }, MISTAKE_DELAY_MS);
   }
 
-  const cellPx = `min(88px, calc((min(100vw, 520px) - ${32 + (cols - 1) * 6}px) / ${cols}))`;
+  // поле збільшене zoom-ом 1.25 (index.css), тож ширину екрана ділимо на 1.25, інакше крайні стовпці за краєм телефона
+  const cellPx = `min(88px, calc((min(100vw / 1.25, 520px) - ${32 + (cols - 1) * 6}px) / ${cols}))`;
   const fontPx = cols <= 4 ? 34 : cols === 5 ? 30 : 26;
 
   if (showIntro) {

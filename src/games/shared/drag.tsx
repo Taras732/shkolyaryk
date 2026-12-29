@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { dropAt, isDrag, type Pt } from './drag-core';
 
 /**
@@ -14,7 +15,7 @@ export function useDrag(onDrop: (payload: string, zone: string | null) => void) 
   const drag = (payload: string, node: ReactNode, disabled = false) => ({
     style: { touchAction: disabled ? undefined : 'none', userSelect: 'none' } as CSSProperties,
     onPointerDown: (e: RPointerEvent<HTMLElement>) => {
-      if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (disabled || st.current || (e.pointerType === 'mouse' && e.button !== 0)) return; // другий палець не перебиває перший
       st.current = { id: e.pointerId, from: { x: e.clientX, y: e.clientY }, moved: false };
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* без захоплення теж працює */ }
     },
@@ -37,13 +38,21 @@ export function useDrag(onDrop: (payload: string, zone: string | null) => void) 
       onDrop(payload, dropAt(document.elementsFromPoint(e.clientX, e.clientY)));
     },
     onPointerCancel: () => { st.current = null; setGhost(null); },
+    // елемент зник посеред руху (гиря повернулась у лоток з новим завданням) — pointerup сюди вже не прийде
+    onLostPointerCapture: (e: RPointerEvent<HTMLElement>) => {
+      if (st.current?.id !== e.pointerId) return;
+      st.current = null;
+      setGhost(null);
+    },
     onClickCapture: (e: { stopPropagation: () => void }) => { if (swallow.current) e.stopPropagation(); },
   });
 
-  const ghostEl = ghost ? (
+  // у body, а не в грі: поле гри може мати zoom (index.css), і тоді left/top множились би, привид тікав від пальця
+  const ghostEl = ghost ? createPortal(
     <div aria-hidden style={{ position: 'fixed', left: ghost.pos.x, top: ghost.pos.y, transform: 'translate(-50%,-60%)', pointerEvents: 'none', zIndex: 1000, opacity: 0.92 }}>
       {ghost.node}
-    </div>
+    </div>,
+    document.body,
   ) : null;
 
   return { drag, ghostEl };
