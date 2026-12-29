@@ -14,11 +14,17 @@ const MONEY_STYLE: Record<number, { bg: string; coin: boolean }> = {
   100: { bg: '#9F7FBF', coin: false },
   200: { bg: '#7A9BBF', coin: false },
   500: { bg: '#BF8FA9', coin: false },
+  1000: { bg: '#8FB9B2', coin: false },
 };
+
+/** Стиль за номіналом: від 20 грн — купюра, навіть якщо номіналу немає в таблиці. */
+export function moneyStyle(value: number): { bg: string; coin: boolean } {
+  return MONEY_STYLE[value] ?? { bg: '#D9D9D9', coin: value < 20 };
+}
 
 function MoneyChip({ value, unit, size = 64 }: { value: number; unit: Unit; size?: number }) {
   const label = unit === 'kop' ? 'коп' : 'грн';
-  const s = MONEY_STYLE[value] ?? { bg: '#D9D9D9', coin: true };
+  const s = moneyStyle(value);
   if (s.coin) {
     return (
       <div

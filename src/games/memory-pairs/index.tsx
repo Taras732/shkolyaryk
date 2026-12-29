@@ -49,7 +49,7 @@ function generate(difficulty: Difficulty, level: ProfileLevel): LevelData<Payloa
     payload: { pairs, cards: buildCards(pairs) },
     answer: BOARD_DONE,
   };
-  return { difficulty, rounds: [round] };
+  return { difficulty, rounds: [round], starRounds: pairs };
 }
 
 /** Сітка: 8 карт → 4×2, 12 карт → 3×4, 16/20 карт → 4×4 / 4×5. */

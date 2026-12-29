@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PUZZLE_IMAGES, tileStyle } from '../shared/puzzle-images';
+import { fiveOf, useBoardProgress } from '../shared/preschool';
 import { LEVELS, isSolved, move, shuffleByMoves } from './core';
 
 interface Payload {
@@ -33,6 +34,9 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   const [moves, setMoves] = useState(0);
   const done = isSolved(board);
   const empty = n * n - 1;
+  const report = useBoardProgress();
+  const placed = board.filter((piece, pos) => piece === pos && piece !== empty).length;
+  useEffect(() => report(done ? 5 : Math.min(4, fiveOf(placed, n * n - 1))), [placed, done, n, report]);
 
   useEffect(() => {
     if (!done) return;

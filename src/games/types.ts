@@ -126,6 +126,8 @@ export interface Round<TPayload = unknown, TAnswer = unknown> {
 export interface LevelData<TPayload = unknown, TAnswer = unknown> {
   difficulty: Difficulty;
   rounds: Round<TPayload, TAnswer>[];
+  /** Для ігор з одним полем-раундом: скільки «завдань» у ньому (пар, слів) — від цього м'якший поріг зірок. */
+  starRounds?: number;
 }
 
 /** Стан фідбеку поточного раунду (для стилізації в компоненті гри). */

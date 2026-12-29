@@ -2,7 +2,7 @@ import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round }
 import { PromptCard, ChoiceGrid, randInt, shuffle } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
 
-type ColorId =
+export type ColorId =
   | 'red'
   | 'blue'
   | 'green'
@@ -65,6 +65,9 @@ const SIMILAR_GROUPS: ColorId[][] = [
   ['purple', 'pink'],
 ];
 
+/** Відтінки синього, які діти називають по-різному: у одному завданні лише один із них. */
+const BLUES: ColorId[] = ['blue', 'cyan', 'navy'];
+
 function similarSet(target: ColorId): Set<ColorId> {
   const set = new Set<ColorId>();
   for (const group of SIMILAR_GROUPS) {
@@ -88,13 +91,21 @@ function paramsFor(difficulty: Difficulty): LevelConfig {
 }
 
 /** Обрати відволікачі: близькі відтінки (diff3) або свідомо несхожі (diff1/2). */
-function pickDistractors(target: ColorId, pool: ColorId[], count: number, useSimilar: boolean): ColorId[] {
+export function pickDistractors(target: ColorId, pool: ColorId[], count: number, useSimilar: boolean): ColorId[] {
   const similar = similarSet(target);
   const rest = pool.filter((c) => c !== target);
   const primary = useSimilar ? rest.filter((c) => similar.has(c)) : rest.filter((c) => !similar.has(c));
   const secondary = useSimilar ? rest.filter((c) => !similar.has(c)) : rest.filter((c) => similar.has(c));
   const combined = shuffle(primary).concat(shuffle(secondary));
-  return combined.slice(0, count);
+  // синій / блакитний / темно-синій не стоять в одному завданні: дитина не мусить вгадувати межу відтінків
+  const out: ColorId[] = [];
+  for (const c of combined) {
+    if (out.length >= count) break;
+    if (BLUES.includes(target) && BLUES.includes(c)) continue;
+    if (BLUES.includes(c) && out.some((o) => BLUES.includes(o))) continue;
+    out.push(c);
+  }
+  return out;
 }
 
 interface Payload {

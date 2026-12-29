@@ -3,9 +3,10 @@ import { motion } from 'motion/react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
+import { Pic } from '../shared/pic';
 import { PictureCard, TaskBubble, useBoardProgress } from '../shared/preschool';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { ROUNDS, buildByLength, nextLength, type Task } from './core';
+import { ROUNDS, buildByLength, lengthFor, nextLength, type Task } from './core';
 
 /**
  * «Склади слово» (переробка 09.10.2026): картинка, слово звучить; внизу перемішані плитки —
@@ -49,10 +50,10 @@ function save(id: string, p: SbProgress) {
   }
 }
 
-function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
+function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
   const profileId = useProfileStore((st) => st.activeProfile?.id) ?? 'guest';
   const [, setProg] = useState<SbProgress>(() => load(profileId));
-  const [tasks] = useState<Task[]>(() => buildByLength(load(profileId).len));
+  const [tasks] = useState<Task[]>(() => buildByLength(lengthFor(round.payload.difficulty, load(profileId).len)));
   const [missed, setMissed] = useState(false); // у цьому слові була помилка
   const [idx, setIdx] = useState(0);
   const [placed, setPlaced] = useState<number[]>([]); // індекси плиток, що вже в клітинках
@@ -120,7 +121,7 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <TaskBubble text="Склади слово!" onSay={() => sayWord(task.entry.word)}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-          <PictureCard><span style={{ fontSize: 96, lineHeight: 1 }}>{task.entry.emoji}</span></PictureCard>
+          <PictureCard><Pic e={task.entry.emoji} size={96} /></PictureCard>
           {/* клітинки слова */}
           <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
             {parts.map((p, k) => {

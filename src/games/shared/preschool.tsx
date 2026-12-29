@@ -81,12 +81,12 @@ export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTo
         <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 21, lineHeight: 1.25, color: 'var(--c-ink)' }}>{text}</div>
         {say && <Speaker onClick={() => say()} />}
       </div>
-      <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         {sceneTop && <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>{sceneTop}</div>}
         {children ?? <img src={pet.img} alt="" style={{ height: '70%', maxHeight: 200, objectFit: 'contain' }} />}
         {children && peek && (
           <img src={pet.img} alt="" className="pk-anim"
-            style={{ position: 'absolute', right: -14, bottom: -18, width: 104, animation: 'pk-peek 3.5s ease-in-out infinite' }} />
+            style={{ position: 'absolute', right: -14, bottom: -18, width: 104, zIndex: -1, pointerEvents: 'none', animation: 'pk-peek 3.5s ease-in-out infinite' }} />
         )}
       </div>
     </div>
@@ -205,4 +205,10 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
     <button onClick={onClick} aria-label="Назад"
       style={{ width: 52, height: 52, borderRadius: 18, border: 0, background: '#fff', boxShadow: `0 4px 0 ${EDGE}`, fontSize: 22, color: '#B07A3C', cursor: 'pointer', fontWeight: 900 }}>✕</button>
   );
+}
+
+/** Скільки з 5 зірок прогресу заповнити, коли зроблено `part` із `total` (0…5, ціле). */
+export function fiveOf(part: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(5, Math.round((part / total) * 5)));
 }

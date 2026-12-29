@@ -102,3 +102,12 @@ export function buildTasks(d: Difficulty, rng: Rng = Math.random): Task[] {
     return { entry, tiles };
   });
 }
+
+/**
+ * Довжина слів для складності: 1 — як дитина дійшла сама (3 → 4 → 5); 2 — не менше 4 букв; 3 — 5 букв.
+ * Власний прогрес дитини вище за складність не знижується.
+ */
+export function lengthFor(d: Difficulty, stored: 3 | 4 | 5): 3 | 4 | 5 {
+  const min = d === 1 ? 3 : d === 2 ? 4 : 5;
+  return Math.max(stored, min) as 3 | 4 | 5;
+}

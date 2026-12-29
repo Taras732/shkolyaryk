@@ -1,6 +1,7 @@
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { PromptCard, ChoiceGrid, shuffle } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
+import { Pic } from '../shared/pic';
 import { CLOSE, MULTI, OPPOSITES, SWAPS } from './data';
 
 /**
@@ -76,7 +77,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
             <span style={WORD}>{p.word}</span>
           </div>
         </PromptCard>
-        <ChoiceGrid options={p.options.map((e) => ({ value: e, node: <span style={{ fontSize: 46, lineHeight: 1 }}>{e}</span> }))}
+        <ChoiceGrid options={p.options.map((e) => ({ value: e, node: <Pic e={e} size={46} /> }))}
           correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={3} />
       </>
     );
@@ -88,7 +89,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <PromptCard question={phrase.text} answerState={answerState} say={say} sayKey={round.id}>
           <div style={WORD}>{p.word}</div>
         </PromptCard>
-        <ChoiceGrid options={p.options.map((e) => ({ value: e, node: <span style={{ fontSize: 46, lineHeight: 1 }}>{e}</span> }))}
+        <ChoiceGrid options={p.options.map((e) => ({ value: e, node: <Pic e={e} size={46} /> }))}
           correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={3} />
       </>
     );
