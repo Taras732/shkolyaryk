@@ -27,12 +27,11 @@ test('pz-path (grade1): рівень 1, шлях із потрібною сум�
 
   // Помилка: перебір суми — «забагато», шлях скидається, гру не завершено.
   const over = find(grid, n, target, 'over');
-  if (over) {
-    for (const i of over) await cells.nth(i).click();
-    await expect(page.getByText(/забагато/)).toBeVisible();
-    await expect(page.getByText('…')).toBeVisible({ timeout: 3000 }); // шлях скинуто
-    await expect(finishButton(page)).toHaveCount(0);
-  }
+  expect(over, 'немає шляху з перебором суми').not.toBeNull();
+  for (const i of over!) await cells.nth(i).click();
+  await expect(page.getByText(/забагато/)).toBeVisible();
+  await expect(page.getByText('…')).toBeVisible({ timeout: 3000 }); // шлях скинуто
+  await expect(finishButton(page)).toHaveCount(0);
 
   const path = find(grid, n, target, 'exact')!;
   expect(path, 'розв’язку немає').not.toBeNull();
@@ -42,5 +41,5 @@ test('pz-path (grade1): рівень 1, шлях із потрібною сум�
   }
   await expect(page.getByText(new RegExp(`= ${target} 🎉`))).toBeVisible();
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
-  note('pz-path', info.project.name, { done: true, wrongChecked: !!over, target });
+  note('pz-path', info.project.name, { done: true, wrongChecked: true, target });
 });

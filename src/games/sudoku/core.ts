@@ -1,5 +1,3 @@
-import { fiveOf } from '../shared/preschool';
-
 export type Cell = number | null;
 export type Size = 4 | 6;
 
@@ -54,16 +52,4 @@ export function buildUniquePuzzle(solution: number[][], size: Size, givenCount: 
     else puzzle[r][c] = keep;
   }
   return puzzle;
-}
-
-/** Зірки судоку: частка порожніх клітинок, що вже заповнені правильно. */
-export function sudokuStars(grid: Cell[][], puzzle: Cell[][]): number {
-  let empty = 0;
-  let filled = 0;
-  puzzle.forEach((row, r) => row.forEach((v, c) => {
-    if (v !== null) return;
-    empty++;
-    if (grid[r][c] !== null) filled++;
-  }));
-  return fiveOf(filled, empty);
 }

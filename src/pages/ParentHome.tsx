@@ -111,7 +111,7 @@ export default function ParentHome() {
               <img src={AVATAR[child.avatar_id] ?? AVATAR.rabbit} alt="" style={{ width: 52, height: 52, objectFit: 'contain' }} />
               {profiles.length > 1 ? (
                 <select value={child.id} onChange={(e) => { setChildId(e.target.value); setCode(null); }}
-                  style={{ ...big, flex: 1, fontSize: 20, border: 0, background: 'transparent', color: 'var(--c-ink)', cursor: 'pointer', outline: 'none' }}>
+                  style={{ ...big, flex: 1, minHeight: 44, fontSize: 20, border: 0, background: 'transparent', color: 'var(--c-ink)', cursor: 'pointer', outline: 'none' }}>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.nickname}</option>)}
                 </select>
               ) : (

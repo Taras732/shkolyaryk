@@ -158,12 +158,12 @@ export default function Homework() {
                       </span>
                       <span style={{ fontSize: 11, fontWeight: 900, textTransform: 'uppercase', color: STATUS_COLOR[st] }}>{STATUS_LABEL[st]}</span>
                       {canSpeak() && (
-                        <button className="g-iconbtn" style={{ width: 34, height: 34 }} aria-label={`Послухати ${w.en}`} onClick={() => speak(w.en)}>
+                        <button className="g-iconbtn" style={{ width: 44, height: 44 }} aria-label={`Послухати ${w.en}`} onClick={() => speak(w.en)}>
                           🔊
                         </button>
                       )}
                       {!have && (
-                        <button className="g-iconbtn" style={{ width: 34, height: 34 }} aria-label={`Додати ${w.en} у словник`} onClick={() => addWord(w)}>
+                        <button className="g-iconbtn" style={{ width: 44, height: 44 }} aria-label={`Додати ${w.en} у словник`} onClick={() => addWord(w)}>
                           ＋
                         </button>
                       )}

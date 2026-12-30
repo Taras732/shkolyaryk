@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { randInt, shuffle } from '../shared/ui';
-import { useBoardProgress } from '../shared/preschool';
-import { magicStars } from './core';
+import { filledStars, useBoardProgress } from '../shared/preschool';
 
 type Cell = number | null;
 
@@ -95,7 +94,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const [busy, setBusy] = useState(false);
   const doneRef = useRef(false);
   const report = useBoardProgress();
-  useEffect(() => report(magicStars(puzzle, grid)), [puzzle, grid, report]);
+  useEffect(() => report(filledStars(puzzle, grid)), [puzzle, grid, report]);
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;
 

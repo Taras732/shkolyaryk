@@ -212,3 +212,20 @@ export function fiveOf(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.max(0, Math.min(5, Math.round((part / total) * 5)));
 }
+
+/** Як `fiveOf`, але для поля, яке доводять до кінця: п'ята зірка лише коли зроблено все (17 з 18 — ще 4). */
+export function boardStars(part: number, total: number): number {
+  return total > 0 && part >= total ? 5 : Math.min(4, fiveOf(part, total));
+}
+
+/** Зірки сітки-головоломки: скільки порожніх клітинок `puzzle` уже заповнено в `grid`. */
+export function filledStars(puzzle: (number | null)[][], grid: (number | null)[][]): number {
+  let empty = 0;
+  let filled = 0;
+  puzzle.forEach((row, r) => row.forEach((v, c) => {
+    if (v !== null) return;
+    empty++;
+    if (grid[r][c] !== null) filled++;
+  }));
+  return boardStars(filled, empty);
+}

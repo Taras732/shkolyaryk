@@ -1,6 +1,6 @@
-import { fiveOf } from '../shared/preschool';
+import { boardStars } from '../shared/preschool';
 
-/** Зірки прогресу: скільки плиток уже прибрано з поля. */
+/** Зірки прогресу: скільки плиток уже прибрано з поля; п'ята — лише коли поле чисте. */
 export function tilesStars(total: number, remaining: number): number {
-  return fiveOf(total - remaining, total);
+  return boardStars(total - remaining, total);
 }

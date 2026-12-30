@@ -7,7 +7,6 @@ test('life-scenarios (preschool): рівень 1 до фінішу', async ({ pa
   await page.getByRole('button', { name: /Почати/ }).click();
   let wrongChecked = false, shot = false, rounds = 5;
   for (let i = 0; i < 5; i++) {
-    await expect(page.getByText(/Послухати/).first().or(page.locator('body'))).toBeVisible();
     await page.waitForFunction((all) => all.some((t) => document.body.innerText.includes(t)), SCENARIOS.map((s) => s.situation));
     const body = await page.locator('body').innerText();
     const sc = SCENARIOS.find((s) => body.includes(s.situation));

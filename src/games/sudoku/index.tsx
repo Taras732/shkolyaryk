@@ -4,8 +4,8 @@ import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round }
 import { BOARD_DONE } from '../types';
 import { shuffle } from '../shared/ui';
 
-import { useBoardProgress } from '../shared/preschool';
-import { boxDims, buildUniquePuzzle, sudokuStars, type Cell, type Size } from './core';
+import { filledStars, useBoardProgress } from '../shared/preschool';
+import { boxDims, buildUniquePuzzle, type Cell, type Size } from './core';
 
 interface Payload {
   size: Size;
@@ -89,7 +89,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const say = useInstruction('sudoku');
   const doneRef = useRef(false);
   const report = useBoardProgress();
-  const stars = sudokuStars(grid, puzzle);
+  const stars = filledStars(puzzle, grid);
   useEffect(() => report(stars), [stars, report]);
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;

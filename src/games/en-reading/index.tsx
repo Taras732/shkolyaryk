@@ -65,7 +65,7 @@ function Session({ quiz: initial, onRecord, onMistake, onDone }: { quiz: Questio
   const q = queue[idx];
   const correct = picked === q?.answer;
   const report = useBoardProgress();
-  useEffect(() => report(sessionStars(idx, queue.length)), [idx, queue.length, report]);
+  useEffect(() => report(sessionStars(idx, initial.length)), [idx, initial.length, report]);
 
   useEffect(() => {
     if (q?.mode === 'listen') speak(q.say);

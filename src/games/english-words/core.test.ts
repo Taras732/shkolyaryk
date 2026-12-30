@@ -91,4 +91,8 @@ describe('english-words: зірки прогресу сесії', () => {
     expect(sessionStars(10, 10)).toBe(4);
     expect(sessionStars(0, 0)).toBe(0);
   });
+
+  it('sessionStars: повтори після помилок (idx більший за стартову чергу) не дають п\'ятої зірки', () => {
+    expect(sessionStars(12, 10)).toBe(4);
+  });
 });

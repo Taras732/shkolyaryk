@@ -197,7 +197,7 @@ function QuizRun({
   const q = queue[idx];
   const correct = picked === q?.word.en;
   const report = useBoardProgress();
-  useEffect(() => report(sessionStars(idx, queue.length)), [idx, queue.length, report]);
+  useEffect(() => report(sessionStars(idx, initial.length)), [idx, initial.length, report]);
 
   useEffect(() => {
     if (q?.mode === 'listen') speak(q.word.en);

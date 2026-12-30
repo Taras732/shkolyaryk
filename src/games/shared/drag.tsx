@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { dropAt, isDrag, isOrphaned, type Pt } from './drag-core';
+import { dropAt, isDrag, type Pt } from './drag-core';
 
 /**
  * Перетягування пальцем. Дотик без руху лишається звичайним кліком (запасний спосіб),
@@ -8,17 +8,16 @@ import { dropAt, isDrag, isOrphaned, type Pt } from './drag-core';
  */
 export function useDrag(onDrop: (payload: string, zone: string | null) => void) {
   const [ghost, setGhost] = useState<{ pos: Pt; node: ReactNode } | null>(null);
-  const st = useRef<{ id: number; from: Pt; moved: boolean; el: Element } | null>(null);
+  const st = useRef<{ id: number; from: Pt; moved: boolean } | null>(null);
   const swallow = useRef(false);
 
   /** payload — що несемо; node — що малювати під пальцем. */
   const drag = (payload: string, node: ReactNode, disabled = false) => ({
     style: { touchAction: disabled ? undefined : 'none', userSelect: 'none' } as CSSProperties,
     onPointerDown: (e: RPointerEvent<HTMLElement>) => {
-      if (isOrphaned(st.current)) { st.current = null; setGhost(null); } // предмет зник посеред попереднього руху
       if (disabled || st.current || (e.pointerType === 'mouse' && e.button !== 0)) return; // другий палець не перебиває перший
       const id = e.pointerId;
-      st.current = { id, from: { x: e.clientX, y: e.clientY }, moved: false, el: e.currentTarget };
+      st.current = { id, from: { x: e.clientX, y: e.clientY }, moved: false };
       // якщо предмет розмонтують, pointerup на нього не прийде: слухаємо вікно й відпускаємо стан самі
       const release = (ev: PointerEvent) => {
         if (ev.pointerId !== id) return;

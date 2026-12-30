@@ -146,7 +146,10 @@ export function buildQuiz(words: Word[], difficulty: Difficulty, dict: Dict, rng
   }));
 }
 
-/** Зірки прогресу сесії: `idx` питань пройдено з `len` (повтори після помилок подовжують чергу). П'ята зірка — лише на фініші. */
-export function sessionStars(idx: number, len: number): number {
-  return Math.min(4, fiveOf(idx, len));
+/**
+ * Зірки прогресу сесії: `idx` питань пройдено з `firstLen` — довжини черги на старті.
+ * Повтори після помилок подовжують чергу, але зірки рахуємо від стартової довжини, щоб вони не зменшувались. П'ята — лише на фініші.
+ */
+export function sessionStars(idx: number, firstLen: number): number {
+  return Math.min(4, fiveOf(idx, firstLen));
 }

@@ -42,9 +42,8 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
   });
   const [face, setFace] = useState<Face>('smile');
   const report = useBoardProgress();
-  const slotsAvailable = new Set(items.filter((id) => ITEMS[id]).map((id) => ITEMS[id].slot)).size;
-  const worn = (Object.keys(outfit) as Slot[]).filter((s) => outfit[s]).length;
-  useEffect(() => report(dressStars(worn, slotsAvailable)), [worn, slotsAvailable, report]);
+  const stars = dressStars(outfit, Object.fromEntries(items.filter((id) => ITEMS[id]).map((id) => [id, ITEMS[id].slot])));
+  useEffect(() => report(stars), [stars, report]);
   useEffect(() => {
     const t = window.setTimeout(() => sayUk(own.length ? 'dress.hello' : 'dress.hello_empty', own.length ? 'Одягни мене!' : 'Одягни мене! Ще речі — у грі «Що вдягнути?»'), 400);
     return () => window.clearTimeout(t);

@@ -97,3 +97,36 @@ test('pz-share: предмет можна перекласти з тарілки
   await expect.poll(() => count(plates.first())).toBe(1);
   await expect.poll(() => count(plates.nth(1))).toBe(1);
 });
+
+test('pz-scales: предмет зник посеред руху — наступне перетягування працює', async ({ page }) => {
+  await openGame(page, 'grade3', 'pz-scales');
+  const tray = page.getByTestId('tray');
+  const right = page.getByTestId('pan-right');
+  const weights = tray.getByRole('button', { name: /кг/ });
+  await expect(weights.first()).toBeVisible();
+  const total = await weights.count();
+  const from = await center(weights.first());
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  await touch('touchStart', from);
+  for (let k = 1; k <= 4; k++) { await touch('touchMove', { x: from.x + k * 10, y: from.y - k * 10 }); await page.waitForTimeout(16); }
+  const ghost = page.locator('div[aria-hidden][style*="position: fixed"]').filter({ hasText: 'кг' });
+  await expect(ghost).toHaveCount(1);
+  // предмет зникає з DOM посеред руху (як при зміні завдання); потім повертаємо вузол, щоб React не загубив його
+  await weights.first().evaluate((el) => {
+    const w = window as unknown as { __gone: [Node, Node | null, Node] };
+    w.__gone = [el.parentNode!, el.nextSibling, el];
+    el.remove();
+  });
+  await touch('touchEnd');
+  await page.evaluate(() => {
+    const [parent, next, el] = (window as unknown as { __gone: [Node, Node | null, Node] }).__gone;
+    parent.insertBefore(el, next);
+  });
+  await cdp.detach();
+  await expect(ghost).toHaveCount(0);
+  await drag(page, weights.nth(1), right);
+  await expect(right.getByRole('button', { name: /кг/ })).toHaveCount(1);
+  await expect(weights).toHaveCount(total - 1);
+});
