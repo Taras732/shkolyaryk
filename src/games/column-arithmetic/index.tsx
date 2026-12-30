@@ -119,8 +119,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
           textAlign: 'center',
           fontSize: 14,
           fontWeight: 700,
-          minHeight: 20,
-          margin: '2px 0 12px',
+          minHeight: 18,
+          margin: '0 0 6px',
           color: revealColor,
         }}
       >
