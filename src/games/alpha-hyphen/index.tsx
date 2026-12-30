@@ -116,7 +116,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   if (p.mode === 'alpha') {
     return (
       <>
-        <PromptCard question={phrase.text} answerState={answerState} say={say} sayKey={round.id}>
+        <PromptCard peek={false} question={phrase.text} answerState={answerState} say={say} sayKey={round.id}>
           <div style={{ fontSize: 13, color: 'var(--c-mut)', textAlign: 'center' }}>Торкайся слів по черзі: перше за алфавітом — першим</div>
         </PromptCard>
         <AlphaBoard key={round.id} words={p.words} disabled={disabled} onDone={onAnswer} />

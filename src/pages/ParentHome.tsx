@@ -90,7 +90,7 @@ export default function ParentHome() {
     <div style={{ width: '100%', minHeight: '100dvh', background: SKY }}>
       <div className="tab-zoom" style={{ maxWidth: 520, margin: '0 auto', padding: '14px 16px 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/hub')} aria-label="Назад" style={{ ...big, border: 0, background: 'none', fontSize: 22, color: 'var(--c-mut)', cursor: 'pointer' }}>←</button>
+          <button onClick={() => navigate('/hub')} aria-label="Назад" style={{ ...big, minWidth: 44, minHeight: 44, border: 0, background: 'none', fontSize: 22, color: 'var(--c-mut)', cursor: 'pointer' }}>←</button>
           <div style={{ ...big, fontSize: 24, color: 'var(--c-ink)', flex: 1 }}>Батькам</div>
         </div>
 

@@ -386,15 +386,15 @@ export default function Family() {
                     aria-label="Клас"
                     value={profileClass(child)}
                     onChange={(e) => setProfileClass(child.id, e.target.value as ClassLevel, user?.id)}
-                    style={{ ...small, border: '1px solid var(--c-line)', borderRadius: 8, padding: '2px 6px', background: '#fff', fontFamily: 'inherit' }}
+                    style={{ ...small, border: '1px solid var(--c-line)', borderRadius: 8, padding: '2px 6px', minHeight: 44, background: '#fff', fontFamily: 'inherit' }}
                   >
                     {CLASS_LEVELS.map((c) => <option key={c} value={c}>{CLASS_META[c].title}</option>)}
                   </select>
                 </span>
-                <button className="g-btn ghost" style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }} onClick={() => navigate(`/sheet/${child.id}`)}>
+                <button className="g-btn ghost" style={{ width: 'auto', minHeight: 44, padding: '8px 12px', fontSize: 13 }} onClick={() => navigate(`/sheet/${child.id}`)}>
                   🖨️ Аркуш
                 </button>
-                <button className="g-btn soft" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => setOpen(open === child.id ? null : child.id)}>
+                <button className="g-btn soft" style={{ width: 'auto', minHeight: 44, padding: '8px 14px', fontSize: 13 }} onClick={() => setOpen(open === child.id ? null : child.id)}>
                   {open === child.id ? 'Згорнути' : '⚙️ План'}
                 </button>
               </div>

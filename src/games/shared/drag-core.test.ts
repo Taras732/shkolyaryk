@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropAt, dropValue, isDrag } from './drag-core';
+import { dropAt, dropValue, isDrag, isOrphaned } from './drag-core';
 
 describe('drag-core', () => {
   it('дотик без руху — не перетягування', () => {
@@ -14,5 +14,10 @@ describe('drag-core', () => {
     expect(dropValue(outer)).toBeNull();
     expect(dropAt([outer, inner])).toBe('1');
     expect(dropAt([outer])).toBeNull();
+  });
+  it('рух, чий предмет зник з екрана, вважається покинутим і не блокує нові', () => {
+    expect(isOrphaned(null)).toBe(false);
+    expect(isOrphaned({ el: { isConnected: true } })).toBe(false);
+    expect(isOrphaned({ el: { isConnected: false } })).toBe(true);
   });
 });

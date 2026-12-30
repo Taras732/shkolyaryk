@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   GameDefinition,
   GameComponentProps,
@@ -153,6 +153,10 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
 function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { net, askFace, options } = round.payload;
   const [showIntro, setShowIntro] = useState(roundIndex === 0);
+  // кнопка «Спробувати» стоїть унизу вступу: поле гри лишалось прокрученим, і питання ховалось під верхньою панеллю
+  useEffect(() => {
+    if (!showIntro) document.querySelector('.g-body')?.scrollTo?.(0, 0);
+  }, [showIntro]);
 
   if (showIntro) return <RulesIntro onStart={() => setShowIntro(false)} />;
 

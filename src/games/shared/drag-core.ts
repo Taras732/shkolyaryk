@@ -23,3 +23,8 @@ export function dropAt(stack: Element[]): string | null {
   }
   return null;
 }
+
+/** Стан руху без живого елемента (предмет зник посеред руху): pointerup йому вже не прийде, такий стан не тримаємо. */
+export function isOrphaned(active: { el: { isConnected: boolean } } | null): boolean {
+  return active !== null && !active.el.isConnected;
+}

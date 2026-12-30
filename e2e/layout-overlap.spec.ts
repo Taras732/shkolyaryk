@@ -56,3 +56,21 @@ test('compare: 5 предметів лежать на килимку', async ({ 
     expect(bad.out, 'предметів за краєм килимка').toBe(0);
   }
 });
+
+// Ніч 5: у alpha-hyphen і column-arithmetic (2 клас) звірятко з кутка накладалось на картку з підказкою.
+for (const id of ['alpha-hyphen', 'column-arithmetic']) {
+  test(`${id}: звірятко не накладається на картку`, async ({ page }, info) => {
+    await asChild(page, 'grade2');
+    await page.goto(`/game/${id}`);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `docs/night/shots/${id}-pet-${info.project.name}-after.png` });
+    const hits = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('.pk-card')].map((c) => c.getBoundingClientRect());
+      return [...document.querySelectorAll('img.pk-anim')].filter((p) => {
+        const b = p.getBoundingClientRect();
+        return cards.some((c) => b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top);
+      }).length;
+    });
+    expect(hits, 'звірят на картці').toBe(0);
+  });
+}

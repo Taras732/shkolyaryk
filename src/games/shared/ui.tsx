@@ -11,6 +11,7 @@ export function PromptCard({
   say,
   sayKey,
   plain,
+  peek = true,
 }: {
   question: string;
   answerState: AnswerState;
@@ -22,6 +23,8 @@ export function PromptCard({
   sayKey?: string | number;
   /** true — завжди звичайна картка, без сцени й звірятка (довгий текст умови не має ні з чим перекриватись). */
   plain?: boolean;
+  /** false — звірятко з кутка не показувати (велика картка з вмістом накладалась на нього). */
+  peek?: boolean;
 }) {
   const kids = useKidsLook() && !plain;
   const spoken = useInstruction(question, say);
@@ -30,7 +33,7 @@ export function PromptCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
   if (kids) {
-    return <TaskBubble text={question} onSay={spoken ? () => spoken(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
+    return <TaskBubble peek={peek} text={question} onSay={spoken ? () => spoken(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
   return (
     <div className={`g-card${answerState === 'incorrect' ? ' shake' : ''}`} style={{ marginBottom: 18 }}>

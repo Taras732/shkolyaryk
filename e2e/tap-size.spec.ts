@@ -1,0 +1,27 @@
+import { asChild, test, expect } from './app';
+
+// Ніч 5: кнопки «назад», «План», «Аркуш», вибір класу на старих екранах були нижчі за 44 px.
+async function passGate(page: import('@playwright/test').Page) {
+  const q = await page.getByText(/^\d+ [×+] \d+ = \?$/).innerText();
+  const [a, op, b] = q.replace(' = ?', '').split(' ');
+  await page.getByPlaceholder('Введіть число').fill(String(op === '×' ? +a * +b : +a + +b));
+  await page.getByPlaceholder('Введіть число').press('Enter');
+}
+
+for (const r of ['parents', 'family', 'after-school', 'homework']) {
+  test(`/${r}: кнопки не менші за 44 px`, async ({ page }, info) => {
+    await asChild(page, 'grade2');
+    await page.goto(`/${r}`);
+    if (r === 'family') {
+      await passGate(page);
+      await expect(page.getByRole('button', { name: /План/ })).toBeVisible();
+    }
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `docs/night/shots/tap-${r}-${info.project.name}-after.png`, fullPage: true });
+    const small = await page.evaluate(() => [...document.querySelectorAll('button, a, select')]
+      .filter((e) => !e.closest('[data-dev]') && (e.textContent || '').trim() !== 'DEV') // плашка DEV є лише на localhost
+      .map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 25), w: Math.round(b.width), h: Math.round(b.height) }; })
+      .filter((x) => x.w > 0 && x.h > 0 && (x.w < 43.5 || x.h < 43.5)));
+    expect(small, 'елементи менші за 44 px').toEqual([]);
+  });
+}

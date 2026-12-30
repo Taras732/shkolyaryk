@@ -303,7 +303,7 @@ body {
   padding: 14px 16px 6px;
 }
 .g-iconbtn {
-  width: 40px; height: 40px; flex-shrink: 0;
+  width: 44px; height: 44px; flex-shrink: 0; /* не менше 44 px під палець */
   border-radius: 12px;
   border: 1px solid var(--c-line);
   background: var(--c-card);
