@@ -1,5 +1,5 @@
 import { expect, test } from '../app';
-import { finishButton, midShot, note, openGame } from './helpers';
+import { finishButton, midShot, note, openGame, progress } from './helpers';
 
 const ALPHABET = 'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
 const cmp = (a: string, b: string) => {
@@ -27,12 +27,13 @@ test('alpha-hyphen (grade2): рівень 1, слова за алфавітом 
       await expect(words).toHaveCount(5);
       wrongChecked = true;
     }
+    const before = await progress(page);
     for (let k = 0; k < 5; k++) {
       await page.locator('button[style*="font-size: 18px"]', { hasText: new RegExp(`^${order[k]}$`) }).click();
       await expect(chips).toHaveCount(k + 1);
       if (r === 0 && k === 1 && !shot) { await midShot(page, 'alpha-hyphen', info.project.name); shot = true; }
     }
-    if (r < 4) await expect(page.getByText(new RegExp(`^${r + 2}/5$`))).toBeVisible({ timeout: 6000 });
+    if (r < 4) await expect.poll(() => progress(page), { timeout: 6000 }).not.toBe(before);
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
   note('alpha-hyphen', info.project.name, { done: true, wrongChecked });

@@ -23,12 +23,12 @@
 - [x] Те саме правило щодо тупиків (тупиків не знайдено, ігри не змінювались)
 
 ### Task 3: Сценарії — слова й логіка
-- [ ] `life-scenarios`, `syllable-words`, `en-reading`, `english-words`, `logic-sequences`, `uk-letters`
-- [ ] `npm run e2e:solve` зелений цілком
+- [x] `life-scenarios`, `syllable-words`, `en-reading`, `english-words`, `logic-sequences`, `uk-letters`
+- [x] `npm run e2e:solve` зелений цілком (112 passed)
 
 ### Task 4: Зірки прогресу — перша половина
-- [ ] `breathing`, `coloring`, `dress-friend`, `en-reading`, `english-words`, `magic-square`, `number-tiles`
-- [ ] Використати `useBoardProgress` або `fiveOf(part, total)` з `shared/preschool.tsx`; тест на кожну гру
+- [x] `breathing`, `coloring`, `dress-friend`, `en-reading`, `english-words`, `magic-square`, `number-tiles`
+- [x] Використати `useBoardProgress` або `fiveOf(part, total)` з `shared/preschool.tsx`; тест на кожну гру (тести на чисті функції *-core.ts / stars.ts; React-тестів у проєкті немає)
 
 ### Task 5: Зірки прогресу — друга половина
 - [ ] `plant-grow`, `puzzles`, `pysanka`, `sink-float`, `sudoku`, `ua-symbols`, `uk-reading`

@@ -12,6 +12,8 @@ import {
   reshuffleStuck,
   fuzzCheck,
 } from './generate';
+import { useBoardProgress } from '../shared/preschool';
+import { tilesStars } from './stars';
 
 interface Payload {
   rows: number;
@@ -121,6 +123,9 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     [round.payload.grid],
   );
   const remaining = useMemo(() => grid.reduce((n, row) => n + row.filter((v) => v !== null).length, 0), [grid]);
+
+  const report = useBoardProgress();
+  useEffect(() => report(tilesStars(total, remaining)), [total, remaining, report]);
 
   // Поле чисте — гру пройдено.
   useEffect(() => {

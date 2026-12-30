@@ -11,11 +11,13 @@ export async function openGame(page: Page, cl: ClassLevel, id: string) {
   await expect(page.getByRole('button').nth(1)).toBeVisible();
 }
 
-/** Прогрес раунду: морквинки (дошкілля) або «1/5» (школа). Зростає лише після правильної відповіді. */
+/** Прогрес раунду: морквинки (дошкілля, 1 клас), зірки (2–4 клас) або «1/5» (школа). Зростає лише після правильної відповіді. */
 export async function progress(page: Page): Promise<string> {
   return page.evaluate(() => {
-    const carrots = [...document.querySelectorAll('span')]
-      .filter((s) => s.textContent === '🥕' && getComputedStyle(s).opacity === '1').length;
+    // рядок прогресу оболонки: рівно 5 однакових відміток (🥕 або ⭐); поодинокі ⭐ ефектів не рахуємо
+    const bar = [...document.querySelectorAll('div')].find((d) => d.children.length === 5
+      && [...d.children].every((c) => c.tagName === 'SPAN' && /^(🥕|⭐)$/.test(c.textContent ?? '')));
+    const carrots = bar ? [...bar.children].filter((s) => getComputedStyle(s).opacity === '1').length : 0;
     const count = document.querySelector('.g-count')?.textContent ?? '';
     return `${carrots}|${count}`;
   });

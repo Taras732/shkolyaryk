@@ -3,7 +3,8 @@ import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { dressStars } from './core';
 import PetPuppet from '@/pets/PetPuppet';
 import { usePet } from '@/pets/pets';
 import { useProfileStore } from '@/stores/useProfileStore';
@@ -40,6 +41,10 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
     try { return JSON.parse(localStorage.getItem(okey(profileId)) ?? '{}'); } catch { return {} as Record<Slot, string | undefined>; }
   });
   const [face, setFace] = useState<Face>('smile');
+  const report = useBoardProgress();
+  const slotsAvailable = new Set(items.filter((id) => ITEMS[id]).map((id) => ITEMS[id].slot)).size;
+  const worn = (Object.keys(outfit) as Slot[]).filter((s) => outfit[s]).length;
+  useEffect(() => report(dressStars(worn, slotsAvailable)), [worn, slotsAvailable, report]);
   useEffect(() => {
     const t = window.setTimeout(() => sayUk(own.length ? 'dress.hello' : 'dress.hello_empty', own.length ? 'Одягни мене!' : 'Одягни мене! Ще речі — у грі «Що вдягнути?»'), 400);
     return () => window.clearTimeout(t);

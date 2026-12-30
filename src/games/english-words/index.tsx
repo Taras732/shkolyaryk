@@ -7,6 +7,7 @@ import {
   REVIEW_MAX,
   allWords,
   buildQuiz,
+  sessionStars,
   counts,
   dueWords,
   newWords,
@@ -18,6 +19,7 @@ import {
 } from './core';
 import { loadDict, saveDict } from './storage';
 import { canSpeak, speak } from './speech';
+import { useBoardProgress } from '../shared/preschool';
 
 interface BoardPayload {
   difficulty: Difficulty;
@@ -194,6 +196,8 @@ function QuizRun({
   const [picked, setPicked] = useState<string | null>(null);
   const q = queue[idx];
   const correct = picked === q?.word.en;
+  const report = useBoardProgress();
+  useEffect(() => report(sessionStars(idx, queue.length)), [idx, queue.length, report]);
 
   useEffect(() => {
     if (q?.mode === 'listen') speak(q.word.en);

@@ -3,7 +3,8 @@ import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round }
 import { BOARD_DONE } from '../types';
 import { PromptCard } from '../shared/ui';
 import { sayUk } from '../shared/uk-audio';
-import { usePreschool } from '../shared/preschool';
+import { usePreschool, useBoardProgress } from '../shared/preschool';
+import { breathingStars } from './core';
 
 type Answer = typeof BOARD_DONE;
 
@@ -30,6 +31,9 @@ function Component({ round, answerState, onAnswer }: GameComponentProps<Payload,
   const { cycles } = round.payload;
   const [phase, setPhase] = useState<'inhale' | 'exhale'>('inhale');
   const preschool = usePreschool();
+  const report = useBoardProgress();
+  const [passed, setPassed] = useState(0);
+  useEffect(() => report(breathingStars(passed, cycles)), [passed, cycles, report]);
   // дошкільня не читає «Вдих… / Видих…» — фаза звучить (10.10)
   useEffect(() => { if (preschool) sayUk(phase === 'inhale' ? 'br_in' : 'br_out', phase === 'inhale' ? 'Вдих…' : 'Видих…'); }, [phase, preschool]);
 
@@ -40,11 +44,13 @@ function Component({ round, answerState, onAnswer }: GameComponentProps<Payload,
     let timerId = 0;
 
     setPhase('inhale');
+    setPassed(0);
 
     function tick() {
       timerId = window.setTimeout(() => {
         if (cancelled) return;
         i += 1;
+        setPassed(i);
         if (i >= total) {
           onAnswer(BOARD_DONE);
           return;

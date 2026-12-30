@@ -1,5 +1,6 @@
 import type { Difficulty } from '../types';
 import { WORDS, type Word } from './words';
+import { fiveOf } from '../shared/preschool';
 
 /**
  * «Мої слова» — особистий словник англійської з інтервальним повтором.
@@ -143,4 +144,9 @@ export function buildQuiz(words: Word[], difficulty: Difficulty, dict: Dict, rng
     mode: modes[i % modes.length],
     options: shuffle([word, ...distractors(word, pool, rng)], rng),
   }));
+}
+
+/** Зірки прогресу сесії: `idx` питань пройдено з `len` (повтори після помилок подовжують чергу). П'ята зірка — лише на фініші. */
+export function sessionStars(idx: number, len: number): number {
+  return Math.min(4, fiveOf(idx, len));
 }

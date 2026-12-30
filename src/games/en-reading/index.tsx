@@ -3,6 +3,8 @@ import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData }
 import { BOARD_DONE } from '../types';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { speak } from '../english-words/speech';
+import { sessionStars } from '../english-words/core';
+import { useBoardProgress } from '../shared/preschool';
 import { CVC, LETTERS } from './data';
 import { SESSION, buildSession, knownCount, record, type Question, type ReadingProgress } from './core';
 
@@ -62,6 +64,8 @@ function Session({ quiz: initial, onRecord, onMistake, onDone }: { quiz: Questio
   const [picked, setPicked] = useState<string | null>(null);
   const q = queue[idx];
   const correct = picked === q?.answer;
+  const report = useBoardProgress();
+  useEffect(() => report(sessionStars(idx, queue.length)), [idx, queue.length, report]);
 
   useEffect(() => {
     if (q?.mode === 'listen') speak(q.say);

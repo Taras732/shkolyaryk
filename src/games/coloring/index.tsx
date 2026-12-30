@@ -3,7 +3,8 @@ import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { coloringStars } from './core';
 import { useProfileStore } from '@/stores/useProfileStore';
 
 /**
@@ -64,6 +65,8 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
   const pic = PICTURES.find((p) => p.id === picId)!;
   const [fill, setFill] = useState<Record<string, string>>({});
   const [color, setColor] = useState(PALETTE[0]);
+  const report = useBoardProgress();
+  useEffect(() => report(coloringStars(fill, pic.regions.map((r) => r.id))), [fill, pic, report]);
   useEffect(() => {
     try { setFill(JSON.parse(localStorage.getItem(key(profileId, picId)) ?? '{}')); } catch { setFill({}); }
   }, [profileId, picId]);

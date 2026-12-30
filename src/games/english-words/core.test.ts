@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DAY, KNOWN_BOX, NEW_PER_LESSON, addCustom, buildQuiz, counts, distractors, dueWords, emptyDict, newWords, record, statusOf } from './core';
+import { DAY, KNOWN_BOX, NEW_PER_LESSON, addCustom, buildQuiz, counts, distractors, dueWords, emptyDict, newWords, record, sessionStars, statusOf } from './core';
 import { WORDS } from './words';
 
 const seeded = (seed: number) => () => {
@@ -81,5 +81,14 @@ describe('english-words: питання', () => {
     d = addCustom(d, { en: 'cat', ua: 'кіт', emoji: '🐱' });
     expect(d.custom).toHaveLength(1);
     expect(counts(d).new).toBe(WORDS.length + 1);
+  });
+});
+
+describe('english-words: зірки прогресу сесії', () => {
+  it('росте з питаннями, п’ята зірка лише на фініші', () => {
+    expect(sessionStars(0, 10)).toBe(0);
+    expect(sessionStars(5, 10)).toBe(3);
+    expect(sessionStars(10, 10)).toBe(4);
+    expect(sessionStars(0, 0)).toBe(0);
   });
 });

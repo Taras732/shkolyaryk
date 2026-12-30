@@ -13,7 +13,7 @@ test('column-arithmetic (grade2): рівень 1 до фінішу', async ({ pa
     await expect(page.getByText('Починай з одиниць')).toBeVisible();
     // два рядки стовпчика: числа, у другому знак дії першим символом
     const rows = await page.locator('div[style*="justify-content: center"][style*="gap: 4px"]').evaluateAll(
-      (els) => els.slice(0, 2).map((e) => (e.textContent ?? '').trim()));
+      (els) => els.map((e) => (e.textContent ?? '').trim()).filter((t) => /^[+−-]?\d+$/.test(t)).slice(0, 2)); // без рядка зірок прогресу
     const a = Number(rows[0]);
     const op = rows[1][0];
     const b = Number(rows[1].slice(1));
