@@ -1,3 +1,4 @@
+import { fiveOf } from '../shared/preschool';
 import type { Difficulty } from '../types';
 import { TEXTS, wordCount, type ReadingText } from './texts';
 
@@ -49,4 +50,10 @@ export function readingSummary(log: ReadingLog, since: number): { texts: number;
     correct: all.reduce((s, r) => s + r.correct, 0),
     total: all.reduce((s, r) => s + r.total, 0),
   };
+}
+
+/** Зірки читання: крок 0 — читає; далі кожне питання — крок. П'ята зірка лише на фініші. */
+export function readingStars(phase: 'read' | 'questions', qi: number, total: number): number {
+  const step = phase === 'read' ? 0 : 1 + qi;
+  return Math.min(4, fiveOf(step, total + 1));
 }

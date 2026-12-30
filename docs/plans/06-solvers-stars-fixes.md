@@ -31,8 +31,8 @@
 - [x] Використати `useBoardProgress` або `fiveOf(part, total)` з `shared/preschool.tsx`; тест на кожну гру (тести на чисті функції *-core.ts / stars.ts; React-тестів у проєкті немає)
 
 ### Task 5: Зірки прогресу — друга половина
-- [ ] `plant-grow`, `puzzles`, `pysanka`, `sink-float`, `sudoku`, `ua-symbols`, `uk-reading`
-- [ ] «Склади картинку»: прогрес не заповнений до першого ходу
+- [x] `plant-grow`, `puzzles`, `pysanka`, `sink-float`, `sudoku`, `ua-symbols`, `uk-reading`
+- [x] «Склади картинку»: прогрес не заповнений до першого ходу
 
 ### Task 6: Знахідки ночі 5
 - [ ] Перетягування не застрягає, якщо предмет зник посеред руху (`src/games/shared/drag.tsx`), з тестом

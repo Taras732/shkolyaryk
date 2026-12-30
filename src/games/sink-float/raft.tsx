@@ -4,7 +4,8 @@ import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { shuffle } from '../shared/ui';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { raftStars } from './stars';
 import PetPuppet from '@/pets/PetPuppet';
 import { usePet } from '@/pets/pets';
 import { useProfileStore } from '@/stores/useProfileStore';
@@ -39,6 +40,9 @@ export function RaftBoard({ round, onAnswer, onMistake }: GameComponentProps<Raf
   const [phase, setPhase] = useState<'build' | 'board' | 'sail'>('build');
   const onRaft = drops.filter((d) => d.floats);
   const dragged = useRef(false);
+  const report = useBoardProgress();
+  const stars = raftStars(onRaft.length, NEED);
+  useEffect(() => report(stars), [stars, report]);
   const [settled, setSettled] = useState<Set<number>>(new Set());
   const [moving, setMoving] = useState<Set<number>>(new Set());
 

@@ -3,7 +3,8 @@ import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { pysankaStars } from './stars';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { ORNAMENTS, OrnamentIcon, PysankaEgg, emptyPysanka, getPysanky, savePysanka, type Ornament, type Pysanka } from '@/pets/pysanka';
 import { addSticker } from '@/pets/album';
@@ -29,6 +30,9 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
   }, []);
   const paint = (i: number) => setEgg((e) => ({ ...e, bands: e.bands.map((b, k) => (k === i ? { o, c } : b)) }));
   const filled = egg.bands.filter(Boolean).length;
+  const report = useBoardProgress();
+  const stars = pysankaStars(egg.bands);
+  useEffect(() => report(stars), [stars, report]);
   const saved = useRef(false);
   const done = () => {
     if (saved.current) return;

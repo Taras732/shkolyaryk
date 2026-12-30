@@ -1,4 +1,5 @@
 import type { Difficulty } from '../types';
+import { fiveOf } from '../shared/preschool';
 
 /** Розмір пазла за рівнем: 2×2 → 3×3 → 4×4 (рішення Тараса 10.10). */
 export const SIZE: Record<Difficulty, { cols: number; rows: number }> = {
@@ -25,4 +26,11 @@ export function swap(order: number[], i: number, j: number): number[] {
   const out = [...order];
   [out[i], out[j]] = [out[j], out[i]];
   return out;
+}
+
+/** Зірки пазла: до першого ходу 0 (шматки могли стати на місце випадково); решта — частка на місці, п'ята лише коли складено. */
+export function puzzleStars(order: number[], moves: number): number {
+  if (isSolved(order)) return 5;
+  if (moves === 0) return 0;
+  return Math.min(4, fiveOf(order.filter((v, i) => v === i).length, order.length));
 }

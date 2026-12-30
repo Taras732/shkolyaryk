@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PUZZLE_IMAGES, tileStyle } from '../shared/puzzle-images';
-import { fiveOf, useBoardProgress } from '../shared/preschool';
-import { SIZE, isSolved, scramble, swap } from './core';
+import { useBoardProgress } from '../shared/preschool';
+import { SIZE, isSolved, puzzleStars, scramble, swap } from './core';
 
 interface Payload {
   src: string;
@@ -36,10 +36,11 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   const { src, name, cols, rows, start, hint } = round.payload;
   const [order, setOrder] = useState(start);
   const [sel, setSel] = useState<number | null>(null);
+  const [moves, setMoves] = useState(0);
   const done = isSolved(order);
   const report = useBoardProgress();
-  const placed = order.filter((piece, pos) => piece === pos).length;
-  useEffect(() => report(done ? 5 : Math.min(4, fiveOf(placed, order.length))), [placed, done, order.length, report]);
+  const stars = puzzleStars(order, moves);
+  useEffect(() => report(stars), [stars, report]);
 
   useEffect(() => {
     if (!done) return;
@@ -52,7 +53,7 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   const tap = (pos: number) => {
     if (done) return;
     if (sel === null) return setSel(pos);
-    if (sel !== pos) setOrder(swap(order, sel, pos));
+    if (sel !== pos) { setOrder(swap(order, sel, pos)); setMoves(moves + 1); }
     setSel(null);
   };
 

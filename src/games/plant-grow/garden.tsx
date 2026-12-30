@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { gardenStars } from './stars';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { readLog, localDay } from '@/school/game-log';
 import { resolvePlan } from '@/school/plan-resolve';
@@ -30,6 +31,9 @@ export function GardenBoard({ onAnswer }: GameComponentProps<GardenP, typeof BOA
   const [fx, setFx] = useState<{ id: number; pot: number; kind: string }[]>([]);
   const today = localDay(Date.now());
   const water = waterLeft(g, planDone);
+  const report = useBoardProgress();
+  const stars = gardenStars(g.pots, today, RIPE);
+  useEffect(() => report(stars), [stars, report]);
   const seeds = unlockedSeeds(days);
 
   useEffect(() => {

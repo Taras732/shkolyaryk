@@ -4,7 +4,8 @@ import { BOARD_DONE } from '../types';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { hasUkAudio, sayUk } from '../shared/uk-audio';
 import type { ReadingText } from './texts';
-import { addResult, pickText, wpm, type ReadingLog } from './core';
+import { useBoardProgress } from '../shared/preschool';
+import { addResult, pickText, readingStars, wpm, type ReadingLog } from './core';
 
 interface BoardPayload {
   difficulty: Difficulty;
@@ -75,6 +76,9 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
   const speed = useRef<number | null>(null);
   const correctCount = useRef(0);
   const q = text.questions[qi];
+  const report = useBoardProgress();
+  const stars = readingStars(phase, qi, text.questions.length);
+  useEffect(() => report(stars), [stars, report]);
 
   const finish = useCallback(() => {
     saveReading(
