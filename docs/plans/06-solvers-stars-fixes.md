@@ -19,8 +19,8 @@
 - [x] Якщо гра не проходиться через тупик у самій грі — виправити гру й додати тест, що падає на старому коді (тупиків не знайдено, ігри не змінювались)
 
 ### Task 2: Сценарії — перетягування, сортування, гроші
-- [ ] `pz-share`, `pz-sort`, `shop-coins`, `money-basics`, `sink-float`, `traffic`
-- [ ] Те саме правило щодо тупиків
+- [x] `pz-share`, `pz-sort`, `shop-coins`, `money-basics`, `sink-float`, `traffic`
+- [x] Те саме правило щодо тупиків (тупиків не знайдено, ігри не змінювались)
 
 ### Task 3: Сценарії — слова й логіка
 - [ ] `life-scenarios`, `syllable-words`, `en-reading`, `english-words`, `logic-sequences`, `uk-letters`

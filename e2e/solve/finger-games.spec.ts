@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../app';
 import { finishButton, midShot, openGame } from './helpers';
 import { swipe } from './touch';
-import { canPour, isSolved, pour, type Tubes } from '../../src/games/pz-sort/core';
+import { canPour, isSolved, pour, type Tubes } from './tubes';
 
 // Дошкільні ігри, де треба вести пальцем або розкладати: бот playthrough їх пройти не вміє.
 test.setTimeout(90_000);
