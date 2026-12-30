@@ -8,7 +8,7 @@ async function passGate(page: import('@playwright/test').Page) {
   await page.getByPlaceholder('Введіть число').press('Enter');
 }
 
-for (const r of ['parents', 'family', 'after-school', 'homework']) {
+for (const r of ['parents', 'family', 'after-school', 'homework', 'day', 'family-gate']) {
   test(`/${r}: кнопки не менші за 44 px`, async ({ page }, info) => {
     if (r === 'parents') {
       // перемикач дітей (select) є лише коли дітей двоє і більше
@@ -20,7 +20,9 @@ for (const r of ['parents', 'family', 'after-school', 'homework']) {
       });
     }
     await asChild(page, 'grade2');
-    await page.goto(`/${r}`);
+    await page.goto(r === 'family-gate' ? '/family' : `/${r}`);
+    if (r === 'family-gate') await expect(page.getByLabel('Закрити')).toBeVisible(); // замок відкритий, passGate не викликаємо
+    if (r === 'day') await expect(page.getByRole('button', { name: /▶/ }).first()).toBeVisible();
     if (r === 'parents') await expect(page.locator('select')).toBeVisible();
     if (r === 'family') {
       await passGate(page);

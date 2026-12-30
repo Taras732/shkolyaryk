@@ -31,10 +31,10 @@
 - [x] Знімки до/після на обох ширинах у `docs/night/shots/`, переглянути самому
 
 ### Task 2: Кнопки, менші за 44 px
-- [ ] «Закрити» (20×20) у `src/components/ParentalGate.tsx` — зона натискання 44×44, сам значок той самий
-- [ ] «▶» (52×42) на `/day`: `src/pages/DayPlan.tsx`
-- [ ] `e2e/tap-size.spec.ts`: додати `/day` і відкритий замок на `/family` (виміряти до `passGate`)
-- [ ] «Послухати» й «＋» у списку слів `/homework` (`src/pages/Homework.tsx`) у браузері ще не бачили: у `e2e/homework.spec.ts` з підміненою відповіддю воркера (`npm run e2e:worker`) виміряти обидві ≥ 44 px і зробити знімок
+- [x] «Закрити» (20×20) у `src/components/ParentalGate.tsx` — зона натискання 44×44, сам значок той самий
+- [x] «▶» (52×42) на `/day`: `src/pages/DayPlan.tsx`
+- [x] `e2e/tap-size.spec.ts`: додати `/day` і відкритий замок на `/family` (виміряти до `passGate`)
+- [x] «Послухати» й «＋» у списку слів `/homework` (`src/pages/Homework.tsx`) у браузері ще не бачили: у `e2e/homework.spec.ts` з підміненою відповіддю воркера (`npm run e2e:worker`) виміряти обидві ≥ 44 px і зробити знімок
 
 ### Task 3: `logic-sequences` — зерно
 - [ ] `generate` у `src/games/logic-sequences/index.tsx` бере `seed = freshSeed()` (`src/games/seed.ts`) останнім параметром; ряди будуються лише з rng від зерна (зразок: `src/games/life-scenarios/index.tsx`)

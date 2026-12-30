@@ -85,8 +85,11 @@ export default function ParentalGate({ isOpen, onClose, onSuccess }: ParentalGat
           aria-label="Закрити"
           style={{
             position: 'absolute',
-            top: '12px',
-            right: '12px',
+            top: '0',
+            right: '0',
+            width: '44px',
+            height: '44px',
+            padding: 0,
             background: 'none',
             border: 'none',
             cursor: 'pointer',

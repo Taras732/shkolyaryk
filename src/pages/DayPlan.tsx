@@ -63,7 +63,7 @@ function ScreenStepCard({ item, onPlay }: { item: DailyPlanItem; onPlay: (gameId
         {game && (
           <button
             className={`g-btn ${isDone ? 'soft' : 'primary'}`}
-            style={{ width: 'auto', flexShrink: 0, padding: '10px 18px' }}
+            style={{ width: 'auto', flexShrink: 0, padding: '10px 18px', minWidth: 44, minHeight: 44 }}
             onClick={() => onPlay(game.id)}
           >
             {isDone ? 'Ще раз ▶' : '▶'}
