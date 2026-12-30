@@ -15,8 +15,8 @@
 - `npm run check`
 
 ### Task 1: Сценарії — пам'ять, час, маршрут
-- [ ] `clock-set`, `digit-span`, `whats-changed`, `xylophone-repeat`, `pz-maze`, `pz-path`
-- [ ] Якщо гра не проходиться через тупик у самій грі — виправити гру й додати тест, що падає на старому коді
+- [x] `clock-set`, `digit-span`, `whats-changed`, `xylophone-repeat`, `pz-maze`, `pz-path`
+- [x] Якщо гра не проходиться через тупик у самій грі — виправити гру й додати тест, що падає на старому коді (тупиків не знайдено, ігри не змінювались)
 
 ### Task 2: Сценарії — перетягування, сортування, гроші
 - [ ] `pz-share`, `pz-sort`, `shop-coins`, `money-basics`, `sink-float`, `traffic`
