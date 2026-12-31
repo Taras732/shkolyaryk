@@ -1,36 +1,7 @@
 import { expect, test } from '../app';
 import type { ClassLevel } from '../app';
 import { finishButton, midShot, note, openGame } from './helpers';
-
-/** Машина поля 6×6; позиція — рядок або стовпчик залежно від напрямку (як у src/games/traffic/core.ts, копія: ту теку Playwright не вантажить). */
-interface Car { row: number; col: number; len: number; horizontal: boolean }
-const SIZE = 6;
-const pos = (c: Car) => (c.horizontal ? c.col : c.row);
-const at = (c: Car, p: number): Car => (c.horizontal ? { ...c, col: p } : { ...c, row: p });
-const cellsOf = (c: Car) => Array.from({ length: c.len }, (_, k) => (c.horizontal ? c.row * SIZE + c.col + k : (c.row + k) * SIZE + c.col));
-
-function canGo(cars: Car[], i: number, p: number): boolean {
-  const taken = new Set(cars.flatMap((c, j) => (j === i ? [] : cellsOf(c))));
-  return p >= 0 && p + cars[i].len <= SIZE && !cellsOf(at(cars[i], p)).some((x) => taken.has(x));
-}
-
-/** Ширина: найкоротша послідовність ходів на одну клітинку (машина, напрям). Червона — cars[0]. */
-function solve(start: Car[]): [number, -1 | 1][] | null {
-  const key = (cs: Car[]) => cs.map(pos).join(',');
-  const queue = [{ cs: start, moves: [] as [number, -1 | 1][] }];
-  const seen = new Set([key(start)]);
-  while (queue.length) {
-    const { cs, moves } = queue.shift()!;
-    if (cs[0].col + cs[0].len === SIZE) return moves;
-    for (let i = 0; i < cs.length; i++) for (const d of [-1, 1] as const) {
-      const p = pos(cs[i]) + d;
-      if (!canGo(cs, i, p)) continue;
-      const next = cs.map((c, j) => (j === i ? at(c, p) : c));
-      if (!seen.has(key(next))) { seen.add(key(next)); queue.push({ cs: next, moves: [...moves, [i, d]] }); }
-    }
-  }
-  return null;
-}
+import { SIZE, at, canGo, pos, solve, type Car } from './traffic-rules';
 
 for (const cl of ['preschool', 'grade1'] as ClassLevel[]) {
   test(`traffic (${cl}): рівень 1, червона машина виїжджає з усіх заторів`, async ({ page }, info) => {

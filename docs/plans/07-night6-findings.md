@@ -48,8 +48,8 @@
 - [x] Тест на це в `dress-friend/core.test.ts`; у `decisions.md` записати, як скасувати
 
 ### Task 5: Слабкі тести
-- [ ] Правила поля з `e2e/solve/traffic.spec.ts` винести в `e2e/solve/traffic-rules.ts` і додати `src/games/traffic/rules-copy.test.ts`, що звіряє копію з `traffic/core.ts` (зразок: `src/games/pz-sort/tubes-copy.test.ts`)
-- [ ] `e2e/layout-overlap.spec.ts`, тест звірятка для `alpha-hyphen` проходить і на старому коді: довести гру до стану, де старий код накладав звірятко, або перевіряти відсутність кутового звірятка. Перевірку не послаблювати й не видаляти
+- [x] Правила поля з `e2e/solve/traffic.spec.ts` винести в `e2e/solve/traffic-rules.ts` і додати `src/games/traffic/rules-copy.test.ts`, що звіряє копію з `traffic/core.ts` (зразок: `src/games/pz-sort/tubes-copy.test.ts`)
+- [x] `e2e/layout-overlap.spec.ts`, тест звірятка для `alpha-hyphen` проходить і на старому коді: довести гру до стану, де старий код накладав звірятко, або перевіряти відсутність кутового звірятка. Перевірку не послаблювати й не видаляти
 
 ### Task 6: Очима — зірки на полях і ігри без сценарію
 - [ ] `sudoku`, `magic-square`, `number-tiles`: у відповідному `e2e/solve/*.spec.ts` знімок і перевірка «4 зірки за один хід до кінця», 5 — лише на фініші; знімки переглянути
