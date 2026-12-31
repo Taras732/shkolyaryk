@@ -13,3 +13,7 @@
 - Що: `generate` має параметр `seed = freshSeed()`, ряди будуються з rng `createRng` (взято з `life-scenarios/core`), власні `randInt`/`pick` у файлі гри; спільні функції з `shared/ui` не чіпав.
 - Чому: зразок із плану; не змінювати поведінку інших ігор.
 - Як скасувати: `git revert` коміту «logic-sequences seed».
+
+## Ніч 7 — Задача 4
+- uk-letters: морквинки рахуються від стартової довжини черги (`quizStars` = `sessionStars` з english-words). Прогрес після помилки не змінював. Скасувати: у `Quiz` повернути `Math.round((idx / queue.length) * 5)`.
+- dress-friend: на звірятку малюються лише речі з екрана (`visibleOutfit` у `core.ts`). `localStorage` не чіпав, старі речі лишаються в пам'яті, просто не видно. Скасувати: у `index.tsx` знову перебирати `outfit` замість `worn`.

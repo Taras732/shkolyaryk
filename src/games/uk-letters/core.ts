@@ -1,3 +1,4 @@
+import { sessionStars } from '../english-words/core';
 import type { Difficulty } from '../types';
 import { LETTERS, withRandomWord, type Letter } from './letters';
 
@@ -240,4 +241,9 @@ export function buildQuiz(p: LetterProgress, fresh: Letter[] | Letter | null, d:
     targets.push(pool[Math.floor(rng() * pool.length)]);
   }
   return spread(targets.slice(0, QUIZ_LEN), rng).map((t) => question(t, p, near, d, rng));
+}
+
+/** Морквинки сесії: від стартової довжини черги, тож повтори після помилок їх не зменшують. */
+export function quizStars(idx: number, firstLen: number): number {
+  return sessionStars(idx, firstLen);
 }

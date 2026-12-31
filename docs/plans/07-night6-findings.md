@@ -42,10 +42,10 @@
 - [x] `seed.test.ts` поруч: те саме зерно — ті самі ряди, різні зерна — різні; `generate.test.ts` лишається зеленим
 
 ### Task 4: Зірки `uk-letters` і вбрання `dress-friend`
-- [ ] `src/games/uk-letters/index.tsx`: після помилки черга довшає і морквинки можуть зменшитись. Рахувати від стартової довжини, як `sessionStars` у `src/games/english-words/core.ts`; чи росте прогрес після помилки, не міняти
-- [ ] Тест: кількість морквинок за всю сесію з помилками не зменшується; перевірити в `e2e/solve/uk-letters.spec.ts`
-- [ ] `src/games/dress-friend/index.tsx`: на звірятку малюються лише речі, показані на екрані (те саме правило, що в `core.ts` → `dressStars`); `localStorage` не стирати
-- [ ] Тест на це в `dress-friend/core.test.ts`; у `decisions.md` записати, як скасувати
+- [x] `src/games/uk-letters/index.tsx`: після помилки черга довшає і морквинки можуть зменшитись. Рахувати від стартової довжини, як `sessionStars` у `src/games/english-words/core.ts`; чи росте прогрес після помилки, не міняти
+- [x] Тест: кількість морквинок за всю сесію з помилками не зменшується; перевірити в `e2e/solve/uk-letters.spec.ts`
+- [x] `src/games/dress-friend/index.tsx`: на звірятку малюються лише речі, показані на екрані (те саме правило, що в `core.ts` → `dressStars`); `localStorage` не стирати
+- [x] Тест на це в `dress-friend/core.test.ts`; у `decisions.md` записати, як скасувати
 
 ### Task 5: Слабкі тести
 - [ ] Правила поля з `e2e/solve/traffic.spec.ts` винести в `e2e/solve/traffic-rules.ts` і додати `src/games/traffic/rules-copy.test.ts`, що звіряє копію з `traffic/core.ts` (зразок: `src/games/pz-sort/tubes-copy.test.ts`)

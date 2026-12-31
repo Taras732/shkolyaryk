@@ -10,3 +10,10 @@ export function dressStars(outfit: Partial<Record<string, string>>, shown: Recor
   const worn = Object.entries(outfit).filter(([slot, id]) => id !== undefined && shown[id] === slot).length;
   return fiveOf(worn, slots);
 }
+
+/** Що малювати на звірятку: лише речі, показані на екрані (ті, що в `shown`), і лише на своєму місці. Решта збереженого лишається в пам'яті. */
+export function visibleOutfit(outfit: Partial<Record<string, string>>, shown: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [slot, id] of Object.entries(outfit)) if (id !== undefined && shown[id] === slot) out[slot] = id;
+  return out;
+}

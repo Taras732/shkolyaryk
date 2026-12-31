@@ -7,7 +7,7 @@ import { Balloons, PictureCard, TaskBubble, useBoardProgress } from '../shared/p
 import { findLetterKey, letterParts } from '../shared/spoken-names';
 import { introKey, introText, wordKey, type Letter } from './letters';
 import {
-  GROUPS, QUICK_PASS, QUIZ_LEN, buildCheck, buildQuiz, currentGroup, isFresh, newLetters, open, passGroup, record, statusOf,
+  GROUPS, QUICK_PASS, QUIZ_LEN, quizStars, buildCheck, buildQuiz, currentGroup, isFresh, newLetters, open, passGroup, record, statusOf,
   type LetterProgress, type Question, type Status,
 } from './core';
 
@@ -83,6 +83,7 @@ function Quiz({
   onDone: () => void;
 }) {
   const [queue, setQueue] = useState(initial);
+  const firstLen = initial.length;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const q = queue[idx];
@@ -113,7 +114,7 @@ function Quiz({
 
   // морквинки в шапці — як у всіх ігор
   const report = useBoardProgress();
-  useEffect(() => report(Math.round((idx / queue.length) * 5)), [idx, queue.length, report]);
+  useEffect(() => report(quizStars(idx, firstLen)), [idx, firstLen, report]);
 
   if (!q) return null;
 

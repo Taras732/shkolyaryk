@@ -1,7 +1,7 @@
 import { expect, test } from '../app';
 import type { ClassLevel } from '../app';
 import { LETTERS, MORE } from '../../src/games/uk-letters/letters';
-import { finishButton, midShot, note, openGame } from './helpers';
+import { finishButton, midShot, note, openGame, progress } from './helpers';
 
 // emoji → буква (опорні слова й додаткові слова з MORE)
 const LETTER_OF = new Map<string, string>();
@@ -34,14 +34,15 @@ for (const cl of ['preschool', 'grade1'] as ClassLevel[]) {
     const letterButtons = page.getByRole('button').filter({ hasText: /^[А-ЯІЇЄҐ]$/ });
     const emojiButtons = page.getByRole('button').filter({ hasText: new RegExp([...LETTER_OF.keys()].join('|')) });
     const phase = () => page.getByText(/Пограємо!|^Далі →|З якої букви|Що починається з цієї|Знайди таку саму|Знайди букву, яку/).first();
-    let wrongChecked = false, shot = false, answered = 0;
+    let wrongChecked = false, shot = false, answered = 0, maxStars = 0;
+    const stars = async () => { await page.waitForTimeout(400); return +(await progress(page)).split('|')[0]; };
     for (let guard = 0; guard < 60; guard++) {
       await expect(finish.or(phase())).toBeVisible({ timeout: 8000 });
       if (await finish.isVisible()) break;
       const intro = page.getByRole('button', { name: /Пограємо!/ });
-      if (await intro.isVisible()) { await intro.click(); continue; }
+      if (await intro.isVisible()) { maxStars = 0; await intro.click(); continue; } // нова сесія питань — відлік з нуля
       const next = page.getByRole('button', { name: /^Далі →/ });
-      if (await next.isVisible()) { await next.click(); continue; }
+      if (await next.isVisible()) { maxStars = 0; await next.click(); continue; }
 
       const body = await page.locator('body').innerText();
       let target: string; // буква, яку треба вибрати
@@ -73,9 +74,16 @@ for (const cl of ['preschool', 'grade1'] as ClassLevel[]) {
         pick = () => letterButtons.filter({ hasText: new RegExp(`^${target}$`) }).click();
         wrongPick = () => letterButtons.filter({ hasNotText: new RegExp(`^${target}$`) }).first().click();
       }
+      {
+        const now = await stars();
+        if (now === 0) maxStars = 0; // нова сесія питань (перевірка → практика) — відлік з нуля
+        expect(now, 'морквинок поменшало').toBeGreaterThanOrEqual(maxStars);
+        maxStars = Math.max(maxStars, now);
+      }
       if (!shot) { await midShot(page, 'uk-letters-' + cl, info.project.name); shot = true; }
-      if (!wrongChecked) {
+      if (!wrongChecked && maxStars >= 4) { // помилка посеред сесії, коли зірки вже є
         await wrongPick();
+        expect(await stars(), 'після помилки морквинок поменшало').toBeGreaterThanOrEqual(maxStars);
         // помилка: показується правильна відповідь, гра не завершується, питання повертається
         await page.waitForTimeout(2600);
         expect(await finish.isVisible(), 'помилка завершила гру').toBe(false);
@@ -89,6 +97,7 @@ for (const cl of ['preschool', 'grade1'] as ClassLevel[]) {
       await page.evaluate(() => { (window as unknown as { __said?: string }).__said = ''; });
     }
     await expect(finish).toBeVisible({ timeout: 8000 });
+    expect(wrongChecked, 'помилку не було зроблено').toBe(true);
     note('uk-letters-' + cl, info.project.name, { done: true, wrongChecked, answered });
   });
 }

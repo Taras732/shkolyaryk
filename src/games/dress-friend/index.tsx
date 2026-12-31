@@ -4,7 +4,7 @@ import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
 import { TaskBubble, useBoardProgress } from '../shared/preschool';
-import { dressStars } from './core';
+import { dressStars, visibleOutfit } from './core';
 import PetPuppet from '@/pets/PetPuppet';
 import { usePet } from '@/pets/pets';
 import { useProfileStore } from '@/stores/useProfileStore';
@@ -42,7 +42,9 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
   });
   const [face, setFace] = useState<Face>('smile');
   const report = useBoardProgress();
-  const stars = dressStars(outfit, Object.fromEntries(items.filter((id) => ITEMS[id]).map((id) => [id, ITEMS[id].slot])));
+  const shown: Record<string, string> = Object.fromEntries(items.filter((id) => ITEMS[id]).map((id) => [id, ITEMS[id].slot]));
+  const stars = dressStars(outfit, shown);
+  const worn = visibleOutfit(outfit, shown) as Partial<Record<Slot, string>>;
   useEffect(() => report(stars), [stars, report]);
   useEffect(() => {
     const t = window.setTimeout(() => sayUk(own.length ? 'dress.hello' : 'dress.hello_empty', own.length ? 'Одягни мене!' : 'Одягни мене! Ще речі — у грі «Що вдягнути?»'), 400);
@@ -75,8 +77,8 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, position: 'relative', zIndex: 1 }}>
         <div style={{ position: 'relative', width: 230, height: 230 }}>
           <div style={{ pointerEvents: 'none' }}><PetPuppet pet={pet} face={face} onZone={() => {}} /></div>
-          {(Object.keys(outfit) as Slot[]).map((slot) => {
-            const id = outfit[slot];
+          {(Object.keys(worn) as Slot[]).map((slot) => {
+            const id = worn[slot];
             if (!id) return null;
             const p = pos[slot];
             const w = ITEMS[id].w * 230;

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LETTERS, MORE } from './letters';
 import {
   GROUPS, KNOWN_STREAK, QUICK_PASS, QUIZ_LEN, buildCheck, buildQuiz, currentGroup, dueLetters, isFresh, isKnown,
-  newLetters, open, passGroup, record, statusOf, type LetterProgress,
+  newLetters, open, passGroup, quizStars, record, statusOf, type LetterProgress,
 } from './core';
 
 const seeded = (seed: number) => () => {
@@ -123,5 +123,23 @@ describe('uk-letters: питання', () => {
         if (q.mode !== 'same') expect(new Set(q.options.map((o) => o.word[0])).size).toBe(q.options.length);
       }
     }
+  });
+});
+
+describe('uk-letters: морквинки сесії', () => {
+  it('після помилок черга довшає, але морквинки не зменшуються', () => {
+    // 8 питань, помилка на 3-му: черга стає 9 довгою
+    let prev = 0;
+    for (let idx = 0; idx <= 9; idx++) {
+      const s = quizStars(idx, 8);
+      expect(s).toBeGreaterThanOrEqual(prev);
+      prev = s;
+    }
+    // старий розрахунок від довжини черги давав менше: round(4/9*5)=2 проти round(4/8*5)=3
+    expect(quizStars(4, 8)).toBe(3);
+  });
+  it('п’ята — лише на фініші', () => {
+    expect(quizStars(7, 8)).toBeLessThanOrEqual(4);
+    expect(quizStars(8, 8)).toBe(4);
   });
 });
