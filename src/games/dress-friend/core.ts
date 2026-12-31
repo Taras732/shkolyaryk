@@ -7,8 +7,7 @@ import { fiveOf } from '../shared/preschool';
  */
 export function dressStars(outfit: Partial<Record<string, string>>, shown: Record<string, string>): number {
   const slots = new Set(Object.values(shown)).size;
-  const worn = Object.entries(outfit).filter(([slot, id]) => id !== undefined && shown[id] === slot).length;
-  return fiveOf(worn, slots);
+  return fiveOf(Object.keys(visibleOutfit(outfit, shown)).length, slots);
 }
 
 /** Що малювати на звірятку: лише речі, показані на екрані (ті, що в `shown`), і лише на своєму місці. Решта збереженого лишається в пам'яті. */

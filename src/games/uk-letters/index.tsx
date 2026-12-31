@@ -7,9 +7,10 @@ import { Balloons, PictureCard, TaskBubble, useBoardProgress } from '../shared/p
 import { findLetterKey, letterParts } from '../shared/spoken-names';
 import { introKey, introText, wordKey, type Letter } from './letters';
 import {
-  GROUPS, QUICK_PASS, QUIZ_LEN, quizStars, buildCheck, buildQuiz, currentGroup, isFresh, newLetters, open, passGroup, record, statusOf,
+  GROUPS, QUICK_PASS, QUIZ_LEN, buildCheck, buildQuiz, currentGroup, isFresh, newLetters, open, passGroup, record, statusOf,
   type LetterProgress, type Question, type Status,
 } from './core';
+import { sessionStars } from '../english-words/core';
 
 interface BoardPayload {
   difficulty: Difficulty;
@@ -112,9 +113,9 @@ function Quiz({
     return () => window.clearTimeout(t);
   }, [picked, correct, next]);
 
-  // морквинки в шапці — як у всіх ігор
+  // морквинки в шапці — як у всіх ігор; від стартової довжини черги, тож повтори після помилок їх не зменшують
   const report = useBoardProgress();
-  useEffect(() => report(quizStars(idx, firstLen)), [idx, firstLen, report]);
+  useEffect(() => report(sessionStars(idx, firstLen)), [idx, firstLen, report]);
 
   if (!q) return null;
 

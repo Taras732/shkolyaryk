@@ -76,7 +76,9 @@ for (const cl of ['preschool', 'grade1'] as ClassLevel[]) {
       }
       {
         const now = await stars();
-        if (now === 0) maxStars = 0; // нова сесія питань (перевірка → практика) — відлік з нуля
+        // нова сесія питань (перевірка → практика без екрана між ними) — відлік з нуля.
+        // Сесія скінчилась лише після останнього питання, а там уже ≥ 3 морквинки; падіння з меншого — помилка
+        if (now === 0 && maxStars >= 3) maxStars = 0;
         expect(now, 'морквинок поменшало').toBeGreaterThanOrEqual(maxStars);
         maxStars = Math.max(maxStars, now);
       }

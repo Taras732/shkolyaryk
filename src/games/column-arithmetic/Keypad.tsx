@@ -20,7 +20,7 @@ export default function Keypad({ value, disabled, onDigit, onBackspace, onSubmit
           <button
             key={d}
             className="g-choice"
-            style={KEY}
+          style={KEY}
             disabled={disabled}
             onClick={() => onDigit(d)}
           >

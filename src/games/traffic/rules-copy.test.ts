@@ -40,8 +40,15 @@ describe('traffic: копія правил у e2e/solve/traffic-rules.ts збі�
     expect(isSolved(cur)).toBe(true);
   }, 60_000); // пошук у ширину на найважчих полях довгий, особливо під навантаженням
 
-  it('копія бачить isSolved так само', () => {
-    const cars = parse(layouts[0]);
-    expect(copy.at(asCopy(cars)[0], 4).col + 2 === SIZE).toBe(isSolved([moveTo(cars[0], 4), ...cars.slice(1)]));
+  it.each(layouts)('isSolved копії збігається з грою на кожній позиції червоної: %s', (layout) => {
+    const cars = parse(layout);
+    let seenSolved = false, seenNot = false;
+    for (let p = 0; p + cars[0].len <= SIZE; p++) {
+      const game = [moveTo(cars[0], p), ...cars.slice(1)];
+      const want = isSolved(game);
+      expect(copy.isSolved(asCopy(game)), `col=${p}`).toBe(want);
+      if (want) seenSolved = true; else seenNot = true;
+    }
+    expect(seenSolved && seenNot).toBe(true);
   });
 });

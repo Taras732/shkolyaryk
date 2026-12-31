@@ -16,6 +16,7 @@ for (const cl of ['grade2', 'grade3', 'grade4'] as ClassLevel[]) {
       expect(await bottom(), 'низ кнопки до відповіді, px').toBeLessThanOrEqual(vh);
       // клавіші не менші за 44 px
       const keys = await page.locator('button.g-choice').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      expect(keys, 'клавіш 0–9 і «Стерти»').toHaveLength(11);
       expect(Math.min(...keys), 'найнижча клавіша, px').toBeGreaterThanOrEqual(44);
       // найдовша відповідь + підказка «Правильно: …»
       for (let i = 0; i < 6; i++) await page.locator('button.g-choice').getByText('9', { exact: true }).click();

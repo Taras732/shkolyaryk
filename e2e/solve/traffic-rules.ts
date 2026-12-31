@@ -14,6 +14,9 @@ export function canGo(cars: Car[], i: number, p: number): boolean {
   return p >= 0 && p + cars[i].len <= SIZE && !cellsOf(at(cars[i], p)).some((x) => taken.has(x));
 }
 
+/** Червона машина (cars[0]) доїхала до правого краю. */
+export const isSolved = (cs: Car[]) => cs[0].col + cs[0].len === SIZE;
+
 /** Ширина: найкоротша послідовність ходів на одну клітинку (машина, напрям). Червона — cars[0]. */
 export function solve(start: Car[]): [number, -1 | 1][] | null {
   const key = (cs: Car[]) => cs.map(pos).join(',');
@@ -21,7 +24,7 @@ export function solve(start: Car[]): [number, -1 | 1][] | null {
   const seen = new Set([key(start)]);
   while (queue.length) {
     const { cs, moves } = queue.shift()!;
-    if (cs[0].col + cs[0].len === SIZE) return moves;
+    if (isSolved(cs)) return moves;
     for (let i = 0; i < cs.length; i++) for (const d of [-1, 1] as const) {
       const p = pos(cs[i]) + d;
       if (!canGo(cs, i, p)) continue;
