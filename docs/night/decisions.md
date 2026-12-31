@@ -8,3 +8,8 @@
 - «Закрити» в замку батьків: кнопка стала 44×44 у куті картки, значок 20 px той самий. Скасувати: повернути `top/right: 12px`, прибрати `width/height/padding`.
 - «▶» на /day: додано `minWidth/minHeight: 44`. Скасувати: прибрати їх у `src/pages/DayPlan.tsx`.
 - Тест слів на /homework бере слово `quokka`, бо «apple» вже є в словнику і кнопки «＋» біля нього немає.
+
+## Ніч 7 — logic-sequences: зерно
+- Що: `generate` має параметр `seed = freshSeed()`, ряди будуються з rng `createRng` (взято з `life-scenarios/core`), власні `randInt`/`pick` у файлі гри; спільні функції з `shared/ui` не чіпав.
+- Чому: зразок із плану; не змінювати поведінку інших ігор.
+- Як скасувати: `git revert` коміту «logic-sequences seed».

@@ -1,6 +1,8 @@
 import { useMemo, type CSSProperties } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round, ProfileLevel } from '../types';
-import { PromptCard, ChoiceGrid, randInt, numberDecoys } from '../shared/ui';
+import { PromptCard, ChoiceGrid, numberDecoys } from '../shared/ui';
+import { createRng, type Rng } from '../life-scenarios/core';
+import { freshSeed } from '../seed';
 
 interface Payload {
   sequence: number[];
@@ -18,8 +20,12 @@ interface Config {
   descending: boolean;
 }
 
-function pick<T>(arr: T[]): T {
-  return arr[randInt(0, arr.length - 1)];
+function randInt(rng: Rng, min: number, max: number): number {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function pick<T>(rng: Rng, arr: T[]): T {
+  return arr[randInt(rng, 0, arr.length - 1)];
 }
 
 function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
@@ -35,9 +41,9 @@ function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
 }
 
 /** Лінійний ряд (крок +N/-N), гарантовано в межах [0, max]. */
-function buildLinear(length: number, max: number, steps: number[], allowDescending: boolean): number[] {
-  const step = pick(steps);
-  const descending = allowDescending && Math.random() < 0.5;
+function buildLinear(rng: Rng, length: number, max: number, steps: number[], allowDescending: boolean): number[] {
+  const step = pick(rng, steps);
+  const descending = allowDescending && rng() < 0.5;
   const signedStep = descending ? -step : step;
   const neededRange = Math.abs(signedStep) * (length - 1);
 
@@ -45,10 +51,10 @@ function buildLinear(length: number, max: number, steps: number[], allowDescendi
   if (descending) {
     const minStart = neededRange + 1;
     const maxStart = Math.max(minStart, max);
-    start = randInt(minStart, maxStart);
+    start = randInt(rng, minStart, maxStart);
   } else {
     const maxStart = Math.max(0, max - neededRange);
-    start = randInt(0, maxStart);
+    start = randInt(rng, 0, maxStart);
   }
 
   const seq: number[] = [];
@@ -57,44 +63,50 @@ function buildLinear(length: number, max: number, steps: number[], allowDescendi
 }
 
 /** Трикутний ряд: крок зростає на 1 щоразу (1,3,6,10,15…). */
-function buildTriangular(length: number, max: number): number[] {
-  const startStep = randInt(1, 3);
-  const startVal = randInt(0, 5);
+function buildTriangular(rng: Rng, length: number, max: number): number[] {
+  const startStep = randInt(rng, 1, 3);
+  const startVal = randInt(rng, 0, 5);
   const seq: number[] = [startVal];
   let step = startStep;
   for (let i = 0; i < length - 1; i++) {
     seq.push(seq[i] + step);
     step += 1;
   }
-  if (seq[seq.length - 1] > max) return buildLinear(length, max, [2, 3, 5], false);
+  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, [2, 3, 5], false);
   return seq;
 }
 
 /** Подвоєння: кожен наступний елемент удвічі більший. */
-function buildDoubling(length: number, max: number): number[] {
-  const start = pick([1, 2, 3]);
+function buildDoubling(rng: Rng, length: number, max: number): number[] {
+  const start = pick(rng, [1, 2, 3]);
   const seq: number[] = [start];
   for (let i = 0; i < length - 1; i++) seq.push(seq[i] * 2);
-  if (seq[seq.length - 1] > max) return buildLinear(length, max, [2, 3, 5], false);
+  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, [2, 3, 5], false);
   return seq;
 }
 
-function buildSequence(cfg: Config): number[] {
-  const kind = pick(cfg.kinds);
-  if (kind === 'triangular') return buildTriangular(cfg.length, cfg.max);
-  if (kind === 'doubling') return buildDoubling(cfg.length, cfg.max);
-  return buildLinear(cfg.length, cfg.max, cfg.steps, cfg.descending);
+function buildSequence(rng: Rng, cfg: Config): number[] {
+  const kind = pick(rng, cfg.kinds);
+  if (kind === 'triangular') return buildTriangular(rng, cfg.length, cfg.max);
+  if (kind === 'doubling') return buildDoubling(rng, cfg.length, cfg.max);
+  return buildLinear(rng, cfg.length, cfg.max, cfg.steps, cfg.descending);
 }
 
-function generate(difficulty: Difficulty, level: ProfileLevel): LevelData<Payload, number> {
+export function generate(
+  difficulty: Difficulty,
+  level: ProfileLevel,
+  _classLevel?: unknown,
+  seed: number = freshSeed(),
+): LevelData<Payload, number> {
+  const rng = createRng(seed ^ 0x5eed ^ (difficulty * 7919) ^ (level === 'L0' ? 17 : 31));
   const cfg = configFor(difficulty, level);
   const rounds: Round<Payload, number>[] = [];
   // без повторів: на L0 рядів мало (крок +1 до 10 — лише 7), і той самий ряд випадав кілька разів за гру
   const seen = new Set<string>();
   for (let i = 0; i < 5; i++) {
-    let sequence = buildSequence(cfg);
+    let sequence = buildSequence(rng, cfg);
     const prevAnswer = rounds[i - 1]?.answer;
-    for (let t = 0; t < 50 && (seen.has(sequence.join(',')) || sequence[sequence.length - 1] === prevAnswer); t++) sequence = buildSequence(cfg);
+    for (let t = 0; t < 50 && (seen.has(sequence.join(',')) || sequence[sequence.length - 1] === prevAnswer); t++) sequence = buildSequence(rng, cfg);
     seen.add(sequence.join(','));
     const hidden = sequence.length - 1;
     rounds.push({

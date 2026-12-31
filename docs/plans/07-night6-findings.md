@@ -37,9 +37,9 @@
 - [x] «Послухати» й «＋» у списку слів `/homework` (`src/pages/Homework.tsx`) у браузері ще не бачили: у `e2e/homework.spec.ts` з підміненою відповіддю воркера (`npm run e2e:worker`) виміряти обидві ≥ 44 px і зробити знімок
 
 ### Task 3: `logic-sequences` — зерно
-- [ ] `generate` у `src/games/logic-sequences/index.tsx` бере `seed = freshSeed()` (`src/games/seed.ts`) останнім параметром; ряди будуються лише з rng від зерна (зразок: `src/games/life-scenarios/index.tsx`)
-- [ ] Спільні `randInt`/`shuffle`/`numberDecoys` з `shared/ui.tsx` для інших ігор не змінюють поведінку
-- [ ] `seed.test.ts` поруч: те саме зерно — ті самі ряди, різні зерна — різні; `generate.test.ts` лишається зеленим
+- [x] `generate` у `src/games/logic-sequences/index.tsx` бере `seed = freshSeed()` (`src/games/seed.ts`) останнім параметром; ряди будуються лише з rng від зерна (зразок: `src/games/life-scenarios/index.tsx`)
+- [x] Спільні `randInt`/`shuffle`/`numberDecoys` з `shared/ui.tsx` для інших ігор не змінюють поведінку
+- [x] `seed.test.ts` поруч: те саме зерно — ті самі ряди, різні зерна — різні; `generate.test.ts` лишається зеленим
 
 ### Task 4: Зірки `uk-letters` і вбрання `dress-friend`
 - [ ] `src/games/uk-letters/index.tsx`: після помилки черга довшає і морквинки можуть зменшитись. Рахувати від стартової довжини, як `sessionStars` у `src/games/english-words/core.ts`; чи росте прогрес після помилки, не міняти
