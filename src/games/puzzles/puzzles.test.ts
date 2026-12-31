@@ -4,7 +4,7 @@ import { CAP, LEVELS as SORT, generate as sortGen, isSolvable, isSolved as sortS
 import { balance, makeTasks as scaleTasks, reachable } from '../pz-scales/core';
 import { isFair, makeTasks as shareTasks } from '../pz-share/core';
 import { canMove, isSolved as hanoiSolved, move as hanoiMove, start as hanoiStart } from '../pz-hanoi/core';
-import { allOff, generate as lightsGen, press } from '../pz-lights/core';
+import { LEVELS as LIGHTS, allOff, generate as lightsGen, press } from '../pz-lights/core';
 import { SIZE as MAZE, generate as mazeGen, pathLength } from '../pz-maze/core';
 import { makeRound as heavierRound } from '../pz-heavier/generate';
 import { canAdd, generate as pathGen, neighbours } from '../pz-path/core';
@@ -98,17 +98,30 @@ describe('Ханойська вежа', () => {
 });
 
 describe('Вимкни всі лампи', () => {
-  it('поле розв\'язне тими самими натисканнями (натискання — своє обернене)', () => {
-    for (const d of D) {
-      const g = lightsGen(d);
+  /** Повний перебір наборів натискань 3×3 (512): найменша кількість, що гасить поле. */
+  const fewest = (board: boolean[]) => {
+    let best = Infinity;
+    for (let mask = 0; mask < 512; mask++) {
+      const set = board.map((_, i) => i).filter((i) => mask & (1 << i));
+      if (set.length < best && allOff(set.reduce((b, i) => press(b, i, 3), board))) best = set.length;
+    }
+    return best;
+  };
+
+  it('вхід мʼякий: усі рівні 3×3, натискань 1 → 2 → 4', () => {
+    expect(LIGHTS).toEqual({ 1: { n: 3, presses: 1 }, 2: { n: 3, presses: 2 }, 3: { n: 3, presses: 4 } });
+  });
+  it.each(D)('рівень %i: кожне можливе поле не порожнє й гаситься не більше ніж за обіцяні натискання', (d) => {
+    const { presses } = LIGHTS[d];
+    // усі набори з `presses` різних ламп: генератор отримує їх по черзі замість випадку
+    const sets = Array.from({ length: 512 }, (_, mask) => Array.from({ length: 9 }, (_, i) => i).filter((i) => mask & (1 << i))).filter((set) => set.length === presses);
+    for (const set of sets) {
+      const queue = [...set];
+      const g = lightsGen(d, () => (queue.shift()! + 0.5) / 9);
+      expect(g.board).toHaveLength(9);
+      expect(g.presses).toBe(presses);
       expect(allOff(g.board)).toBe(false);
-      const presses: number[] = [];
-      for (let i = 0; i < g.n * g.n; i++) presses.push(i);
-      // перебір усіх підмножин для 3×3 (512) — доводить розвʼязність
-      if (g.n === 3) {
-        const ok = Array.from({ length: 512 }).some((_, mask) => allOff(presses.filter((i) => mask & (1 << i)).reduce((b, i) => press(b, i, 3), g.board)));
-        expect(ok).toBe(true);
-      }
+      expect(fewest(g.board), `натискання ${set}`).toBeLessThanOrEqual(presses);
     }
   });
 });

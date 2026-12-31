@@ -6,9 +6,9 @@ import type { Difficulty } from '../types';
  * і він не довший за кількість цих натискань.
  */
 export const LEVELS: Record<Difficulty, { n: number; presses: number }> = {
-  1: { n: 3, presses: 2 },
-  2: { n: 3, presses: 4 },
-  3: { n: 4, presses: 6 },
+  1: { n: 3, presses: 1 },
+  2: { n: 3, presses: 2 },
+  3: { n: 3, presses: 4 },
 };
 
 export function press(b: boolean[], i: number, n: number): boolean[] {

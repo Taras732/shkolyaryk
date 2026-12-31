@@ -3,6 +3,9 @@ import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
 import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { allOff, generate, press } from './core';
 
+/** Підпис гри: під завданням і в плані дня. */
+const CAPTION = 'Натисни лампу — зміняться вона і сусідки';
+
 interface P {
   n: number;
   board: boolean[];
@@ -24,7 +27,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
     <>
       <Task
         text="Вимкни всі лампи"
-        sub={`Натискання перемикає лампу й сусідів хрестиком. Можна за ${presses}. Натискань: ${moves}`}
+        sub={<>{CAPTION}<br />Можна за {presses}. Натискань: {moves}</>}
         done={done}
         doneText={`Темно! Усі вимкнено за ${moves} 🎉`}
       />
@@ -63,7 +66,7 @@ const pzLights: GameDefinition<P, Answer> = {
   subject: 'puzzles',
   levels: ['L3'],
   icon: '💡',
-  description: 'Кожне натискання перемикає лампу і сусідні. Вимкни всі!',
+  description: CAPTION,
   accent: '#FEF9C3',
   generate: (d: Difficulty) => boardLevel(d, generate(d)),
   Component,

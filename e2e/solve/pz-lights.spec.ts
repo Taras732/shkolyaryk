@@ -21,6 +21,8 @@ test('pz-lights (grade1): рівень 1, вимкнути всі лампи д�
   const read = async () => (await lamps.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') === 'Лампа світить')));
   const start = await read();
   expect(start.some(Boolean)).toBe(true);
+  await expect(page.getByText('Натисни лампу — зміняться вона і сусідки')).toBeVisible();
+  expect(solve(start, 3), 'рівень 1 гаситься одним натисканням').toHaveLength(1);
   const counter = page.getByText(/Натискань: \d+/);
 
   // «Помилки» в грі немає. Перевіряємо хибний хід і скидання: натискання міняє поле, «Почати спочатку» вертає його.
@@ -29,15 +31,13 @@ test('pz-lights (grade1): рівень 1, вимкнути всі лампи д�
   await lamps.nth(wrongIdx).click();
   await expect(counter).toContainText('Натискань: 1');
   expect(await read()).toEqual(press(start, wrongIdx, 3));
+  await midShot(page, 'pz-lights', info.project.name); // тут, бо одне правильне натискання вже завершує рівень 1
   await page.getByRole('button', { name: /Почати спочатку/ }).click();
   await expect(counter).toContainText('Натискань: 0');
   expect(await read()).toEqual(start);
 
   const plan = solve(start, 3);
-  for (const [k, i] of plan.entries()) {
-    await lamps.nth(i).click();
-    if (k === 0) await midShot(page, 'pz-lights', info.project.name);
-  }
+  for (const i of plan) await lamps.nth(i).click();
   await expect(page.getByText(/Темно! Усі вимкнено/)).toBeVisible();
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
   note('pz-lights', info.project.name, { done: true, wrongChecked: 'reset', presses: plan.length });
