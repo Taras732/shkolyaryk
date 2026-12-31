@@ -1,5 +1,5 @@
 import { expect, test } from '../app';
-import { finishButton, midShot, note, openGame } from './helpers';
+import { finishButton, midShot, note, openGame, progress } from './helpers';
 import { canConnect, isValidPair, type BoardGrid } from '../../src/games/number-tiles/generate';
 
 type Move = [[number, number], [number, number]];
@@ -53,6 +53,11 @@ test('number-tiles (grade1): рівень 1, прибрати всі плитк�
     left -= 2;
     if (left > 0) await expect(remaining).toHaveText(`Залишилось плиток: ${left} / ${total}`);
     if (k === 0) await midShot(page, 'number-tiles', info.project.name);
+    // за один хід до кінця — 4 зірки, а не 5
+    if (k === plan.length - 2) {
+      await expect.poll(() => progress(page).then((p) => p.split('|')[0])).toBe('4');
+      await midShot(page, 'number-tiles-last', info.project.name);
+    }
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
   note('number-tiles', info.project.name, { done: true, wrongChecked: true, pairs: plan.length });

@@ -1,5 +1,5 @@
 import { expect, test } from '../app';
-import { digitButton, finishButton, midShot, note, openGame, readCells } from './helpers';
+import { digitButton, finishButton, midShot, note, openGame, progress, readCells } from './helpers';
 
 const LO_SHU = [[2, 9, 4], [7, 5, 3], [6, 1, 8]];
 const rot = (g: number[][]) => g.map((_, r) => g.map((__, c) => g[2 - c][r]));
@@ -35,6 +35,11 @@ test('magic-square (grade3): рівень 1, заповнити квадрат �
     await digitButton(page, sol[e.r][e.c]).click();
     if (k < empties.length - 1) await expect(cell(e.r, e.c)).toHaveAttribute('aria-label', new RegExp(`: ${sol[e.r][e.c]}$`));
     if (k === 0) await midShot(page, 'magic-square', info.project.name);
+    // 2 порожні клітинки: 1 з 2 дає 3 зірки (округлення fiveOf), 5 — лише на фініші
+    if (k === empties.length - 2) {
+      await expect.poll(() => progress(page).then((p) => p.split('|')[0])).toBe('3');
+      await midShot(page, 'magic-square-last', info.project.name);
+    }
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
   note('magic-square', info.project.name, { done: true, wrongChecked: true });
