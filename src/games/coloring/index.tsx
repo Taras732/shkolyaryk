@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
@@ -77,7 +78,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
   const paint = (rid: string) => {
     const next = { ...fill, [rid]: color };
     setFill(next);
-    try { localStorage.setItem(key(profileId, picId), JSON.stringify(next)); } catch { /* до перезавантаження */ }
+    try { setChildItem(profileId, key(profileId, picId), JSON.stringify(next)); } catch { /* до перезавантаження */ }
   };
   return (
     <TaskBubble text="Розмальовка" onSay={() => sayUk('color.hello', 'Обери фарбу й торкнись малюнка!')} peek={false} sceneBg="#FFF7FB">

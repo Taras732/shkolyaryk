@@ -1,6 +1,8 @@
 import { HOMEWORK_API } from './homework';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { workerAuthHeaders } from './worker-auth';
+import { BLOCKS } from './storage-keys';
+import { childOnDevice, setChildItem } from '@/utils/child-storage';
 
 /**
  * Синхронізація прогресу дітей між пристроями сімʼї (через воркер, за токеном акаунта).
@@ -9,38 +11,6 @@ import { workerAuthHeaders } from './worker-auth';
  * Вона сама помічає, які блоки змінились з минулого разу (порівнює відбиток значення),
  * надсилає лише їх з поточним часом, а назад записує блоки, свіжіші на сервері.
  */
-
-/** Блоки стану дитини: ключ у localStorage = префікс + id профілю. */
-export const BLOCKS: Record<string, string> = {
-  tables: 'shk.tt.v2.',
-  words: 'shk.en.v1.',
-  letters: 'shk.ukl.v1.',
-  enReading: 'shk.enr.v1.',
-  ukReading: 'shk.ukr.v1.',
-  plan: 'shk.plan.v1.',
-  rewards: 'shk.rewards.v1.',
-  log: 'shk.log.v1.',
-  activity: 'shk_activity_',
-  check: 'shk.check.v1.',
-  // 11.10: навчальне ядро без Supabase (db.ts) — результат тесту на рівень і план дня
-  place: 'shk.place.v1.',
-  day: 'shk.day.v1.',
-  // 11.10: дошкілля й англійська — щоб друг, город і прогрес були однакові на всіх пристроях
-  enTopics: 'shk.ent.v1.',
-  enBuild: 'shk.enb.v1.',
-  ukSyllables: 'shk.uks.v1.',
-  syllableBuild: 'shk.sb.v1.',
-  autoplan: 'shk.autoplan.v1.',
-  pet: 'shk.pet.v1.',
-  petChoice: 'shk.pet.choice.v1.',
-  garden: 'shk.garden.v1.',
-  wardrobe: 'shk.wardrobe.v1.',
-  outfit: 'shk.outfit.v1.',
-  album: 'shk.album.v1.',
-  pysanky: 'shk.pysanky.v1.',
-  hut: 'shk.hut.v1.',
-  placementDone: 'shk_placement_done_',
-};
 
 const GUEST_PROFILES = 'shk_guest_profiles';
 const GUEST_PROGRESS = 'shk_guest_progress';
@@ -135,7 +105,11 @@ function writeBlock(pid: string, name: string, data: string) {
     return;
   }
   const prefix = BLOCKS[name];
-  if (prefix) set(prefix + pid, data);
+  try {
+    if (prefix) setChildItem(pid, prefix + pid, data);
+  } catch {
+    // переповнене сховище — як у set()
+  }
 }
 
 /**
@@ -159,6 +133,9 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
   return states;
 }
 
+/** Діти з сервера, яких немає в списку на пристрої: про них список уже перечитували. */
+const asked = new Set<string>();
+
 /**
  * Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось.
  * `sent` — що саме щойно відправили. Локальний блок, якого сервер ще не бачив (гру завершено, поки йшов
@@ -179,6 +156,13 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
     }
   }
   for (const [pid, blocks] of Object.entries(doc.states)) {
+    if (!childOnDevice(pid)) {
+      // видалена тут дитина або нова з іншого пристрою: блоки не пишемо, але один раз за сеанс
+      // просимо перечитати список дітей — нова зʼявиться, і наступна синхронізація принесе її прогрес
+      if (!asked.has(pid)) changed = true;
+      asked.add(pid);
+      continue;
+    }
     const local = readBlocks(pid, isGuest);
     for (const [name, b] of Object.entries(blocks)) {
       // рівні ігор під акаунтом живуть у Supabase; цей блок є лише у старому гостьовому документі

@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
@@ -67,7 +68,7 @@ function Component({ onAnswer }: GameComponentProps<P, typeof BOARD_DONE>) {
     const slot = ITEMS[id].slot;
     const next = { ...outfit, [slot]: outfit[slot] === id ? undefined : id };
     setOutfit(next);
-    try { localStorage.setItem(okey(profileId), JSON.stringify(next)); } catch { /* без памʼяті — до перезавантаження */ }
+    try { setChildItem(profileId, okey(profileId), JSON.stringify(next)); } catch { /* без памʼяті — до перезавантаження */ }
     setFace('laugh');
     window.setTimeout(() => setFace('smile'), 900);
   };

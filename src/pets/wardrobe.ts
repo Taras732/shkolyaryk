@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 /**
  * Шафа друга (модель «результат живе», 10.10.2026): речі, які дитина правильно обрала в «Що вдягнути?»,
  * лишаються в друга — звідти «Одягни друга» в Майстерні. Локально, по профілю.
@@ -17,7 +19,7 @@ export function addToWardrobe(profileId: string, item: string) {
   const cur = getWardrobe(profileId);
   if (cur.includes(item)) return;
   try {
-    localStorage.setItem(key(profileId), JSON.stringify([...cur, item]));
+    setChildItem(profileId, key(profileId), JSON.stringify([...cur, item]));
   } catch {
     // без памʼяті річ просто не збережеться
   }

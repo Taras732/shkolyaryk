@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 /**
  * Іскри й наліпки (26.12): 1 іскра за розвʼязане завдання, кожні 15 — подарунок (одна з двох наліпок).
  * Без серій, таймерів і втрат. Локально, по профілю.
@@ -36,7 +38,7 @@ export function loadSparks(profileId: string): Sparks {
 
 export function saveSparks(profileId: string, s: Sparks): void {
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(s));
+    setChildItem(profileId, key(profileId), JSON.stringify(s));
   } catch {
     // без памʼяті іскри не збережуться, гра не страждає
   }

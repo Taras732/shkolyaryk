@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { emptyDict, type Dict } from './core';
 
 /**
@@ -17,7 +18,7 @@ export function loadDict(profileId: string): Dict {
 
 export function saveDict(profileId: string, dict: Dict): void {
   try {
-    localStorage.setItem(keyFor(profileId), JSON.stringify(dict));
+    setChildItem(profileId, keyFor(profileId), JSON.stringify(dict));
   } catch {
     // без памʼяті — не біда
   }

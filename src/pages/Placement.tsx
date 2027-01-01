@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { storage } from '@/utils/storage';
+import { setChildItem } from '@/utils/child-storage';
 import { applyPlacement } from '@/school/placement';
 import {
   BANDS,
@@ -76,7 +76,7 @@ export default function Placement() {
 
   const finish = (final: Partial<Record<PlacementStrand, GradeBand>>) => {
     setResults(final);
-    if (profileId) storage.set(placementDoneKey(profileId), '1');
+    try { if (profileId) setChildItem(profileId, placementDoneKey(profileId), '1'); } catch { /* без памʼяті підказка на головній лишиться */ }
     setPhase('done');
     // Синхронізовані профілі — записати стартові mastery. Гість пропускає
     // (немає рядка profiles у БД). Fire-and-forget: не блокує екран результату.

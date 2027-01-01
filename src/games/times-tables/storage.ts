@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import type { FactStats } from './core';
 
 /**
@@ -19,7 +20,7 @@ export function loadStats(profileId: string): FactStats {
 
 export function saveStats(profileId: string, stats: FactStats): void {
   try {
-    localStorage.setItem(keyFor(profileId), JSON.stringify(stats));
+    setChildItem(profileId, keyFor(profileId), JSON.stringify(stats));
   } catch {
     // без памʼяті — не біда, гра йде далі
   }

@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import BottomNav from './BottomNav';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -33,7 +34,7 @@ export default function PlacePage() {
   const pickLang = (l: 'uk' | 'en') => {
     setLang(l);
     setPage(0);
-    try { localStorage.setItem(`shk.lang.${id}`, l); } catch { /* не запамʼятали — не біда */ }
+    try { setChildItem(id, `shk.lang.${id}`, l); } catch { /* не запамʼятали — не біда */ }
   };
   if (!place) return null;
 

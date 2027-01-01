@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
@@ -91,7 +92,7 @@ export function HutBoard({ round, disabled, answerState, onAnswer }: GameCompone
     if (id === round.answer) {
       setFlying(id);
       const next = placed.includes(id) ? placed : [...placed, id];
-      try { localStorage.setItem(key(pid), JSON.stringify(next)); } catch { /* до перезавантаження */ }
+      try { setChildItem(pid, key(pid), JSON.stringify(next)); } catch { /* до перезавантаження */ }
       addSticker(pid, 'symbols', id);
       window.setTimeout(() => sayUk(`hut.fact_${id}`, t.fact), 300);
     }

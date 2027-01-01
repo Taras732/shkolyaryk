@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryStorage } from '@/school/test-storage';
 
 /** Прогрес під акаунтом: черга, збої мережі, прострочений вхід. База — заглушка в памʼяті. */
 type Row = Record<string, any>;
@@ -28,6 +29,7 @@ function table(name: 'profiles' | 'progress') {
       if (i === -1) db[name].push(r); else db[name][i] = r;
       return { error: null };
     },
+    delete: () => ({ eq: async (c: string, v: string) => { db[name] = db[name].filter((r) => r[c] !== v); return { error: null }; } }),
     update: (patch: Row) => ({ eq: async (c: string, v: string) => { db[name].filter((r) => r[c] === v).forEach((r) => Object.assign(r, patch)); return { error: null }; } }),
   };
 }
@@ -54,11 +56,7 @@ beforeEach(() => {
   session = { access_token: 't' };
   onUpsert = null;
   failProgress = false;
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => mem.get(k) ?? null,
-    setItem: (k: string, v: string) => void mem.set(k, v),
-    removeItem: (k: string) => void mem.delete(k),
-  });
+  vi.stubGlobal('localStorage', memoryStorage(mem));
   mem.set('shk_user_u1_profiles', JSON.stringify([kid]));
 });
 
@@ -127,5 +125,71 @@ describe('прогрес під акаунтом не губиться', () => {
     await settle();
     await store.getState().loadProfiles('u1');
     expect(store.getState().activeProfile?.class_level).toBe('grade3');
+  });
+});
+
+describe('видалення дитини', () => {
+  const sis = { ...kid, id: 'k10' };
+  const traces = () => [...mem].filter(([k, v]) => /\bk1\b/.test(k.replace(/_/g, ' ')) || /\bk1\b/.test(v));
+
+  async function twoKids() {
+    const store = await load();
+    db.profiles.push({ ...sis, parent_id: 'u1' });
+    store.setState({ profiles: [kid, sis] as never });
+    mem.set('shk_user_u1_profiles', JSON.stringify([kid, sis]));
+    mem.set('shk_user_u1_active_profile_id', 'k1');
+    for (const id of ['k1', 'k10']) {
+      await store.getState().updateProgress(id, 'compare', 1, 3, {}, 'u1');
+      mem.set(`shk.sparks.v1.${id}`, '{}');
+    }
+    await settle();
+    return store;
+  }
+
+  it('на пристрої про неї нічого не лишається, сестра стає активною і ціла', async () => {
+    const store = await twoKids();
+    expect(traces().length).toBeGreaterThan(3);
+    await store.getState().deleteProfile('k1', 'u1');
+    expect(traces()).toEqual([]);
+    expect(store.getState().activeProfile?.id).toBe('k10');
+    expect(Object.keys(store.getState().progress)).toEqual(['k10']);
+    expect(mem.get('shk_user_u1_active_profile_id')).toBe('k10');
+    expect(mem.get('shk.sparks.v1.k10')).toBe('{}');
+    expect(db.profiles.map((p) => p.id)).toEqual(['k10']);
+  });
+
+  it('гість: остання дитина видалена, список порожній, активної немає', async () => {
+    const store = await load();
+    mem.clear();
+    mem.set('shk_guest_profiles', JSON.stringify([kid]));
+    mem.set('shk_guest_active_profile_id', 'k1');
+    await store.getState().deleteProfile('k1');
+    expect([...mem]).toEqual([['shk_guest_profiles', '[]']]);
+    expect(store.getState().activeProfile).toBeNull();
+  });
+
+  it('гра закінчилась після видалення: результат не записується ні в список, ні в чергу', async () => {
+    const store = await twoKids();
+    await store.getState().deleteProfile('k1', 'u1');
+    await store.getState().updateProgress('k1', 'counting', 1, 3, {}, 'u1');
+    await settle();
+    expect(traces()).toEqual([]);
+    expect(store.getState().progress.k1).toBeUndefined();
+  });
+
+  it('видалили в іншій вкладці, а тут вона ще в памʼяті: гра сестри не повертає її на пристрій', async () => {
+    const store = await twoKids();
+    const { eraseChild } = await import('@/school/erase-child-core');
+    eraseChild(localStorage, 'k1'); // інша вкладка: сховище спільне, стор — ні
+    expect(store.getState().profiles).toHaveLength(2);
+    await store.getState().updateProgress('k10', 'counting', 1, 2, {}, 'u1');
+    await settle();
+    expect(traces()).toEqual([]);
+    store.getState().setProfileClass('k10', 'grade3', 'u1');
+    await store.getState().createProfile('Тест 3', '7-8', 'rabbit', 'u1');
+    await settle();
+    expect(traces()).toEqual([]);
+    expect(JSON.parse(mem.get('shk_user_u1_profiles')!)).toHaveLength(2);
+    expect(JSON.parse(mem.get('shk_user_u1_progress')!).k10.counting.stars).toBe(2);
   });
 });

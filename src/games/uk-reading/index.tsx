@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
@@ -25,7 +26,7 @@ export function loadReading(id: string): ReadingLog {
 
 function saveReading(id: string, log: ReadingLog) {
   try {
-    localStorage.setItem(readingKey(id), JSON.stringify(log));
+    setChildItem(id, readingKey(id), JSON.stringify(log));
   } catch {
     // без памʼяті — не біда
   }

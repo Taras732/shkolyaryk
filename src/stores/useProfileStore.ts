@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '@/utils/supabase';
 import { storage } from '@/utils/storage';
+import { childOnDevice } from '@/utils/child-storage';
+import { eraseChild } from '@/school/erase-child-core';
 import type { ClassLevel } from '@/games/types';
 
 export interface ChildProfile {
@@ -59,6 +61,9 @@ const getSyncQueueKey = (userId: string) => `shk_sync_queue_${userId}`;
 /** Діти акаунта, відомі цьому пристрою. */
 export const cachedProfileIds = (userId: string): string[] =>
   (storage.getJSON<ChildProfile[]>(getUserProfilesKey(userId)) ?? []).map((p) => p.id);
+
+/** Без дітей, яких уже немає на пристрої: їх могли видалити в іншій вкладці, а тут вони ще в памʼяті. */
+const stillHere = (profiles: ChildProfile[]): ChildProfile[] => profiles.filter((p) => childOnDevice(p.id));
 
 interface SyncQueueItem {
   id: string;
@@ -187,7 +192,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   setProfileClass: (profileId, classLevel, parentUserId) => {
-    const profiles = get().profiles.map((p) => (p.id === profileId ? { ...p, class_level: classLevel } : p));
+    const profiles = stillHere(get().profiles).map((p) => (p.id === profileId ? { ...p, class_level: classLevel } : p));
     storage.setJSON(parentUserId ? getUserProfilesKey(parentUserId) : getGuestProfilesKey(), profiles);
     const active = get().activeProfile;
     set({ profiles, activeProfile: active && active.id === profileId ? { ...active, class_level: classLevel } : active });
@@ -210,7 +215,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
     if (!parentUserId) {
       // Guest Mode: Write locally
-      const updatedProfiles = [...get().profiles, newProfile];
+      const updatedProfiles = [...stillHere(get().profiles), newProfile];
       storage.setJSON(getGuestProfilesKey(), updatedProfiles);
       set({ 
         profiles: updatedProfiles,
@@ -224,7 +229,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const localProfilesKey = getUserProfilesKey(parentUserId);
       const queueKey = getSyncQueueKey(parentUserId);
 
-      const updatedProfiles = [...get().profiles, newProfile];
+      const updatedProfiles = [...stillHere(get().profiles), newProfile];
       storage.setJSON(localProfilesKey, updatedProfiles);
       set({ 
         profiles: updatedProfiles,
@@ -251,28 +256,22 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   deleteProfile: async (profileId, parentUserId) => {
-    if (!parentUserId) {
-      // Guest Mode
-      const updatedProfiles = get().profiles.filter(p => p.id !== profileId);
-      storage.setJSON(getGuestProfilesKey(), updatedProfiles);
-      
-      const newActive = get().activeProfile?.id === profileId ? updatedProfiles[0] || null : get().activeProfile;
-      if (newActive) storage.set(getGuestActiveProfileKey(), newActive.id);
-      else storage.remove(getGuestActiveProfileKey());
+    const profiles = stillHere(get().profiles).filter(p => p.id !== profileId);
+    const activeProfile = profiles.find(p => p.id === get().activeProfile?.id) ?? profiles[0] ?? null;
+    const progress = Object.fromEntries(Object.entries(get().progress).filter(([id]) => id !== profileId));
 
-      set({ profiles: updatedProfiles, activeProfile: newActive });
-    } else {
-      // Logged in Mode: Attempt immediate delete, update local immediately
-      const localProfilesKey = getUserProfilesKey(parentUserId);
-      const updatedProfiles = get().profiles.filter(p => p.id !== profileId);
-      storage.setJSON(localProfilesKey, updatedProfiles);
+    // список без дитини — першим: поки його немає, запис з відкритої гри ще вважався б дозволеним
+    storage.setJSON(parentUserId ? getUserProfilesKey(parentUserId) : getGuestProfilesKey(), profiles);
+    try {
+      if (!eraseChild(localStorage, profileId)) console.warn('Не всі дані дитини стерто з пристрою');
+    } catch (err) {
+      console.warn('Сховище недоступне, дані дитини не стерто:', err);
+    }
+    const activeKey = parentUserId ? getUserActiveProfileKey(parentUserId) : getGuestActiveProfileKey();
+    if (activeProfile) storage.set(activeKey, activeProfile.id);
+    set({ profiles, activeProfile, progress });
 
-      const newActive = get().activeProfile?.id === profileId ? updatedProfiles[0] || null : get().activeProfile;
-      if (newActive) storage.set(getUserActiveProfileKey(parentUserId), newActive.id);
-      else storage.remove(getUserActiveProfileKey(parentUserId));
-
-      set({ profiles: updatedProfiles, activeProfile: newActive });
-
+    if (parentUserId) {
       try {
         await supabase.from('profiles').delete().eq('id', profileId);
       } catch (err) {
@@ -287,8 +286,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const activeUser = supabase.auth.getUser(); // Sync key check
       activeUser.then(({ data: { user } }) => {
         if (user) {
-          storage.set(getUserActiveProfileKey(user.id), profileId);
-        } else {
+          if (childOnDevice(profileId)) storage.set(getUserActiveProfileKey(user.id), profileId);
+        } else if (childOnDevice(profileId)) {
           storage.set(getGuestActiveProfileKey(), profileId);
         }
       });
@@ -297,7 +296,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   updateProgress: async (profileId, gameId, level, starsEarned, history, parentUserId) => {
-    const currentProgressMap = { ...get().progress };
+    // дитину видалили, поки гра була відкрита: результат нічий
+    if (!childOnDevice(profileId)) return;
+    const currentProgressMap = Object.fromEntries(Object.entries(get().progress).filter(([id]) => childOnDevice(id)));
     if (!currentProgressMap[profileId]) {
       currentProgressMap[profileId] = {};
     }
@@ -317,7 +318,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     currentProgressMap[profileId][gameId] = newProgress;
 
     // Update profile stars too
-    const updatedProfiles = get().profiles.map(p => {
+    const updatedProfiles = stillHere(get().profiles).map(p => {
       if (p.id === profileId) {
         return { ...p, total_stars: p.total_stars + addedStars };
       }

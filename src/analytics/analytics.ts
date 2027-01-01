@@ -7,6 +7,7 @@ import type { AnalyticsEvent, EventMap, EventName, EventSender } from './events'
 import { supabaseSender } from './supabase-sender';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
+import { childOnDevice } from '@/utils/child-storage';
 
 /**
  * Рантайм аналітики: одна черга на пристрій. Без входу події лише лежать у черзі
@@ -54,9 +55,11 @@ export function track<N extends EventName>(name: N, props: EventMap[N], opts?: {
   const st = storage();
   if (!st) return;
   try {
+    // дитину видалили, а гра ще відкрита: подія лишається, але вже без її id
+    const kid = opts?.childId !== undefined ? opts.childId : childId;
     const ev: AnalyticsEvent<N> = {
       id: newId(), name, at: new Date().toISOString(),
-      childId: opts?.childId !== undefined ? opts.childId : childId, uid: userId(), props,
+      childId: kid && childOnDevice(kid) ? kid : null, uid: userId(), props,
     };
     enqueue(st, ev as AnalyticsEvent);
     if (name === 'game_start') sessionGames++;

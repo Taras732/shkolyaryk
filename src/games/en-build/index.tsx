@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
@@ -58,7 +59,7 @@ function load(id: string): Progress {
 }
 function save(id: string, p: Progress) {
   try {
-    localStorage.setItem(keyFor(id), JSON.stringify(p));
+    setChildItem(id, keyFor(id), JSON.stringify(p));
   } catch {
     // без памʼяті — почнемо з 3 букв
   }

@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 // Легкий локальний журнал активності (для «Ціль на сьогодні», «Тиждень», серії).
 // Кожне завершення гри = один запис ISO-datetime у localStorage per-profile.
 
@@ -20,7 +22,7 @@ export function recordActivity(profileId: string): void {
   arr.push(new Date().toISOString());
   if (arr.length > MAX) arr.splice(0, arr.length - MAX);
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(arr));
+    setChildItem(profileId, key(profileId), JSON.stringify(arr));
   } catch {
     /* ignore */
   }

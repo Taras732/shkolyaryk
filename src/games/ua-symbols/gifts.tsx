@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
@@ -51,7 +52,7 @@ export function GiftsBoard({ onAnswer }: GameComponentProps<GiftsP, typeof BOARD
     if (stage === 'place' && id === next) {
       const np = [...placed, id];
       setPlaced(np);
-      try { localStorage.setItem(key(pid), JSON.stringify(np)); } catch { /* до перезавантаження */ }
+      try { setChildItem(pid, key(pid), JSON.stringify(np)); } catch { /* до перезавантаження */ }
       addSticker(pid, 'symbols', id);
       sayUk('gift.placed', 'Як гарно стало!');
       setStage(np.length < earned.length ? 'box' : 'idle');

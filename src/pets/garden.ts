@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { localDay } from '@/school/game-log';
 
 /**
@@ -85,7 +86,7 @@ export function loadGarden(profileId: string): Garden {
 }
 export function saveGarden(profileId: string, g: Garden) {
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(g));
+    setChildItem(profileId, key(profileId), JSON.stringify(g));
   } catch {
     // без памʼяті город живе до перезавантаження
   }

@@ -22,6 +22,7 @@ import { LANGUAGE_SKILLS } from './skills-language';
 import { DEFAULT_MASTERY_THRESHOLD } from './mastery-core';
 import { masteryFromAttempts, type AttemptLite } from './mastery-local-core';
 import { readLog } from './game-log';
+import { setChildItem } from '@/utils/child-storage';
 import { ACTIVITIES, toOfflineTaskSeed } from '@/content/activities';
 // реєстр ігор — лише ліниво (11.10): статичний імпорт давав цикл registry → гра → друг → db → registry
 // («Cannot access 'plantGrow' before initialization», якщо першим завантажується модуль гри)
@@ -36,9 +37,9 @@ const read = <T,>(key: string, fallback: T): T => {
     return fallback;
   }
 };
-const write = (key: string, v: unknown) => {
+const write = (pid: string, key: string, v: unknown) => {
   try {
-    localStorage.setItem(key, JSON.stringify(v));
+    setChildItem(pid, key, JSON.stringify(v));
   } catch {
     // без памʼяті — не біда
   }
@@ -143,7 +144,7 @@ export async function upsertMasteryMany(rows: Array<Partial<SkillMastery> & { pr
     floor[r.skill_id] = r.mastery;
     byProfile.set(r.profile_id, floor);
   }
-  for (const [pid, floor] of byProfile) write(placeKey(pid), floor);
+  for (const [pid, floor] of byProfile) write(pid, placeKey(pid), floor);
 }
 
 export async function upsertMastery(row: Partial<SkillMastery> & { profile_id: string; skill_id: string }): Promise<SkillMastery> {
@@ -180,7 +181,7 @@ export async function createDailyPlan(profileId: string, date: string, items: Da
   const all = read<Record<string, StoredDay>>(dayKey(profileId), {});
   all[date] = day;
   const keep = Object.keys(all).sort().slice(-KEEP_DAYS);
-  write(dayKey(profileId), Object.fromEntries(keep.map((d) => [d, all[d]])));
+  write(profileId, dayKey(profileId), Object.fromEntries(keep.map((d) => [d, all[d]])));
   return day;
 }
 
@@ -189,7 +190,7 @@ function patchDay(planId: string, fn: (d: StoredDay) => void) {
   const all = read<Record<string, StoredDay>>(dayKey(pid), {});
   if (!all[date]) return;
   fn(all[date]);
-  write(dayKey(pid), all);
+  write(pid, dayKey(pid), all);
 }
 
 export async function updateDailyPlanStatus(planId: string, status: DailyPlan['status']): Promise<void> {

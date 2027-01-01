@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 /**
  * Писанка (10.10.2026): яйце з пʼятьма поясками, на кожному — орнамент і колір. Малюється кодом (SVG),
  * тож однаково в грі «Розпиши писанку», в колекції й у хатинці друга.
@@ -65,5 +67,5 @@ export function OrnamentIcon({ o, c }: { o: Ornament; c: string }) {
 const key = (pid: string) => `shk.pysanky.v1.${pid}`;
 export function getPysanky(pid: string): Pysanka[] { try { return JSON.parse(localStorage.getItem(key(pid)) ?? '[]'); } catch { return []; } }
 export function savePysanka(pid: string, p: Pysanka) {
-  try { localStorage.setItem(key(pid), JSON.stringify([...getPysanky(pid), p].slice(-12))); } catch { /* до перезавантаження */ }
+  try { setChildItem(pid, key(pid), JSON.stringify([...getPysanky(pid), p].slice(-12))); } catch { /* до перезавантаження */ }
 }

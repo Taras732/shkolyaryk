@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { localDay, type LogEntry } from '@/school/game-log';
 
 /**
@@ -32,7 +33,7 @@ export function eatenToday(profileId: string, now = Date.now()): number {
 export function markEaten(profileId: string, now = Date.now()): number {
   const eaten = eatenToday(profileId, now) + 1;
   try {
-    localStorage.setItem(key(profileId), JSON.stringify({ day: localDay(now), eaten }));
+    setChildItem(profileId, key(profileId), JSON.stringify({ day: localDay(now), eaten }));
   } catch {
     // без памʼяті друг просто поїсть ще раз — не біда
   }

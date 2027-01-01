@@ -5,6 +5,8 @@
  * TODO(supabase): зараз коди лежать у localStorage цього ж браузера — флоу перевіряється
  * лише на одному пристрої. Справжня звірка — таблиця на сервері (код → профіль, термін).
  */
+import { childOnDevice, setChildItem } from '@/utils/child-storage';
+
 const CODES_KEY = 'shk.codes.v1';
 const DEVICE_KEY = 'shk.deviceChild';
 export const CODE_TTL_MS = 15 * 60 * 1000;
@@ -36,7 +38,7 @@ export function issueCode(profileId: string): { value: string; until: number } {
   while (codes[value]);
   const until = now + CODE_TTL_MS;
   codes[value] = { profileId, until };
-  write(codes);
+  if (childOnDevice(profileId)) write(codes);
   return { value, until };
 }
 
@@ -61,7 +63,7 @@ export function deviceChild(): string | null {
 
 export function setDeviceChild(profileId: string) {
   try {
-    localStorage.setItem(DEVICE_KEY, profileId);
+    setChildItem(profileId, DEVICE_KEY, profileId);
   } catch {
     // не запамʼятали — наступного разу буде «Хто грає?»
   }

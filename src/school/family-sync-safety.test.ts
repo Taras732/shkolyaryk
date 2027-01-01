@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryStorage } from './test-storage';
 
 /** Прогрес дитини не губиться при синхронізації: гра під час запиту, застаріла відповідь, чужі профілі. */
 const API = 'https://w.test';
@@ -102,5 +103,51 @@ describe('чужі діти не йдуть у документ акаунта',
     await run.runFamilySync();
     expect(Object.keys(sent!.states)).toEqual(['kid-b']);
     expect(useProfileStore.getState().activeProfile?.id).toBe('kid-b');
+  });
+});
+
+describe('діти, яких немає в списку на пристрої', () => {
+  it('видалену, поки йшов запит, відповідь не повертає: ні блоків, ні відбитків', async () => {
+    vi.stubGlobal('localStorage', memoryStorage(mem));
+    const { sync } = await load('acc-a');
+    mem.set('shk_user_acc-a_profiles', '[{"id":"k1"},{"id":"k2"}]');
+    mem.set('shk.tt.v2.k1', 'a');
+    mem.set('shk.tt.v2.k2', 'b');
+    const { eraseChild } = await import('./erase-child-core');
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      eraseChild(localStorage, 'k1');
+      return reply((JSON.parse(String(init.body)) as Body).states);
+    }));
+    await sync.syncFamily(false, ['k1', 'k2']);
+    expect([...mem].filter(([k, v]) => k.includes('k1') || v.includes('k1'))).toEqual([]);
+    expect(JSON.parse(mem.get('shk.sync.meta.v1:acc-a')!)).toHaveProperty('k2');
+  });
+
+  it('нова з іншого пристрою: список перечитується, і її прогрес приходить у ту саму синхронізацію', async () => {
+    vi.stubGlobal('localStorage', memoryStorage(mem));
+    const { run, useProfileStore } = await load('acc-a');
+    mem.set('shk_user_acc-a_profiles', '[{"id":"k1"}]');
+    useProfileStore.setState({
+      activeProfile: null,
+      loadProfiles: async () => void mem.set('shk_user_acc-a_profiles', '[{"id":"k1"},{"id":"k2"}]'),
+    });
+    const fetches = vi.fn(async () => reply({ k2: { tables: { data: 'from-tablet', at: 5 } } }));
+    vi.stubGlobal('fetch', fetches);
+    await run.runFamilySync();
+    expect(mem.get('shk.tt.v2.k2')).toBe('from-tablet');
+    expect(fetches).toHaveBeenCalledTimes(2);
+  });
+
+  it('на сервері лишилась давно видалена: список перечитується один раз, а не щосинхронізації', async () => {
+    vi.stubGlobal('localStorage', memoryStorage(mem));
+    const { run, useProfileStore } = await load('acc-a');
+    mem.set('shk_user_acc-a_profiles', '[{"id":"k1"}]');
+    const loadProfiles = vi.fn(async () => undefined);
+    useProfileStore.setState({ activeProfile: null, loadProfiles });
+    vi.stubGlobal('fetch', vi.fn(async () => reply({ gone: { tables: { data: 'x', at: 5 } } })));
+    await run.runFamilySync();
+    await run.runFamilySync();
+    expect(loadProfiles).toHaveBeenCalledTimes(1);
+    expect(mem.get('shk.tt.v2.gone')).toBeUndefined();
   });
 });

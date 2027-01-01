@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -25,7 +26,7 @@ function read(profileId: string): PetChoice {
 
 function write(profileId: string, c: PetChoice) {
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(c));
+    setChildItem(profileId, key(profileId), JSON.stringify(c));
   } catch {
     // без памʼяті вибір живе до перезавантаження
   }
