@@ -110,6 +110,17 @@ describe('прогрес під акаунтом не губиться', () => {
     expect(store.getState().activeProfile?.total_stars).toBe(5);
   });
 
+  it('пройшла легший рівень після складнішого: відкритий рівень у базі не падає', async () => {
+    const store = await load();
+    await store.getState().updateProgress('k1', 'pz-lights', 3, 3, {}, 'u1');
+    await settle();
+    await store.getState().updateProgress('k1', 'pz-lights', 2, 3, {}, 'u1');
+    await settle();
+    expect(db.progress.map((r) => r.level)).toEqual([3]);
+    await store.getState().loadProfiles('u1');
+    expect(store.getState().progress.k1?.['pz-lights']?.level).toBe(3);
+  });
+
   it('клас, який змінили батьки, не скидається після перезавантаження профілів', async () => {
     const store = await load();
     store.getState().setProfileClass('k1', 'grade3', 'u1');

@@ -349,7 +349,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         id: crypto.randomUUID(),
         type: 'update_progress',
         profileId,
-        payload: { game_id: gameId, level, stars: newStars, history },
+        // саме захищений рівень: база перезаписує рядок, а легший рівень після складнішого нічого не закриває
+        payload: { game_id: gameId, level: newProgress.level, stars: newStars, history },
         timestamp: Date.now()
       });
       storage.setJSON(queueKey, queue);

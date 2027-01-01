@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useCallback, useState, useRef } from 'react';
+import { useEffect, useReducer, useCallback, useState, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import confetti from 'canvas-confetti';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -156,12 +156,10 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const { progress, updateProgress, profiles } = useProfileStore();
 
   // Найвища відкрита складність для цієї гри в цього профілю (з level gate).
-  const prevUnlocked = useMemo<Difficulty>(() => {
-    const saved = progress[profileId]?.[game.id]?.level;
-    return (saved === 2 || saved === 3 ? saved : 1) as Difficulty;
-    // навмисно тільки при монтуванні — не рестартувати гру при апдейті прогресу
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Завжди свіжа: рівень могли відкрити вже в цьому запуску, а потім узяти «Простіше».
+  // Гру це не рестартує: початковий стан нижче береться лише при монтуванні.
+  const saved = progress[profileId]?.[game.id]?.level;
+  const prevUnlocked: Difficulty = saved === 2 || saved === 3 ? saved : 1;
 
   const [state, dispatch] = useReducer(reducer, undefined, (): ShellState => {
     const levelData = game.generate(prevUnlocked, level, classLevel);
@@ -320,7 +318,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     saveSparks(profileId, reward.sparks);
     setGained(reward.gained);
     track('game_finish', { gameId: game.id, level: state.difficulty, stars: state.stars, mistakes: state.mistakes, tasks: total, durationMs: Date.now() - runRef.current.started });
-    if (newUnlocked > state.difficulty) track('level_up', { gameId: game.id, level: newUnlocked });
+    if (newUnlocked > prevUnlocked) track('level_up', { gameId: game.id, level: newUnlocked });
     logGame(profileId, { at: Date.now(), gameId: game.id, difficulty: state.difficulty, mistakes: state.mistakes, stars: state.stars, total, cls: classLevel });
     const kid = profiles.find((p) => p.id === profileId);
     if (kid) sendGameEvent(kid, game, state.difficulty, state.mistakes);

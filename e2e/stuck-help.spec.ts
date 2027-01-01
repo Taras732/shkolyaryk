@@ -132,6 +132,31 @@ test('«Простіше»: рівень нижче, прогрес цілий; 
   expect(await saved(page)).toMatchObject({ level: 3, stars: 3 });
 });
 
+test('«Простіше» після рівнів, відкритих щойно: третій рівень лишається, новим його не рахуємо', async ({ page }) => {
+  await open(page, 1);
+  const win = async () => {
+    for (const i of solve(await read(page), 3)!) await lamps(page).nth(i).tap();
+    await expect(page.getByRole('button', { name: 'Ще раз' })).toBeVisible();
+  };
+  for (const level of [2, 3] as const) {
+    await win();
+    await page.getByRole('button', { name: 'Далі' }).tap();
+    await expect(caption(page, level)).toBeVisible();
+  }
+  for (const level of [2, 1] as const) {
+    await page.clock.fastForward(46_000);
+    await help(page).tap();
+    await easier(page).tap();
+    await expect(caption(page, level)).toBeVisible();
+  }
+  await win();
+  expect(await saved(page)).toMatchObject({ level: 3, stars: 3 });
+  await page.clock.fastForward(60_000);
+  const named = async (name: string) => (await rows(page)).filter((r) => r.event_name === name);
+  await expect.poll(async () => (await named('game_finish')).length).toBe(3);
+  expect((await named('level_up')).map((r) => r.metadata.level)).toEqual([2, 3]);
+});
+
 test('«Простіше»: подвійний дотик до «Не виходить?» не скидає поле', async ({ page }) => {
   await open(page, 3);
   await page.clock.fastForward(46_000);
