@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round, ProfileLevel } from '../types';
 import { PromptCard, ChoiceGrid, numberDecoys } from '../shared/ui';
 import { createRng, type Rng } from '../life-scenarios/core';
+import { shuffleWith } from '../cube-net/core';
 import { freshSeed } from '../seed';
 
 interface Payload {
@@ -9,16 +10,27 @@ interface Payload {
   hidden: number;
 }
 
-type PatternKind = 'linear' | 'triangular' | 'doubling';
+/** Вид ряду: число — сталий крок саме такий (−1 = назад по одному); 'linear' — крок випадковий зі `steps`. */
+type Mode = number | 'linear' | 'triangular' | 'doubling';
 
 interface Config {
   /** Загальна довжина ряду (видимі елементи + 1 схований). */
   length: number;
   max: number;
+  /** Кроки для 'linear'. */
   steps: number[];
-  kinds: PatternKind[];
+  /** Чи може 'linear' іти назад. */
   descending: boolean;
+  /** Види, які є в кожній грі. */
+  always: Mode[];
+  /** Звідки добираємо решту до 5: кожен запис — щонайбільше один раз. */
+  extra: Mode[];
 }
+
+const ROUNDS = 5;
+/** Дошкільнята рахують назад щонайбільше від 10, навіть коли вперед — до 20. */
+const KIDS_DOWN_FROM = 10;
+const KIDS_MODES: Mode[] = [1, -1, 2];
 
 function randInt(rng: Rng, min: number, max: number): number {
   return min + Math.floor(rng() * (max - min + 1));
@@ -30,36 +42,24 @@ function pick<T>(rng: Rng, arr: T[]): T {
 
 function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
   if (level === 'L0') {
-    if (difficulty === 1) return { length: 4, max: 10, steps: [1], kinds: ['linear'], descending: false };
-    if (difficulty === 2) return { length: 4, max: 15, steps: [1, 2], kinds: ['linear'], descending: false };
-    return { length: 5, max: 20, steps: [1, 2], kinds: ['linear'], descending: false };
+    const kids = { steps: [], descending: false, always: KIDS_MODES, extra: KIDS_MODES };
+    if (difficulty === 1) return { length: 4, max: 10, ...kids };
+    if (difficulty === 2) return { length: 4, max: 15, ...kids };
+    return { length: 5, max: 20, ...kids };
   }
-  // L3
-  if (difficulty === 1) return { length: 4, max: 60, steps: [2, 3, 5], kinds: ['linear'], descending: false };
-  if (difficulty === 2) return { length: 5, max: 100, steps: [3], kinds: ['linear', 'doubling'], descending: true };
-  return { length: 5, max: 200, steps: [2, 3, 4], kinds: ['triangular', 'doubling', 'linear'], descending: true };
+  // L3. «Подвоєння» по одному в always і extra — тому за гру їх 1 або 2
+  if (difficulty === 1) return { length: 4, max: 60, steps: [2, 3, 5], descending: false, always: Array<Mode>(ROUNDS).fill('linear'), extra: [] };
+  if (difficulty === 2) return { length: 5, max: 100, steps: [3], descending: true, always: ['linear', 'linear', 'linear', 'doubling'], extra: ['linear', 'doubling'] };
+  return { length: 5, max: 200, steps: [2, 3, 4], descending: true, always: ['triangular', 'doubling', 'linear'], extra: ['triangular', 'doubling', 'linear'] };
 }
 
-/** Лінійний ряд (крок +N/-N), гарантовано в межах [0, max]. */
-function buildLinear(rng: Rng, length: number, max: number, steps: number[], allowDescending: boolean): number[] {
-  const step = pick(rng, steps);
-  const descending = allowDescending && rng() < 0.5;
-  const signedStep = descending ? -step : step;
-  const neededRange = Math.abs(signedStep) * (length - 1);
-
-  let start: number;
-  if (descending) {
-    const minStart = neededRange + 1;
-    const maxStart = Math.max(minStart, max);
-    start = randInt(rng, minStart, maxStart);
-  } else {
-    const maxStart = Math.max(0, max - neededRange);
-    start = randInt(rng, 0, maxStart);
-  }
-
-  const seq: number[] = [];
-  for (let i = 0; i < length; i++) seq.push(start + signedStep * i);
-  return seq;
+/** Ряд зі сталим кроком (від'ємний — назад), у межах [0, max]. */
+function buildLinear(rng: Rng, length: number, max: number, step: number): number[] {
+  const range = Math.abs(step) * (length - 1);
+  const start = step < 0
+    ? randInt(rng, range + 1, Math.max(range + 1, max))
+    : randInt(rng, 0, Math.max(0, max - range));
+  return Array.from({ length }, (_, i) => start + step * i);
 }
 
 /** Трикутний ряд: крок зростає на 1 щоразу (1,3,6,10,15…). */
@@ -72,7 +72,7 @@ function buildTriangular(rng: Rng, length: number, max: number): number[] {
     seq.push(seq[i] + step);
     step += 1;
   }
-  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, [2, 3, 5], false);
+  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, pick(rng, [2, 3, 5]));
   return seq;
 }
 
@@ -81,15 +81,18 @@ function buildDoubling(rng: Rng, length: number, max: number): number[] {
   const start = pick(rng, [1, 2, 3]);
   const seq: number[] = [start];
   for (let i = 0; i < length - 1; i++) seq.push(seq[i] * 2);
-  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, [2, 3, 5], false);
+  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, pick(rng, [2, 3, 5]));
   return seq;
 }
 
-function buildSequence(rng: Rng, cfg: Config): number[] {
-  const kind = pick(rng, cfg.kinds);
-  if (kind === 'triangular') return buildTriangular(rng, cfg.length, cfg.max);
-  if (kind === 'doubling') return buildDoubling(rng, cfg.length, cfg.max);
-  return buildLinear(rng, cfg.length, cfg.max, cfg.steps, cfg.descending);
+function buildSequence(rng: Rng, cfg: Config, mode: Mode): number[] {
+  if (mode === 'triangular') return buildTriangular(rng, cfg.length, cfg.max);
+  if (mode === 'doubling') return buildDoubling(rng, cfg.length, cfg.max);
+  if (mode === 'linear') {
+    const step = pick(rng, cfg.steps);
+    return buildLinear(rng, cfg.length, cfg.max, cfg.descending && rng() < 0.5 ? -step : step);
+  }
+  return buildLinear(rng, cfg.length, mode < 0 ? Math.min(cfg.max, KIDS_DOWN_FROM) : cfg.max, mode);
 }
 
 export function generate(
@@ -101,12 +104,14 @@ export function generate(
   const rng = createRng(seed ^ 0x5eed ^ (difficulty * 7919) ^ (level === 'L0' ? 17 : 31));
   const cfg = configFor(difficulty, level);
   const rounds: Round<Payload, number>[] = [];
-  // без повторів: на L0 рядів мало (крок +1 до 10 — лише 7), і той самий ряд випадав кілька разів за гру
+  // суміш видів відома наперед і перемішана, а не випадкова щоразу
+  const modes = shuffleWith([...cfg.always, ...shuffleWith(cfg.extra, rng).slice(0, ROUNDS - cfg.always.length)], rng);
+  // без повторів: на L0 рядів мало (крок +2 до 10 — лише 5), і той самий ряд випадав кілька разів за гру
   const seen = new Set<string>();
-  for (let i = 0; i < 5; i++) {
-    let sequence = buildSequence(rng, cfg);
+  for (let i = 0; i < ROUNDS; i++) {
+    let sequence = buildSequence(rng, cfg, modes[i]);
     const prevAnswer = rounds[i - 1]?.answer;
-    for (let t = 0; t < 50 && (seen.has(sequence.join(',')) || sequence[sequence.length - 1] === prevAnswer); t++) sequence = buildSequence(rng, cfg);
+    for (let t = 0; t < 50 && (seen.has(sequence.join(',')) || sequence[sequence.length - 1] === prevAnswer); t++) sequence = buildSequence(rng, cfg, modes[i]);
     seen.add(sequence.join(','));
     const hidden = sequence.length - 1;
     rounds.push({

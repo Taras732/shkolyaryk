@@ -129,7 +129,7 @@ export default function Homework() {
                   </div>
                 ))}
                 {shown < result.steps.length && (
-                  <button className="g-btn soft" style={{ marginTop: 10, padding: 10, fontSize: 14 }} onClick={() => setShown((n) => n + 1)}>
+                  <button className="g-btn soft" style={{ marginTop: 10, minHeight: 44, padding: 10, fontSize: 14 }} onClick={() => setShown((n) => n + 1)}>
                     {shown === 0 ? '💡 Дай підказку' : '💡 Ще підказку'}
                   </button>
                 )}

@@ -22,8 +22,8 @@ test('помічник: без входу — вимкнений з поясне
   await page.screenshot({ path: `docs/night/shots/homework-login-${info.project.name}.png` });
 });
 
-// Список слів після відповіді воркера: «Послухати» і «＋» не менші за 44 px.
-test('помічник: кнопки списку слів не менші за 44 px', async ({ page }, info) => {
+// Після відповіді воркера: «Дай підказку», «Послухати» і «＋» не менші за 44 px.
+test('помічник: кнопки підказки і списку слів не менші за 44 px', async ({ page }, info) => {
   test.skip(!process.env.PW_HOMEWORK_API, 'потрібна збірка з VITE_HOMEWORK_API');
   const now = Math.floor(Date.now() / 1000);
   const session = JSON.stringify({
@@ -36,7 +36,7 @@ test('помічник: кнопки списку слів не менші за 
     body: JSON.stringify({
       readable: true,
       task: 'Прочитай слова',
-      steps: ['Подивись на малюнок'],
+      steps: ['Подивись на малюнок', 'Прочитай слово вголос'],
       words: [{ en: 'quokka', ua: 'квока', emoji: '🐹' }, { en: 'cat', ua: 'кіт', emoji: '🐱' }],
     }),
   }));
@@ -53,11 +53,19 @@ test('помічник: кнопки списку слів не менші за 
   const add = page.getByRole('button', { name: 'Додати quokka у словник' });
   await expect(listen).toBeVisible();
   await expect(add).toBeVisible();
-  for (const b of [listen, add]) {
+  const atLeast44 = async (b: typeof listen) => {
     const box = await b.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(43.5);
     expect(box!.height).toBeGreaterThanOrEqual(43.5);
-  }
+  };
+  await atLeast44(listen);
+  await atLeast44(add);
+  // та сама кнопка до і після першої підказки
+  await page.screenshot({ path: `docs/night/shots/homework-hint-${info.project.name}.png`, fullPage: true });
+  await atLeast44(page.getByRole('button', { name: 'Дай підказку' }));
+  await page.getByRole('button', { name: 'Дай підказку' }).click();
+  await expect(page.getByText('Подивись на малюнок')).toBeVisible();
+  await atLeast44(page.getByRole('button', { name: 'Ще підказку' }));
   await expectNoSideScroll(page);
   await page.screenshot({ path: `docs/night/shots/homework-words-${info.project.name}.png`, fullPage: true });
 });
