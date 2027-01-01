@@ -4,7 +4,7 @@ import { CAP, LEVELS as SORT, generate as sortGen, isSolvable, isSolved as sortS
 import { balance, makeTasks as scaleTasks, reachable } from '../pz-scales/core';
 import { isFair, makeTasks as shareTasks } from '../pz-share/core';
 import { canMove, isSolved as hanoiSolved, move as hanoiMove, start as hanoiStart } from '../pz-hanoi/core';
-import { LEVELS as LIGHTS, allOff, generate as lightsGen, press } from '../pz-lights/core';
+import { LEVELS as LIGHTS, allOff, cross as lampCross, generate as lightsGen, play, press } from '../pz-lights/core';
 import { SIZE as MAZE, generate as mazeGen, pathLength } from '../pz-maze/core';
 import { makeRound as heavierRound } from '../pz-heavier/generate';
 import { canAdd, generate as pathGen, neighbours } from '../pz-path/core';
@@ -123,6 +123,33 @@ describe('Вимкни всі лампи', () => {
       expect(allOff(g.board)).toBe(false);
       expect(fewest(g.board), `натискання ${set}`).toBeLessThanOrEqual(presses);
     }
+  });
+});
+
+describe('Вимкни всі лампи: зміна й крок назад', () => {
+  const sorted = (xs: number[]) => [...xs].sort((a, b) => a - b);
+  it('хрестик: центр — 5 ламп, край — 4, кут — 3', () => {
+    expect(sorted(lampCross(4, 3))).toEqual([1, 3, 4, 5, 7]);
+    expect(sorted(lampCross(1, 3))).toEqual([0, 1, 2, 4]);
+    expect(sorted(lampCross(2, 3))).toEqual([1, 2, 5]);
+  });
+  it('натискання міняє саме лампи хрестика: і ті, що світили, і ті, що ні', () => {
+    for (const d of D) {
+      const { n, board } = lightsGen(d);
+      board.forEach((_, i) => {
+        const after = press(board, i, n);
+        expect(board.map((_, k) => k).filter((k) => after[k] !== board[k])).toEqual(sorted(lampCross(i, n)));
+      });
+    }
+  });
+  it('без останнього ходу поле таке, як було до нього; без ходів — стартове', () => {
+    const { n, board } = lightsGen(3);
+    const moves = [4, 0, 4, 8, 1];
+    for (let k = moves.length; k > 0; k--) {
+      const before = play(board, moves.slice(0, k - 1), n);
+      expect(play(board, moves.slice(0, k), n)).toEqual(press(before, moves[k - 1], n));
+    }
+    expect(play(board, [], n)).toEqual(board);
   });
 });
 

@@ -11,16 +11,25 @@ export const LEVELS: Record<Difficulty, { n: number; presses: number }> = {
   3: { n: 3, presses: 4 },
 };
 
-export function press(b: boolean[], i: number, n: number): boolean[] {
+/** Лампи, які міняє натискання: сама лампа й сусідки хрестом (на краю їх менше). */
+export function cross(i: number, n: number): number[] {
   const r = Math.floor(i / n);
   const c = i % n;
-  const hit = new Set([i]);
-  if (r > 0) hit.add(i - n);
-  if (r < n - 1) hit.add(i + n);
-  if (c > 0) hit.add(i - 1);
-  if (c < n - 1) hit.add(i + 1);
-  return b.map((v, k) => (hit.has(k) ? !v : v));
+  const hit = [i];
+  if (r > 0) hit.push(i - n);
+  if (r < n - 1) hit.push(i + n);
+  if (c > 0) hit.push(i - 1);
+  if (c < n - 1) hit.push(i + 1);
+  return hit;
 }
+
+export function press(b: boolean[], i: number, n: number): boolean[] {
+  const hit = cross(i, n);
+  return b.map((v, k) => (hit.includes(k) ? !v : v));
+}
+
+/** Поле після ходів. «Крок назад» — це той самий список без останнього ходу. */
+export const play = (start: boolean[], moves: readonly number[], n: number) => moves.reduce((b, i) => press(b, i, n), start);
 
 export function generate(d: Difficulty, rng: () => number = Math.random): { n: number; board: boolean[]; presses: number } {
   const { n, presses } = LEVELS[d];
