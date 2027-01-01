@@ -18,6 +18,7 @@ test('syllable-words (preschool): рівень 1 до фінішу', async ({ pa
   await openGame(page, 'preschool', 'syllable-words');
   const grab = page.locator('div[style*="cursor: grab"]');
   let wrongChecked = false, shot = false;
+  let joined = ''; // останнє слово з доріжки
   for (let step = 0; step < 6; step++) {
     if (step < 3) {
       await expect(grab).toBeVisible();
@@ -33,18 +34,20 @@ test('syllable-words (preschool): рівень 1 до фінішу', async ({ pa
       await page.mouse.up();
       await expect(page.getByText(/^[А-ЯІЇЄҐ]{4}$/).first()).toBeVisible();
       await expect(grab).toHaveCount(0);
+      joined = await spoken(page);
       // наступний крок: нова доріжка або перевірка
       await expect(grab.or(page.getByText('Знайди картинку слова'))).toBeVisible({ timeout: 6000 });
       continue;
     }
     await expect(page.getByText('Знайди картинку слова, яке я скажу!')).toBeVisible({ timeout: 6000 });
     const optionTexts = () => page.getByRole('button').allInnerTexts();
-    // слово звучить за 0,3 с після входу; старе слово (з доріжки) не рахуємо: воно має бути серед варіантів
+    // слово звучить за 0,3 с після входу. До того ще памʼятається слово з доріжки, і його картинка буває серед
+    // варіантів як хибна. Перша перевірка ніколи не про нього (syllable-words/core.ts), тож там його не рахуємо.
     let word = SYL_WORDS[0];
     await expect.poll(async () => {
       const said = await spoken(page), texts = (await optionTexts()).join('');
       const w = SYL_WORDS.find((x) => x.word === said);
-      if (w && texts.includes(w.emoji)) { word = w; return true; }
+      if (w && texts.includes(w.emoji) && !(step === 3 && said === joined)) { word = w; return true; }
       return false;
     }, { timeout: 5000 }).toBe(true);
         const options = page.getByRole('button').filter({ hasText: new RegExp(SYL_WORDS.map((x) => x.emoji).join('|')) });
