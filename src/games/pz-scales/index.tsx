@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { useDrag } from '../shared/drag';
 import { balance, makeTasks, type ScaleTask, type Side } from './core';
 
@@ -89,6 +89,8 @@ function Component({ round, onAnswer }: GameComponentProps<{ tasks: ScaleTask[] 
         </div>
       </div>
       {ghostEl}
+      {/* key: кожна задача рахує свої 45 с */}
+      <StuckHelp key={ti} done={balanced} />
     </>
   );
 }

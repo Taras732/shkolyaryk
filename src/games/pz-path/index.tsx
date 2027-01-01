@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useBoardProgress } from '../shared/preschool';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { canAdd, generate, type PathTask } from './core';
 
 function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, Answer>) {
-  const { n, grid, target } = round.payload;
+  const { n, grid, target, len } = round.payload;
   const [path, setPath] = useState<number[]>([]);
   const [over, setOver] = useState(false);
+  // скільки клітинок узято за всі спроби: перебір і «спочатку» скидають шлях, але не це
+  const [taken, setTaken] = useState(0);
   const sum = path.reduce((s, i) => s + grid[i], 0);
   const done = sum === target;
   useFinish(done, onAnswer);
@@ -20,6 +22,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, 
     // повторний дотик до останньої клітинки — крок назад
     if (path[path.length - 1] === i) return setPath(path.slice(0, -1));
     if (!canAdd(path, i, n)) return;
+    setTaken((k) => k + 1);
     const next = [...path, i];
     const s = next.reduce((a, k) => a + grid[k], 0);
     if (s > target) {
@@ -76,6 +79,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<PathTask, 
       <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => setPath([])}>
         ↺ Почати шлях спочатку
       </button>
+      <StuckHelp done={done} moves={taken} need={len} />
     </>
   );
 }

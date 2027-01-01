@@ -46,7 +46,7 @@ export function pour(t: JugTask, s: number[], from: number, to: number): number[
   return s.map((v, k) => (k === from ? v - amount : k === to ? v + amount : v));
 }
 
-/** Найменше ходів до розвʼязку (BFS) — для тестів і для підказки «можна за N». */
+/** Найменше ходів до розвʼязку (BFS) — для тестів, для підпису «можна за N» і для «Не виходить?». */
 export function minMoves(t: JugTask): number {
   const key = (s: number[]) => s.join(',');
   const seen = new Set([key(t.start)]);

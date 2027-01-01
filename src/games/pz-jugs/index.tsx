@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, pickOne, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, boardLevel, pickOne, useFinish, type Answer } from '../puzzles/shared';
 import { TASKS, empty, fill, minMoves, pour, solved, type JugTask } from './core';
 
 function Jug({ cap, amount, max, selected, onTap }: { cap: number; amount: number; max: number; selected: boolean; onTap: () => void }) {
@@ -28,6 +28,7 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
   const [moves, setMoves] = useState(0);
   const done = solved(t, s);
   useFinish(done, onAnswer);
+  const need = useMemo(() => minMoves(t), [t]);
   const max = Math.max(...t.caps);
   const act = (next: number[]) => {
     if (done) return;
@@ -40,7 +41,7 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
     <>
       <Task
         text={`Відміряй рівно ${t.target} л`}
-        sub={`${t.tap ? 'Торкнись банки, потім іншої.' : 'Крана немає — лише переливай.'} Ходів: ${moves} (можна за ${minMoves(t)})`}
+        sub={`${t.tap ? 'Торкнись банки, потім іншої.' : 'Крана немає — лише переливай.'} Ходів: ${moves} (можна за ${need})`}
         done={done}
         doneText={`Є ${t.target} л! 🎉 Ходів: ${moves}`}
       />
@@ -66,6 +67,7 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
       <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setS(t.start); setMoves(0); setSel(null); }}>
         ↺ Почати спочатку
       </button>
+      <StuckHelp done={done} moves={moves} need={need} />
     </>
   );
 }

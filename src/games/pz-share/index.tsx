@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
 import { useDrag } from '../shared/drag';
 import { Objects } from '../shared/count-ui';
@@ -82,7 +82,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
 
   return (
     <TaskBubble text={text} onSay={() => sayUk('p_share', 'Розклади порівну!')}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', position: 'relative', zIndex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%', position: 'relative', zIndex: 1 }}>
         {/* кошик */}
         <div data-drop="basket" data-testid="basket" {...basket} style={{ ...basket.style, background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
           {pile > 0 ? <Items emoji={t.emoji} n={pile} size={big ? 22 : 28} /> : <span style={{ fontSize: 15, fontWeight: 800, color: '#B08A4A' }}>порожньо</span>}
@@ -91,8 +91,8 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${t.k === 3 ? 3 : 2}, auto)`, gap: 12, justifyContent: 'center' }}>
           {plates.map((p, i) => {
             const odd = state === 'uneven' && p !== Math.min(...plates);
-            // ряд із 5 має вміститись і на телефоні, і на планшеті
-            const d = t.k === 3 ? 'min(124px, 27vw)' : 'min(140px, 36vw)';
+            // ряд із 5 має вміститись і на телефоні, і на планшеті; два ряди тарілок — ще й за висотою, щоб ✓ було видно
+            const d = t.k === 3 ? 'min(124px, 27vw)' : 'min(140px, 36vw, 12.2vh)';
             const dnd = drag(`plate-${i}`, one, p === 0);
             return (
               <div key={`${ti}-${i}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
@@ -119,6 +119,8 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
         )}
       </div>
       {ghostEl}
+      {/* key: кожна задача рахує свої 45 с */}
+      <StuckHelp key={ti} done={state === 'ok'} />
     </TaskBubble>
   );
 }

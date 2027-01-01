@@ -70,7 +70,7 @@ export function cross(t: RiverTask, s: RiverState, passengers: string[]): RiverS
 
 export const isDone = (s: RiverState) => s.farmer && Object.values(s.at).every(Boolean);
 
-/** Чи є розвʼязок і за скільки переправ (BFS по безпечних станах) — для тестів. */
+/** Чи є розвʼязок і за скільки переправ (BFS по безпечних станах) — для тестів і для «Не виходить?». */
 export function minCrossings(t: RiverTask): number {
   const key = (s: RiverState) => `${+s.farmer}${t.items.map((i) => +s.at[i.id]).join('')}`;
   const ids = t.items.map((i) => i.id);

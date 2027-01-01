@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, ProfileLevel } from '../types';
 import { usePreschool } from '../shared/preschool';
 import { KidsSort, type KidSortP } from './kids';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { CAP, COLORS, KID_LEVELS, canPour, generate, isSolved, pour, type Tubes } from './core';
 
 type P = { tubes: Tubes; cap?: number; kid?: boolean };
@@ -68,6 +68,7 @@ function SchoolSort({ round, onAnswer }: GameComponentProps<P, Answer>) {
       <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setT(start); setMoves(0); setSel(null); }}>
         ↺ Почати спочатку
       </button>
+      <StuckHelp done={done} />
     </>
   );
 }

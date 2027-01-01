@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import type { GameComponentProps } from '../types';
-import { useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
 import { TaskBubble } from '../shared/preschool';
 import { COLORS, canPour, isSolved, pour, type Tubes } from './core';
@@ -74,7 +74,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
   const tubeH = cap * (BALL + 6) + 26;
   return (
     <TaskBubble text="Склади кульки за кольором!" onSay={() => sayUk('p_sort_colors', 'Склади кульки за кольором!')} peek={false} sceneBg="#EEF4FF">
-      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', justifyContent: 'center', flexWrap: 'wrap', position: 'relative', zIndex: 1, paddingTop: BALL + 20 }}>
+      <div className="kid-tubes" style={{ '--tubes': balls.length, display: 'flex', gap: 14, alignItems: 'flex-end', justifyContent: 'center', flexWrap: 'wrap', position: 'relative', zIndex: 1, paddingTop: BALL + 20 } as CSSProperties}>
         {balls.map((tube, i) => {
           const lifted = sel === i ? topRun(tube) : 0;
           const full = tube.length === cap && tube.every((b) => b.c === tube[0].c);
@@ -106,6 +106,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
           </div>
         )}
       </div>
+      <StuckHelp done={done} />
     </TaskBubble>
   );
 }

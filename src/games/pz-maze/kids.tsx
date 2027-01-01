@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { GameComponentProps } from '../types';
-import { useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
 import { TaskBubble } from '../shared/preschool';
-import { E, N, S, W, step, type Dir } from './core';
+import { E, N, S, W, pathLength, step, type Dir } from './core';
 
 /** Дошкільний лабіринт: намальовані герой і смаколик (public/count). */
 export const KID_PAIRS = [
@@ -33,6 +33,8 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
   const { n, walls, hero, goal } = round.payload;
   const [pos, setPos] = useState(0);
   const [trail, setTrail] = useState<number[]>([0]);
+  const [moves, setMoves] = useState(0);
+  const need = useMemo(() => pathLength(walls, n), [walls, n]);
   const done = pos === n * n - 1;
   useFinish(done, onAnswer, 900);
   const board = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
     if (next === posRef.current) return;
     posRef.current = next;
     setPos(next);
+    setMoves((k) => k + 1);
     setTrail((t) => (t.includes(next) ? t : [...t, next]));
   };
   const go = (d: Dir) => !done && moveTo(step(walls, n, posRef.current, d));
@@ -128,6 +131,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
           </div>
         )}
       </div>
+      <StuckHelp done={done} moves={moves} need={need} />
     </TaskBubble>
   );
 }

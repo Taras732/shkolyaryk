@@ -1,4 +1,5 @@
 import type { GameDefinition, GameComponentProps, GameExplain, Round } from '../types';
+import { StuckHelp } from '../puzzles/shared';
 import { PromptCard, ChoiceGrid } from '../shared/ui';
 import { generate, type Payload } from './generate';
 
@@ -40,6 +41,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         onPick={onAnswer}
         columns={options.length === 4 ? 2 : 3}
       />
+      <StuckHelp done={answerState === 'correct'} />
     </>
   );
 }

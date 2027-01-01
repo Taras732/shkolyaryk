@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { DISKS, canMove, isSolved, minMoves, move, start } from './core';
 
 const DISK_COLORS = ['#F87171', '#FB923C', '#FACC15', '#4ADE80', '#60A5FA', '#A78BFA'];
@@ -66,6 +66,7 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
       <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setP(start(n)); setMoves(0); setSel(null); }}>
         ↺ Почати спочатку
       </button>
+      <StuckHelp done={done} moves={moves} need={minMoves(n)} />
     </>
   );
 }

@@ -728,6 +728,14 @@ html.app {
 .kids[data-game="emotions-recognize"] .g-body > *, .kids[data-game="life-scenarios"] .g-body > *,
 .kids[data-game="word-problems"] .g-body > *, .kids[data-game="uk-reading"] .g-body > *, .kids[data-game="english-words"] .g-body > *,
 .kids[data-game="en-reading"] .g-body > * { zoom: 1.25; }
+/* телефон: унизу є ще рядок «Не виходить?», тож поле менше — усі кнопки гри видно без прокрутки */
+@media (max-width: 599px) {
+  .kids[data-game="pz-sort"] .g-body > * { zoom: 1.2; }
+  .kids[data-game="pz-path"] .g-body > *, .kids[data-game="pz-scales"] .g-body > * { zoom: 1.15; }
+  .kids[data-game="pz-river"] .g-body > * { zoom: 1.1; }
+  /* дошкілля: усі пробірки в один ряд — другий ряд і кнопки «назад» різав край сцени */
+  .kid-tubes { zoom: calc(3.75 / var(--tubes)); gap: 10px !important; }
+}
 .kids[data-game="magic-square"] .g-body button, .kids[data-game="sudoku"] .g-body button { min-width: 60px; min-height: 60px; font-size: 26px; }
 .kids[data-game="pz-maze"] .g-body button { min-width: 78px; min-height: 70px; font-size: 32px; }
 

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
-import { TASKS, cross, isDone, startState, trouble, type RiverState, type RiverTask } from './core';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { TASKS, cross, isDone, minCrossings, startState, trouble, type RiverState, type RiverTask } from './core';
 
 function Component({ round, onAnswer, onMistake }: GameComponentProps<RiverTask, Answer>) {
   const t = round.payload;
@@ -9,6 +9,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<RiverTask,
   const [boat, setBoat] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [trips, setTrips] = useState(0);
+  const need = useMemo(() => minCrossings(t), [t]);
   const done = isDone(s);
   useFinish(done, onAnswer, 1800);
   const byId = Object.fromEntries(t.items.map((i) => [i.id, i]));
@@ -83,6 +84,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<RiverTask,
       <button className="g-btn ghost" style={{ marginTop: 8, padding: 10, fontSize: 14 }} onClick={() => { setS(startState(t)); setBoat([]); setTrips(0); setMsg(null); }}>
         ↺ Почати спочатку
       </button>
+      <StuckHelp done={done} moves={trips} need={need} />
     </>
   );
 }
