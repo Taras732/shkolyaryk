@@ -476,6 +476,17 @@ describe('видалити акаунт', () => {
     expect(mem.has(QUEUE)).toBe(false);
   });
 
+  it('видалення акаунта не вдалось, а входу на пристрої вже немає: нічого не стираємо', async () => {
+    const mem = device();
+    mem.set(QUEUE, JSON.stringify([{ id: '', account: ACC }]));
+    mem.delete('sb-auth');
+    const app = await open(mem);
+    await app.finishErasing();
+    expect(listed(mem)).toEqual([KID, SIS]);
+    expect(mem.get(`shk.tt.v2.${KID}`)).toBeDefined();
+    expect(mem.has(QUEUE)).toBe(true);
+  });
+
   it('вихід без мережі не вдався: вхід з поштою однаково прибрано з пристрою', async () => {
     const mem = device();
     const app = await open(mem);

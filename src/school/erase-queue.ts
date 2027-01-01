@@ -87,14 +87,14 @@ const deleting = new Set<string>();
  */
 async function settleAccount(account: string): Promise<boolean> {
   if (deleting.has(account)) return false;
-  if (storedSession()?.user?.id === account) {
-    try {
-      const { error } = await within(supabase.auth.getUser());
-      if (!error) return true; // акаунт живий: видалення не відбулось, батьки можуть натиснути ще раз
-      if (error.code !== 'user_not_found') return false;
-    } catch {
-      return false;
-    }
+  // відсутній вхід нічого не доводить (вийшли самі, сесію відкликали): не стираємо, чекаємо наступного входу
+  if (storedSession()?.user?.id !== account) return false;
+  try {
+    const { error } = await within(supabase.auth.getUser());
+    if (!error) return true; // акаунт живий: видалення не відбулось, батьки можуть натиснути ще раз
+    if (error.code !== 'user_not_found') return false;
+  } catch {
+    return false;
   }
   await leaveAccount(account);
   return true;
