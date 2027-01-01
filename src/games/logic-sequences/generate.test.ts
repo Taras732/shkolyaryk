@@ -50,12 +50,12 @@ describe('logic-sequences', () => {
     }
   });
 
-  it('дошкілля: рівень 1 у межах 10, назад рахуємо від 10 на всіх рівнях', () => {
+  it('дошкілля: у межах 10 увесь рівень 1, а «−1» і «+2» — на всіх рівнях', () => {
     for (let seed = 1; seed <= RUNS; seed++) {
       for (const d of [1, 2, 3] as const) {
         for (const s of rows(d, 'L0', seed)) {
           expect(Math.min(...s)).toBeGreaterThanOrEqual(0);
-          if (d === 1 || stepOf(s) === -1) expect(Math.max(...s), `рівень ${d}: ${s}`).toBeLessThanOrEqual(10);
+          if (d === 1 || stepOf(s) !== 1) expect(Math.max(...s), `рівень ${d}: ${s}`).toBeLessThanOrEqual(10);
         }
       }
     }

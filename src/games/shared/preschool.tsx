@@ -71,17 +71,18 @@ function Speaker({ onClick }: { onClick: () => void }) {
  * Завдання + сцена: біла бульбашка з 🔊, під нею бліда сцена місця на всю вільну висоту
  * з картинкою (children); зайчик визирає з кутка. Без картинки — зайчик по центру «слухає».
  */
-export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTop, peek = true }: { text: string; onSay?: () => void; children?: ReactNode; sceneBg?: string; sceneTop?: ReactNode; /** false — у сцені вже є свої герої, зайчик з кутка зайвий */ peek?: boolean }) {
+export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTop, peek = true, tall = false }: { text: string; onSay?: () => void; children?: ReactNode; sceneBg?: string; sceneTop?: ReactNode; /** false — у сцені вже є свої герої, зайчик з кутка зайвий */ peek?: boolean; /** У сцені є кнопки гри: на низькому екрані вона росте й прокручується, а не ріже їх */ tall?: boolean }) {
   const pet = usePet(); // у кутку визирає друг дитини, не завжди зайчик
   const school = useContext(SchoolCtx);
   const say = useInstruction(text, onSay);
+  const flex = school || tall ? '1 0 auto' : 1;
   return (
-    <div style={{ flex: school ? '1 0 auto' : 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 21, lineHeight: 1.25, color: 'var(--c-ink)' }}>{text}</div>
         {say && <Speaker onClick={() => say()} />}
       </div>
-      <div style={{ flex: school ? '1 0 auto' : 1, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div style={{ flex, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         {sceneTop && <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>{sceneTop}</div>}
         {children ?? <img src={pet.img} alt="" style={{ height: '70%', maxHeight: 200, objectFit: 'contain' }} />}
         {children && peek && (

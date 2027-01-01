@@ -42,7 +42,7 @@ export interface PuzzleHelp {
   onEasier?: () => void;
   /** Вийти до ігор: без зірок і без помилки. */
   onOther: () => void;
-  /** Підказку взято (лише для звіту батькам, зірок не зменшує). */
+  /** Підказку взято: подія `hint_used`, зірок не зменшує. */
   onHint: () => void;
 }
 export const PuzzleHelpCtx = createContext<PuzzleHelp | null>(null);
@@ -51,8 +51,15 @@ export const PuzzleHelpCtx = createContext<PuzzleHelp | null>(null);
 export const STUCK_MS = 45_000;
 /** Ходів удвічі більше, ніж треба. Скільки треба — відомо не в кожній грі. */
 export const tooManyMoves = (moves: number, need?: number) => !!need && moves >= need * 2;
-/** Стільки щойно відкриті кнопки не реагують: подвійний дотик до «Не виходить?» не має скинути поле. */
-const DOUBLE_TAP_MS = 400;
+/** Стільки щойно відкриті кнопки не реагують: другий дотик до «Не виходить?» не має скинути поле. */
+const DOUBLE_TAP_MS = 700;
+
+/** Після виходу під тим самим пальцем уже меню («Батькам»): другий дотик до «Інша гра» не має його відкрити. */
+function ignoreTaps(ms: number) {
+  const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+  window.addEventListener('click', stop, true);
+  window.setTimeout(() => window.removeEventListener('click', stop, true), ms);
+}
 
 interface StuckHelpViewProps {
   /** false — місце вже зайняте, але порожнє: поле не стрибне, коли кнопка зʼявиться. */
@@ -127,7 +134,7 @@ export function StuckHelp({ done, moves = 0, need, onHint }: { done: boolean; mo
         onOpen={() => setOpen(true)}
         onHint={onHint && (() => { setOpen(false); help.onHint(); onHint(); })}
         onEasier={help.onEasier}
-        onOther={help.onOther}
+        onOther={() => { ignoreTaps(DOUBLE_TAP_MS); help.onOther(); }}
       />
     </div>,
     help.slot,
@@ -135,7 +142,7 @@ export function StuckHelp({ done, moves = 0, need, onHint }: { done: boolean; mo
 }
 
 /** «Підказка»: палець, що показує, куди торкнутись. `bottom` — відступ від низу кнопки, у якій він лежить. */
-export const TipFinger = ({ bottom, size, down }: { bottom: number | string; size: number; down: boolean }) => (
+export const TipFinger = ({ bottom, size, down }: { bottom: number | string; size: number | string; down: boolean }) => (
   <span className="tip-finger" style={{ bottom, fontSize: size }}>{down ? '👇' : '👆'}</span>
 );
 

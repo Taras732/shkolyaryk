@@ -28,8 +28,8 @@ interface Config {
 }
 
 const ROUNDS = 5;
-/** Дошкільнята рахують назад щонайбільше від 10, навіть коли вперед — до 20. */
-const KIDS_DOWN_FROM = 10;
+/** Дошкілля: «−1» і «+2» лише в межах 10, навіть коли «+1» — до 20. */
+const KIDS_MAX = 10;
 const KIDS_MODES: Mode[] = [1, -1, 2];
 
 function randInt(rng: Rng, min: number, max: number): number {
@@ -63,7 +63,7 @@ function buildLinear(rng: Rng, length: number, max: number, step: number): numbe
 }
 
 /** Трикутний ряд: крок зростає на 1 щоразу (1,3,6,10,15…). */
-function buildTriangular(rng: Rng, length: number, max: number): number[] {
+function buildTriangular(rng: Rng, length: number): number[] {
   const startStep = randInt(rng, 1, 3);
   const startVal = randInt(rng, 0, 5);
   const seq: number[] = [startVal];
@@ -72,27 +72,25 @@ function buildTriangular(rng: Rng, length: number, max: number): number[] {
     seq.push(seq[i] + step);
     step += 1;
   }
-  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, pick(rng, [2, 3, 5]));
   return seq;
 }
 
 /** Подвоєння: кожен наступний елемент удвічі більший. */
-function buildDoubling(rng: Rng, length: number, max: number): number[] {
+function buildDoubling(rng: Rng, length: number): number[] {
   const start = pick(rng, [1, 2, 3]);
   const seq: number[] = [start];
   for (let i = 0; i < length - 1; i++) seq.push(seq[i] * 2);
-  if (seq[seq.length - 1] > max) return buildLinear(rng, length, max, pick(rng, [2, 3, 5]));
   return seq;
 }
 
 function buildSequence(rng: Rng, cfg: Config, mode: Mode): number[] {
-  if (mode === 'triangular') return buildTriangular(rng, cfg.length, cfg.max);
-  if (mode === 'doubling') return buildDoubling(rng, cfg.length, cfg.max);
+  if (mode === 'triangular') return buildTriangular(rng, cfg.length);
+  if (mode === 'doubling') return buildDoubling(rng, cfg.length);
   if (mode === 'linear') {
     const step = pick(rng, cfg.steps);
     return buildLinear(rng, cfg.length, cfg.max, cfg.descending && rng() < 0.5 ? -step : step);
   }
-  return buildLinear(rng, cfg.length, mode < 0 ? Math.min(cfg.max, KIDS_DOWN_FROM) : cfg.max, mode);
+  return buildLinear(rng, cfg.length, mode === 1 ? cfg.max : KIDS_MAX, mode);
 }
 
 export function generate(

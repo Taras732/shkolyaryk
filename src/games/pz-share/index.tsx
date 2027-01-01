@@ -81,7 +81,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
   const text = state === 'ok' ? `Так! Кожному по ${plates[0]}` : state === 'uneven' ? 'Не однаково! Переклади' : withRest ? 'Розклади порівну, зайве лиши в кошику і тисни ✓' : 'Розклади порівну';
 
   return (
-    <TaskBubble text={text} onSay={() => sayUk('p_share', 'Розклади порівну!')}>
+    <TaskBubble text={text} tall onSay={() => sayUk('p_share', 'Розклади порівну!')}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%', position: 'relative', zIndex: 1 }}>
         {/* кошик */}
         <div data-drop="basket" data-testid="basket" {...basket} style={{ ...basket.style, background: '#FFF3D6', border: '3px solid #E8C98A', borderRadius: '18px 18px 40px 40px', padding: '10px 14px', minWidth: 170, minHeight: 64, display: 'grid', placeItems: 'center' }}>
@@ -92,10 +92,10 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<{ tasks: S
           {plates.map((p, i) => {
             const odd = state === 'uneven' && p !== Math.min(...plates);
             // ряд із 5 має вміститись і на телефоні, і на планшеті; два ряди тарілок — ще й за висотою, щоб ✓ було видно
-            const d = t.k === 3 ? 'min(124px, 27vw)' : 'min(140px, 36vw, 12.2vh)';
+            const d = t.k === 3 ? 'min(124px, 27vw)' : t.k === 4 ? 'min(140px, 36vw, 12.2vh)' : 'min(140px, 36vw)';
             const dnd = drag(`plate-${i}`, one, p === 0);
             return (
-              <div key={`${ti}-${i}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <div key={`${ti}-${i}`} className={t.k === 4 ? 'share-plate' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                 <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => put(i, 1)} aria-label="покласти на тарілку" data-drop={`plate-${i}`} {...dnd}
                   style={{ ...dnd.style, width: d, height: d, borderRadius: '50%', border: 0, cursor: 'pointer', padding: 4,
                     background: state === 'ok' ? '#DCF7E3' : '#fff', display: 'grid', placeItems: 'center',

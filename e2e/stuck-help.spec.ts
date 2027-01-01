@@ -94,12 +94,12 @@ test('«Підказка»: доводить до фінішу, зірки по�
     expect(used, 'підказки ведуть по колу').toBeLessThan(LEVELS[3].presses);
     await help(page).tap();
     await hintBtn(page).tap();
-    const tip = lamps(page).filter({ has: page.locator('.lamp-tip') });
+    const tip = lamps(page).filter({ has: page.locator('.tip-finger') });
     await expect(tip).toHaveCount(1);
     await expect(help(page)).toBeVisible();
     if (!used) await page.screenshot({ path: `docs/night/shots/stuck-help-3-hint-${info.project.name}.png` });
     await tip.tap();
-    await expect(page.locator('.lamp-tip')).toHaveCount(0);
+    await expect(page.locator('.tip-finger')).toHaveCount(0);
     used++;
   }
   // фініш: допомога вже не потрібна
@@ -144,6 +144,32 @@ test('«Простіше»: подвійний дотик до «Не виход
   await expect(easier(page)).toBeEnabled();
   await expect(caption(page, 3)).toBeVisible();
   expect(await read(page)).toEqual(b);
+});
+
+test('«Інша гра»: другий дотик нічого не відкриває в меню, далі меню живе', async ({ page }) => {
+  await open(page, 3);
+  await page.clock.fastForward(46_000);
+  await help(page).tap();
+  await expect(other(page)).toBeEnabled();
+  const box = (await other(page).boundingBox())!;
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  // рахуємо кліки, що дійшли до сторінки: що саме лежить під пальцем, залежить від ширини
+  await page.evaluate(() => {
+    const w = window as unknown as { __clicks: number };
+    w.__clicks = 0;
+    document.addEventListener('click', () => { w.__clicks++; });
+  });
+  const clicks = () => page.evaluate(() => (window as unknown as { __clicks: number }).__clicks);
+  await page.touchscreen.tap(...at);
+  await expect(page).not.toHaveURL(/\/game\//);
+  const was = await clicks();
+  const menu = page.url();
+  await page.touchscreen.tap(...at);
+  expect(await clicks(), 'другий дотик не дійшов').toBe(was);
+  expect(page.url()).toBe(menu);
+  await page.clock.fastForward(1_000);
+  await page.touchscreen.tap(...at);
+  await expect.poll(clicks, 'меню знову слухає').toBeGreaterThan(was);
 });
 
 test('«Інша гра»: вихід без зірок і без помилки', async ({ page }) => {

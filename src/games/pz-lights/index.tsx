@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, Task, TipFinger, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { allOff, cross, generate, hint, play } from './core';
 
 /** Підпис гри: під завданням і в плані дня. */
@@ -65,7 +65,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
           >
             <span className="lamp-bulb">💡</span>
             {ring?.cells.includes(i) && <span key={ring.id} className="lamp-ring" />}
-            {tip === i && <span className="lamp-tip">👆</span>}
+            {tip === i && <TipFinger bottom={2} size="clamp(40px, 11vw, 60px)" down={false} />}
           </button>
         ))}
       </div>

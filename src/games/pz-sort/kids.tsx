@@ -82,7 +82,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
 
   const tubeH = cap * (BALL + 6) + 26;
   return (
-    <TaskBubble text="Склади кульки за кольором!" onSay={() => sayUk('p_sort_colors', 'Склади кульки за кольором!')} peek={false} sceneBg="#EEF4FF">
+    <TaskBubble text="Склади кульки за кольором!" onSay={() => sayUk('p_sort_colors', 'Склади кульки за кольором!')} peek={false} tall sceneBg="#EEF4FF">
       <div className="kid-tubes" style={{ '--tubes': balls.length, display: 'flex', gap: 14, alignItems: 'flex-end', justifyContent: 'center', flexWrap: 'wrap', position: 'relative', zIndex: 1, paddingTop: BALL + 20 } as CSSProperties}>
         {balls.map((tube, i) => {
           const lifted = sel === i ? topRun(tube) : 0;

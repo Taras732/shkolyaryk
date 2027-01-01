@@ -185,6 +185,42 @@ test('pz-sort, preschool: «Крок назад» і «Почати спочат
   await page.screenshot({ path: `docs/night/shots/stuck-all-pz-sort-preschool-move-${info.project.name}.png` });
 });
 
+for (const [width, height] of [[360, 740], [375, 667]] as const) {
+  test(`малий телефон ${width}×${height}, дошкілля: кнопки pz-sort і pz-share не обрізані`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'розмір задано в самому тесті');
+    await page.setViewportSize({ width, height });
+    await open(page, 'pz-sort', 'preschool', 3);
+    for (const lv of [3, 2, 1]) {
+      await level(page, lv).tap();
+      const tubes = button(page, 'Пробірка');
+      await expect(tubes).toHaveCount(lv === 1 ? 4 : 5);
+      await tubes.first().tap();
+      await tubes.last().tap();
+      await expect(button(page, 'Крок назад')).toBeVisible();
+      await page.waitForTimeout(600); // кульки летять
+      expect(await cutButtons(page), `pz-sort, рівень ${lv}`).toEqual([]);
+      for (const name of ['Крок назад', 'Почати спочатку']) {
+        const box = (await button(page, name).boundingBox())!;
+        expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
+      }
+      if (lv === 3) await page.screenshot({ path: `docs/night/shots/small-phone-pz-sort-${width}.png` });
+    }
+
+    // чотири тарілки й ✓ — найтісніше поле; скільки тарілок, вирішує випадок
+    await page.goto('/game/pz-share');
+    const plates = button(page, 'покласти на тарілку');
+    await expect(async () => {
+      await level(page, 3).tap();
+      await expect(plates).toHaveCount(4, { timeout: 200 });
+    }).toPass({ timeout: 15_000 });
+    const ok = button(page, 'готово');
+    await ok.scrollIntoViewIfNeeded();
+    await expect(ok, '✓ видно цілком').toBeInViewport({ ratio: 0.98 }); // прокрутка дробова: до 1 px за краєм
+    if (height > 700) expect(await cutButtons(page), 'pz-share').toEqual([]);
+    await page.screenshot({ path: `docs/night/shots/small-phone-pz-share-${width}.png` });
+  });
+}
+
 test('нова задача — новий відлік: pz-scales', async ({ page }) => {
   await open(page, 'pz-scales', 'grade1', 1);
   await page.clock.fastForward(46_000);
