@@ -193,3 +193,17 @@ describe('видалення дитини', () => {
     expect(JSON.parse(mem.get('shk_user_u1_progress')!).k10.counting.stars).toBe(2);
   });
 });
+
+it('перша дитина: коли її вибрано, черга вже знає, що профілю в базі ще немає', async () => {
+  const store = await load();
+  const { unsentProfileIds } = await import('./useProfileStore');
+  store.setState({ profiles: [], activeProfile: null });
+  const seen: boolean[] = [];
+  const stop = store.subscribe((s) => { if (s.activeProfile && !seen.length) seen.push(unsentProfileIds('u1').includes(s.activeProfile.id)); });
+  await store.getState().createProfile('Тест', '7-8', 'rabbit', 'u1', 'grade1');
+  stop();
+  expect(seen).toEqual([true]);
+  await settle();
+  expect(unsentProfileIds('u1')).toEqual([]); // дійшла до бази — більше нікого не чекаємо
+  expect(db.profiles).toHaveLength(2);
+});

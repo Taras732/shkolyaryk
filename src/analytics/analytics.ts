@@ -6,7 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import type { AnalyticsEvent, EventMap, EventName, EventSender } from './events';
 import { supabaseSender } from './supabase-sender';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useProfileStore } from '@/stores/useProfileStore';
+import { unsentProfileIds, useProfileStore } from '@/stores/useProfileStore';
 import { childOnDevice } from '@/utils/child-storage';
 
 /**
@@ -75,7 +75,11 @@ export async function flush(force = false): Promise<void> {
   if (!force && Date.now() < nextTryAt) return;
   flushing = true;
   try {
-    const r = await flushQueue({ storage: st, sender: sender(), userId: userId(), online: navigator.onLine });
+    const user = userId();
+    const r = await flushQueue({
+      storage: st, sender: sender(), userId: user, online: navigator.onLine,
+      waiting: () => new Set(user ? unsentProfileIds(user) : []),
+    });
     if (r.failed) { failures++; nextTryAt = Date.now() + backoffMs(failures); } else { failures = 0; nextTryAt = 0; }
   } catch {
     failures++;

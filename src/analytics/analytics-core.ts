@@ -86,6 +86,11 @@ export interface FlushOptions {
   userId: string | null;
   online?: boolean;
   batchSize?: number;
+  /**
+   * Діти, яких ще немає в базі (профіль чекає відправки). Їхні події чекають разом із ними:
+   * база відхилила б їх так само остаточно, як події видаленої дитини.
+   */
+  waiting?: () => ReadonlySet<string>;
 }
 
 export interface FlushResult {
@@ -108,8 +113,11 @@ export async function flushQueue(o: FlushOptions): Promise<FlushResult> {
   const user = o.userId;
   if (!user || o.online === false || all.length === 0) return { sent: 0, left: all.length, failed: false };
   // події іншого акаунта на цьому пристрої не шлемо під поточним: чекають свого входу
-  const mine = (e: AnalyticsEvent) => !e.uid || e.uid === user;
-  let q = all.filter(mine);
+  const ready = (events: AnalyticsEvent[]) => {
+    const waiting = o.waiting?.();
+    return events.filter((e) => (!e.uid || e.uid === user) && !(e.childId && waiting?.has(e.childId)));
+  };
+  let q = ready(all);
   let sent = 0;
   let dropped = 0;
   while (q.length > 0) {
@@ -127,11 +135,11 @@ export async function flushQueue(o: FlushOptions): Promise<FlushResult> {
           if (!isPermanent(one)) return { sent, left: readQueue(o.storage).length, failed: true };
           dropped++;
         }
-        q = ack(o.storage, [e.id]).filter(mine);
+        q = ready(ack(o.storage, [e.id]));
       }
       continue;
     }
-    q = ack(o.storage, batch.map((e) => e.id)).filter(mine);
+    q = ready(ack(o.storage, batch.map((e) => e.id)));
     sent += batch.length;
   }
   return { sent, left: readQueue(o.storage).length, failed: false, ...(dropped ? { dropped } : {}) };

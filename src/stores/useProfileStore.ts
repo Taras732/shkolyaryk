@@ -73,6 +73,11 @@ interface SyncQueueItem {
   timestamp: number;
 }
 
+/** Діти, створені на цьому пристрої, яких база ще не має. */
+export const unsentProfileIds = (userId: string): string[] =>
+  (storage.getJSON<SyncQueueItem[]>(getSyncQueueKey(userId)) ?? [])
+    .filter((i) => i.type === 'create_profile').map((i) => i.profileId);
+
 export const useProfileStore = create<ProfileState>((set, get) => ({
   profiles: [],
   activeProfile: null,
@@ -231,15 +236,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
       const updatedProfiles = [...stillHere(get().profiles), newProfile];
       storage.setJSON(localProfilesKey, updatedProfiles);
-      set({ 
-        profiles: updatedProfiles,
-        activeProfile: get().activeProfile ? get().activeProfile : newProfile
-      });
-      if (!get().activeProfile) {
-        storage.set(getUserActiveProfileKey(parentUserId), newProfile.id);
-      }
 
-      // Add to sync queue
+      // Черга — раніше за set(): вибір дитини одразу шле подію, а та має бачити, що профіль ще не в базі
       const queue = storage.getJSON<SyncQueueItem[]>(queueKey) || [];
       queue.push({
         id: crypto.randomUUID(),
@@ -249,6 +247,14 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         timestamp: Date.now()
       });
       storage.setJSON(queueKey, queue);
+
+      set({ 
+        profiles: updatedProfiles,
+        activeProfile: get().activeProfile ? get().activeProfile : newProfile
+      });
+      if (!get().activeProfile) {
+        storage.set(getUserActiveProfileKey(parentUserId), newProfile.id);
+      }
 
       // Attempt background sync
       get().syncPendingData(parentUserId).catch(console.error);

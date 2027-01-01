@@ -149,6 +149,33 @@ describe('дрібниці', () => {
   });
 });
 
+describe('дитина, якої ще немає в базі', () => {
+  it('її події чекають, решта йде; профіль дійшов — ідуть і вони', async () => {
+    const st = mem(); const { s, got } = sink();
+    const waiting = new Set(['new']);
+    enqueue(st, ev('a', { childId: 'new' })); enqueue(st, ev('b')); enqueue(st, ev('c', { childId: null }));
+    const go = () => flushQueue({ storage: st, sender: s, userId: 'u', waiting: () => waiting });
+    expect(await go()).toEqual({ sent: 2, left: 1, failed: false });
+    expect(got.map((r) => r.id)).toEqual(['b', 'c']);
+    waiting.clear();
+    expect(await go()).toEqual({ sent: 1, left: 0, failed: false });
+    expect(got.map((r) => r.id)).toEqual(['b', 'c', 'a']);
+  });
+  it('дитину створили, поки йшла відправка: її подія теж чекає', async () => {
+    const st = mem(); const waiting = new Set<string>(); const got: string[] = [];
+    enqueue(st, ev('a'));
+    const s: EventSender = {
+      async send(rows) {
+        got.push(...rows.map((r) => r.id));
+        if (got.length === 1) { waiting.add('new'); enqueue(st, ev('b', { childId: 'new' })); }
+      },
+    };
+    await flushQueue({ storage: st, sender: s, userId: 'u', waiting: () => waiting });
+    expect(got).toEqual(['a']);
+    expect(readQueue(st).map((e) => e.id)).toEqual(['b']);
+  });
+});
+
 describe('installId', () => {
   it('створює номер установки один раз і далі повертає той самий', () => {
     const m = new Map<string, string>();

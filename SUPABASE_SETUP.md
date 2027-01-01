@@ -34,7 +34,7 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
 
 ## 3. Застосувати SQL-міграцію
 
-**SQL Editor → New query** → по черзі вставити й запустити всі файли `supabase/migrations/0001…0006` → **Run**.
+**SQL Editor → New query** → по черзі вставити й запустити всі файли `supabase/migrations/0001…0007` → **Run**.
 
 Перевірити:
 - **Table Editor** → має з'явитися `analytics_events`
