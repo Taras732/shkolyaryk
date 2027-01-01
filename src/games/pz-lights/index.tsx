@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
-import { allOff, cross, generate, play } from './core';
+import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { allOff, cross, generate, hint, play } from './core';
 
 /** Підпис гри: під завданням і в плані дня. */
 const CAPTION = 'Натисни лампу — зміняться вона і сусідки';
@@ -20,6 +20,8 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
   const [moves, setMoves] = useState<number[]>([]);
   // id новий на кожен хід: рамка починається спочатку, навіть коли натискають швидко
   const [ring, setRing] = useState<{ cells: number[]; id: number } | null>(null);
+  // лампа, на яку показує «Підказка»; будь-який хід її прибирає
+  const [tip, setTip] = useState<number | null>(null);
   const b = play(start, moves, n);
   const done = allOff(b);
   useFinish(done, onAnswer);
@@ -29,7 +31,10 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
     return () => window.clearTimeout(t);
   }, [ring]);
 
-  const show = (i: number) => setRing((r) => ({ cells: cross(i, n), id: (r?.id ?? 0) + 1 }));
+  const show = (i: number) => {
+    setTip(null);
+    setRing((r) => ({ cells: cross(i, n), id: (r?.id ?? 0) + 1 }));
+  };
   const tap = (i: number) => {
     if (done) return;
     setMoves([...moves, i]);
@@ -60,6 +65,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
           >
             <span className="lamp-bulb">💡</span>
             {ring?.cells.includes(i) && <span key={ring.id} className="lamp-ring" />}
+            {tip === i && <span className="lamp-tip">👆</span>}
           </button>
         ))}
       </div>
@@ -67,10 +73,11 @@ function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
         <button type="button" className="g-btn ghost" disabled={noBack} style={{ ...btn, opacity: noBack ? 0.4 : 1 }} onClick={back}>
           ↶ Крок назад
         </button>
-        <button type="button" className="g-btn ghost" style={btn} onClick={() => { setMoves([]); setRing(null); }}>
+        <button type="button" className="g-btn ghost" style={btn} onClick={() => { setMoves([]); setRing(null); setTip(null); }}>
           ↺ Почати спочатку
         </button>
       </div>
+      <StuckHelp done={done} moves={moves.length} need={presses} onHint={() => setTip(hint(b, n))} />
     </>
   );
 }

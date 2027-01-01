@@ -747,7 +747,10 @@ html.app {
   25%, 70% { opacity: 1; transform: none; }
   100% { opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .lamp-ring { animation: none; } .lamp, .lamp-bulb { transition: none; } }
+/* «Підказка»: палець на лампі. Сяйвом не показуємо: тут воно означає «лампа світить» */
+.lamp-tip { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 2; font-family: var(--font-round); font-size: clamp(40px, 11vw, 60px); line-height: 1; pointer-events: none; animation: lamp-tip 1s ease-in-out infinite; }
+@keyframes lamp-tip { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .lamp-ring, .lamp-tip { animation: none; } .lamp, .lamp-bulb { transition: none; } }
 
 /* об'ємні картинки замість системних емодзі (Fluent Emoji, MIT) */
 @font-face {

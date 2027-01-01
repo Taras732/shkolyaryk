@@ -18,6 +18,7 @@ import { earn, loadSparks, saveSparks } from '@/pets/sparks';
 import { localDay } from '@/school/game-log';
 import { CloseButton, FiveStars, PreschoolProvider, SKY, SkyScene } from './shared/preschool';
 import ExitDialog from './shared/ExitDialog';
+import { PuzzleHelpCtx, type PuzzleHelp } from './puzzles/shared';
 import { sfx } from '@/utils/sfx';
 import {
   type GameDefinition,
@@ -190,6 +191,8 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const explainAtRef = useRef(0);
   const [boardFilled, setBoardFilled] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  /** Місце під полем для «Не виходить?» (головоломки): поза прокруткою і збільшенням поля. */
+  const [helpSlot, setHelpSlot] = useState<HTMLElement | null>(null);
   /** Помилки на поточному завданні: 1 — підбадьорити, 2 — показати відповідь. */
   const [roundMistakes, setRoundMistakes] = useState(0);
 
@@ -355,7 +358,22 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const icon = young ? '🥕' : '⭐';
   const frame = { position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' } as const;
 
+  const restart = (d: Difficulty) => {
+    // відповідь ще підсвічується — її таймер не має перегорнути завдання вже нового запуску
+    window.clearTimeout(timerRef.current);
+    setExplain(null);
+    setExplainOpen(false);
+    setGained(null);
+    dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d });
+  };
+
   if (!state.finished) {
+    const help: PuzzleHelp = {
+      slot: helpSlot,
+      onEasier: state.difficulty > 1 ? () => restart((state.difficulty - 1) as Difficulty) : undefined,
+      onOther: onExit,
+      onHint: () => track('hint_used', { gameId: game.id, task: state.roundIndex + 1 }),
+    };
     const isBoard = round.answer === BOARD_DONE;
     const filled = isBoard ? boardFilled : Math.round((state.roundIndex / total) * 5);
     return (
@@ -384,16 +402,18 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
           </div>
           <div className="g-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, paddingBottom: 28 }}>
             <PreschoolProvider onBoardProgress={setBoardFilled} school={classLevel !== 'preschool'} young={young} reveal={roundMistakes >= 2}>
-              <GameComponent
-                key={`${state.epoch}-${round.id}`}
-                round={round}
-                roundIndex={state.roundIndex}
-                totalRounds={total}
-                disabled={state.answerState !== 'idle'}
-                answerState={state.answerState}
-                onAnswer={handleAnswer}
-                onMistake={handleMistake}
-              />
+              <PuzzleHelpCtx.Provider value={help}>
+                <GameComponent
+                  key={`${state.epoch}-${round.id}`}
+                  round={round}
+                  roundIndex={state.roundIndex}
+                  totalRounds={total}
+                  disabled={state.answerState !== 'idle'}
+                  answerState={state.answerState}
+                  onAnswer={handleAnswer}
+                  onMistake={handleMistake}
+                />
+              </PuzzleHelpCtx.Provider>
             </PreschoolProvider>
             {state.answerState === 'incorrect' && !explain && (
               <div role="status" style={{ flex: 'none', textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 900, fontSize: 18, color: '#C2620A', animation: 'fadeInUp .25s ease both' }}>
@@ -402,6 +422,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
             )}
             <WhyCorner explain={explain} open={explainOpen} onOpen={openExplain} onClose={dismissExplain} mistakes={state.mistakes} />
           </div>
+          <div ref={setHelpSlot} style={{ flex: 'none' }} />
         </div>
         {leaving && <ExitDialog onStay={() => setLeaving(false)} onLeave={onExit} />}
       </div>
@@ -411,7 +432,6 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // ---- Екран результату ----
   const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
   const canPlayHarder = state.difficulty < 3 && newUnlocked > state.difficulty;
-  const restart = (d: Difficulty) => { setGained(null); dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d }); };
   const again = () => restart(state.difficulty);
   // ті самі 5 відміток, що вгорі гри: 3 → 5, 2 → 4, 1 → 3
   const five = state.stars === 3 ? 5 : state.stars === 2 ? 4 : 3;
