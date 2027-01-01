@@ -30,6 +30,9 @@ export interface GameProgress {
   updated_at: string;
 }
 
+/** 'done' — стерто скрізь; 'later' — з пристрою стерто, решту зітремо, коли відповість сервер; 'stuck' — пристрій не дав стерти все. */
+export type DeleteOutcome = 'done' | 'later' | 'stuck';
+
 interface ProfileState {
   profiles: ChildProfile[];
   activeProfile: ChildProfile | null;
@@ -41,8 +44,7 @@ interface ProfileState {
   // Actions
   loadProfiles: (parentUserId?: string) => Promise<void>;
   createProfile: (nickname: string, ageGroup: ChildProfile['age_group'], avatarId: string, parentUserId?: string, classLevel?: ClassLevel | null) => Promise<void>;
-  /** 'done' — стерто скрізь; 'later' — з пристрою стерто, решту зітремо, коли відповість сервер. */
-  deleteProfile: (profileId: string, parentUserId?: string) => Promise<'done' | 'later'>;
+  deleteProfile: (profileId: string, parentUserId?: string) => Promise<DeleteOutcome>;
   selectProfile: (profileId: string) => void;
   /** Змінити клас дитини (рівень — за дитиною, не за віком). Під акаунтом — і в базі. */
   setProfileClass: (profileId: string, classLevel: ClassLevel, parentUserId?: string) => void;
@@ -314,9 +316,16 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     if (activeProfile) storage.set(activeKey, activeProfile.id);
     set({ profiles, activeProfile, progress });
 
-    if (!saved) return (await finishIntent(intent)) ? 'done' : 'later';
+    // наміру немає в черзі — повторити буде нікому, тож «решту зітремо потім» обіцяти не можна
+    if (!saved) return (await finishIntent(intent)) ? 'done' : 'stuck';
     await finishErasing();
-    return beingErased().has(profileId) ? 'later' : 'done';
+    if (!beingErased().has(profileId)) return 'done';
+    try {
+      if (!eraseChild(localStorage, profileId)) return 'stuck';
+    } catch {
+      return 'stuck';
+    }
+    return parentUserId ? 'later' : 'done';
   },
 
   selectProfile: (profileId) => {

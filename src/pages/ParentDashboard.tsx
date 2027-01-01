@@ -17,6 +17,7 @@ import type { ClassLevel, Subject } from '@/games/types';
 import { CLASS_META } from '@/games/types';
 import type { WeeklyReport as WeeklyReportData } from '@/school/report-core';
 import WeeklyReportCard from '@/components/WeeklyReport';
+import DeleteChildDialog, { useArmed, type ChildToDelete } from '@/components/DeleteChildDialog';
 import type { Attempt, DailyPlan, DailyPlanItem, OfflineTask, Skill, SkillMastery, SkillPrerequisite } from '@/school/types';
 import {
   ArrowLeft,
@@ -50,10 +51,12 @@ function classGamesBySkill(cls: ClassLevel): Map<string, string[]> {
 export default function ParentDashboard() {
   const navigate = useNavigate();
   const { user, deleteAccount, clearError, error: authError, loading: authLoading } = useAuthStore();
-  const { profiles, activeProfile, deleteProfile, loadProfiles, selectProfile } = useProfileStore();
+  const { profiles, activeProfile, progress, deleteProfile, loadProfiles, selectProfile } = useProfileStore();
 
-  const [confirmDeleteType, setConfirmDeleteType] = useState<'none' | 'account' | 'profile'>('none');
-  const [targetProfileId, setTargetProfileId] = useState<string | null>(null);
+  const [confirmAccount, setConfirmAccount] = useState(false);
+  const accountArmed = useArmed(confirmAccount);
+  /** Знімок дитини, яку видаляють: зі списку вона зникає раніше, ніж вікно скаже, чим закінчилось. */
+  const [childToDelete, setChildToDelete] = useState<ChildToDelete | null>(null);
 
   // ---- Прогрес навчання (E1) ----
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
@@ -76,9 +79,9 @@ export default function ParentDashboard() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (selectedProfileId) return;
-    const fallback = activeProfile?.id ?? profiles[0]?.id ?? null;
-    if (fallback) setSelectedProfileId(fallback);
+    // обрану дитину могли видалити, тут чи на іншому пристрої: показуємо ту, що лишилась
+    if (profiles.some((p) => p.id === selectedProfileId)) return;
+    setSelectedProfileId(activeProfile?.id ?? profiles[0]?.id ?? null);
   }, [activeProfile, profiles, selectedProfileId]);
 
   useEffect(() => {
@@ -166,14 +169,6 @@ export default function ParentDashboard() {
 
   const handleDeleteAccount = async () => {
     if (await deleteAccount()) navigate('/');
-  };
-
-  const handleDeleteProfile = async () => {
-    if (targetProfileId) {
-      await deleteProfile(targetProfileId, user?.id);
-      setConfirmDeleteType('none');
-      setTargetProfileId(null);
-    }
   };
 
   // ---- Керування планом дня (E2) ----
@@ -633,16 +628,15 @@ export default function ParentDashboard() {
                   </div>
 
                   <button
-                    onClick={() => {
-                      setTargetProfileId(p.id);
-                      setConfirmDeleteType('profile');
-                    }}
+                    onClick={() => setChildToDelete({
+                      id: p.id, name: p.nickname, stars: p.total_stars, games: Object.keys(progress[p.id] ?? {}).length,
+                    })}
                     style={{
                       background: 'var(--secondary-light)',
                       border: '2px solid var(--border-color)',
                       borderRadius: '50%',
-                      width: '36px',
-                      height: '36px',
+                      width: '44px',
+                      height: '44px',
                       fontSize: '16px',
                       cursor: 'pointer',
                       flexShrink: 0,
@@ -651,7 +645,7 @@ export default function ParentDashboard() {
                       alignItems: 'center',
                       boxShadow: '0 2px 0 var(--border-color)',
                     }}
-                    aria-label="Видалити профіль"
+                    aria-label={`Видалити профіль «${p.nickname}»`}
                   >
                     <Trash2 size={16} strokeWidth={2} />
                   </button>
@@ -701,11 +695,12 @@ export default function ParentDashboard() {
               <button
                 onClick={() => {
                   clearError(); // помилка могла лишитись від входу
-                  setConfirmDeleteType('account');
+                  setConfirmAccount(true);
                 }}
                 className="btn-clay secondary"
                 style={{
                   marginTop: '14px',
+                  minHeight: '44px',
                   padding: '8px 16px',
                   fontSize: '11px',
                   borderRadius: 'var(--border-radius-sm)',
@@ -727,86 +722,44 @@ export default function ParentDashboard() {
         </div>
       </div>
 
-      {/* Confirmation Dialogs */}
-      {confirmDeleteType !== 'none' && (
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(31, 27, 58, 0.7)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1000,
-          backdropFilter: 'blur(4px)',
-          padding: '24px',
-        }}>
-          <div className="card-clay" style={{
-            background: 'var(--surface-card)',
-            padding: '24px 20px',
-            width: '100%',
-            maxWidth: '400px',
-            textAlign: 'center',
-          }}>
+      {childToDelete && (
+        <DeleteChildDialog
+          child={childToDelete}
+          hasOthers={profiles.some((p) => p.id !== childToDelete.id)}
+          hasAccount={!!user}
+          onDelete={(id) => deleteProfile(id, user?.id)}
+          onClose={() => setChildToDelete(null)}
+        />
+      )}
+
+      {confirmAccount && (
+        <div className="pd-dialog-back">
+          <div className="card-clay pd-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" style={{ textAlign: 'center', pointerEvents: accountArmed ? undefined : 'none' }}>
             <AlertTriangle size={36} strokeWidth={1.75} style={{ color: 'var(--secondary-dark)' }} />
-
-            <h3 className="font-display" style={{
-              fontSize: '15px',
-              color: 'var(--text-dark)',
-              marginTop: '8px',
-            }}>
-              {confirmDeleteType === 'account' ? 'ВИДАЛИТИ АКАУНТ?' : 'ВИДАЛИТИ ПРОФІЛЬ?'}
+            <h3 id="delete-account-title" className="font-display" style={{ fontSize: '15px', color: 'var(--text-dark)', marginTop: '8px' }}>
+              ВИДАЛИТИ АКАУНТ?
             </h3>
+            <p>Ця дія є остаточною. Усі накопичені зірочки та профілі ваших дітей будуть безповоротно видалені!</p>
 
-            <p style={{
-              fontSize: '12px',
-              color: 'var(--text-muted)',
-              marginTop: '8px',
-              lineHeight: '1.5',
-              fontWeight: '600',
-            }}>
-              {confirmDeleteType === 'account'
-                ? 'Ця дія є остаточною. Усі накопичені зірочки та профілі ваших дітей будуть безповоротно видалені!'
-                : 'Прогрес та ігрова статистика учня будуть назавжди стерті.'
-              }
-            </p>
-
-            {confirmDeleteType === 'account' && authError && (
-              <p role="alert" style={{ fontSize: '14px', color: 'var(--secondary-dark)', marginTop: '12px', lineHeight: '1.5', fontWeight: '800' }}>
+            {authError && (
+              <p role="alert" style={{ color: 'var(--secondary-dark)', fontWeight: 800 }}>
                 {authError}
               </p>
             )}
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+            <div className="pd-dialog-buttons">
               <button
                 onClick={() => {
                   clearError();
-                  setConfirmDeleteType('none');
-                  setTargetProfileId(null);
+                  setConfirmAccount(false);
                 }}
-                className="btn-clay"
-                style={{
-                  flex: 1,
-                  background: 'var(--surface-soft)',
-                  color: 'var(--text-dark)',
-                  padding: '10px',
-                }}
+                disabled={authLoading}
+                className="btn-clay pd-dialog-no"
               >
                 Ні
               </button>
-
-              <button
-                onClick={confirmDeleteType === 'account' ? handleDeleteAccount : handleDeleteProfile}
-                disabled={authLoading}
-                className="btn-clay secondary"
-                style={{
-                  flex: 1,
-                  padding: '10px',
-                }}
-              >
-                {authLoading ? 'Видалення...' : 'Так, видалити'}
+              <button onClick={handleDeleteAccount} disabled={authLoading} className="btn-clay secondary">
+                {authLoading ? 'Видаляємо…' : 'Так, видалити'}
               </button>
             </div>
           </div>

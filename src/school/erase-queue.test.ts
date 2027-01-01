@@ -342,7 +342,7 @@ describe('видалити дитину', () => {
     const st = memoryStorage(mem);
     const stuck = { ...st, get length() { return mem.size; }, removeItem: (k: string) => { if (k === `shk.tt.v2.${KID}`) throw new Error('ні'); mem.delete(k); } };
     vi.stubGlobal('localStorage', stuck);
-    expect(await app.kids.getState().deleteProfile(KID, ACC)).toBe('later');
+    expect(await app.kids.getState().deleteProfile(KID, ACC)).toBe('stuck');
     vi.stubGlobal('localStorage', memoryStorage(mem));
     await app.finishErasing();
     expect(traces(mem)).toEqual([]);

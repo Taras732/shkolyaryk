@@ -27,6 +27,8 @@ test('видалена дитина не повертається на прис�
   await parents.goto('/parent');
   await parents.getByRole('button', { name: 'Видалити профіль' }).first().click();
   await parents.getByRole('button', { name: 'Так, видалити' }).click();
+  await expect(parents.getByRole('dialog').getByRole('heading')).toHaveText('Видалено');
+  await parents.getByRole('button', { name: 'Добре' }).click();
   await expect(parents.getByRole('button', { name: 'Видалити профіль' })).toHaveCount(1);
   await parents.screenshot({ path: `docs/night/shots/erase-child-${info.project.name}.png` });
   expect(await about(KIDS[0])).toEqual([]);

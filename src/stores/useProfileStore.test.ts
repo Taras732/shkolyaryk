@@ -170,6 +170,13 @@ describe('видалення дитини', () => {
     expect(store.getState().activeProfile).toBeNull();
   });
 
+  it('база не відповіла: «later» під акаунтом', async () => {
+    const store = await twoKids();
+    session = null;
+    expect(await store.getState().deleteProfile('k1', 'u1')).toBe('later');
+    expect(traces().map(([k]) => k)).toEqual(['shk.erase.queue.v1']);
+  });
+
   it('гра закінчилась після видалення: результат не записується ні в список, ні в чергу', async () => {
     const store = await twoKids();
     await store.getState().deleteProfile('k1', 'u1');
