@@ -14,6 +14,7 @@ import { isWeakResult, buildPrereqHintMessage } from '@/school/hint-core';
 import { encouragementFor } from './shared/encouragement';
 import PetFinish from '@/pets/PetFinish';
 import SparkBar from '@/pets/SparkBar';
+import { QUICK_EXIT_MS, noteQuickExit } from './quick-exits';
 import { earn, loadSparks, saveSparks } from '@/pets/sparks';
 import { localDay } from '@/school/game-log';
 import { CloseButton, FiveStars, PreschoolProvider, SKY, SkyScene } from './shared/preschool';
@@ -235,12 +236,14 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
     const run = runRef.current;
     return () => {
       const payload = { gameId: game.id, level: run.level, task: run.task };
+      const quick = epoch === 0 && Date.now() - run.started < QUICK_EXIT_MS;
       const abandon = () => {
         if (run.finishedEpoch !== epoch) track('game_abandon', payload);
       };
       const timer = window.setTimeout(() => {
         abandonRef.current = null;
         abandon();
+        if (quick && run.finishedEpoch !== epoch) noteQuickExit(profileId, game.id);
         setCurrentGame(undefined);
       }, 0);
       abandonRef.current = { epoch, timer, abandon };

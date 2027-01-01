@@ -4,6 +4,7 @@ import { placesFor } from '@/pages/preschool/placesFor';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { getGame, profileLevel, profileClass } from '@/games/registry';
+import { nextGame, quickExits } from '@/games/quick-exits';
 import GameShell from '@/games/GameShell';
 import GameErrorBoundary from '@/analytics/GameErrorBoundary';
 
@@ -64,7 +65,7 @@ export default function GamePlayer() {
   // англійська стежка місця — окремий список; «далі» і «назад» лишаються в тій самій мові
   const isEn = !!place?.en?.includes(game.id);
   const list = place ? (isEn ? place.en! : place.games) : [];
-  const nextId = place && list.includes(game.id) ? list[(list.indexOf(game.id) + 1) % list.length] : undefined;
+  const next = () => nextGame(list, game.id, quickExits(activeProfile.id));
 
   const exit = () => navigate(place ? `/place/${place.id}${isEn ? '?lang=en' : ''}` : '/hub');
 
@@ -77,7 +78,7 @@ export default function GamePlayer() {
       classLevel={profileClass(activeProfile)}
       profileId={activeProfile.id}
       onExit={exit}
-      onNext={nextId ? () => navigate(`/game/${nextId}?from=${place!.id}`) : undefined}
+      onNext={next() ? () => navigate(`/game/${next()}?from=${place!.id}`) : undefined}
     />
     </GameErrorBoundary>
   );

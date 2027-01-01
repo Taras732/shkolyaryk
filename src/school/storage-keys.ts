@@ -45,6 +45,7 @@ export const CHILD_PREFIXES: string[] = [
   COLORING_PREFIX,
   // лише на цьому пристрої, між пристроями не їздять
   'shk.sparks.v1.',
+  'shk.quit.v1.',
   'shk.lang.',
 ];
 
