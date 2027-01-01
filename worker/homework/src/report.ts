@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listKeys, readDeleted, removeKeys } from './erased';
 
 /**
  * Вечірній звіт батькам. Прогрес живе на пристроях дітей, тож кожна завершена
@@ -17,6 +18,8 @@ export interface ReportEnv {
   REPORT_HOUR: string;
   /** sub акаунта, якому йде звіт у Telegram (група Life OS). Порожнє — звіти вимкнені для всіх. */
   TG_REPORT_ACCOUNT?: string;
+  /** sub акаунта, якому належать ключі, записані до розділення родин (`sync:v1`, `kids`). */
+  LEGACY_FAMILY_ACCOUNT?: string;
 }
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -44,12 +47,19 @@ interface KidDay {
 const TTL = 9 * 24 * 60 * 60;
 const dayKey = (account: string, day: string, kid: string) => `day:${account}:${day}:${kid}`;
 const kidsKey = (account: string) => `kids:${account}`;
+/** Список дітей до розділення родин: його вже ніхто не читає, але імена в ньому лежать. */
+const LEGACY_KIDS = 'kids';
+type Kids = Record<string, string>;
+const readKids = async (env: ReportEnv, key: string) => ((await env.REPORTS.get(key, 'json')) as Kids | null) ?? {};
+const without = (kids: Kids, ids: string[]): Kids => Object.fromEntries(Object.entries(kids).filter(([id]) => !ids.includes(id)));
 
 /** Telegram-звіт і прив'язка — лише для одного акаунта з TG_REPORT_ACCOUNT. */
 export const isReportAccount = (env: Pick<ReportEnv, 'TG_REPORT_ACCOUNT'>, account: string) => !!env.TG_REPORT_ACCOUNT && env.TG_REPORT_ACCOUNT === account;
 
 export async function storeEvent(e: Event, env: ReportEnv, account: string): Promise<void> {
-  const kids = ((await env.REPORTS.get(kidsKey(account), 'json')) as Record<string, string> | null) ?? {};
+  const deleted = await readDeleted(env, account);
+  if (deleted.includes(e.kid.id)) return; // пізня подія про видалену дитину
+  const kids = without(await readKids(env, kidsKey(account)), deleted);
   if (kids[e.kid.id] !== e.kid.name) {
     kids[e.kid.id] = e.kid.name;
     await env.REPORTS.put(kidsKey(account), JSON.stringify(kids));
@@ -110,13 +120,30 @@ export function composeReport(label: string, kids: Record<string, string>, days:
 
 export async function buildReport(env: ReportEnv, account: string, now: Date): Promise<{ text: string; kids: number }> {
   const { day, label } = kyivNow(now);
-  const kids = ((await env.REPORTS.get(kidsKey(account), 'json')) as Record<string, string> | null) ?? {};
+  const kids = without(await readKids(env, kidsKey(account)), await readDeleted(env, account));
   const days: Record<string, KidDay | null> = {};
   for (const id of Object.keys(kids)) days[id] = (await env.REPORTS.get(dayKey(account, day, id), 'json')) as KidDay | null;
   return { text: composeReport(label, kids, days), kids: Object.keys(kids).length };
 }
 
 const TG_CHAT = 'tg_chat';
+
+const kidsKeys = (env: ReportEnv, account: string) => [kidsKey(account), ...(env.LEGACY_FAMILY_ACCOUNT && env.LEGACY_FAMILY_ACCOUNT === account ? [LEGACY_KIDS] : [])];
+
+/** Ключі звітів акаунта, крім денних (їх шукають за префіксом). Привʼязаний чат — лише в акаунта зі звітом. */
+export const reportKeys = (env: ReportEnv, account: string): string[] => [...kidsKeys(env, account), ...(isReportAccount(env, account) ? [TG_CHAT] : [])];
+
+/** Стерти дитину зі звітів: список дітей і всі її дні. */
+export async function eraseFromReports(env: ReportEnv, account: string, child: string): Promise<void> {
+  for (const key of kidsKeys(env, account)) {
+    const kids = await readKids(env, key);
+    if (Object.hasOwn(kids, child)) await env.REPORTS.put(key, JSON.stringify(without(kids, [child])));
+  }
+  // id порівнюємо цілком: `k1` не має зачепити `x:k1`
+  const prefix = `day:${account}:`;
+  const idAt = prefix.length + 'РРРР-ММ-ДД:'.length;
+  await removeKeys(env, (await listKeys(env, prefix)).filter((k) => k.slice(idAt) === child));
+}
 
 /**
  * Прив'язати чат: батько пише боту /start, а тут ми беремо з getUpdates останній

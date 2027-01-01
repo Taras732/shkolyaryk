@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { takeQuota, verifyAccount, type LimitEnv } from './limit';
+import { ChildBody, deleteAccount, deleteChild, sweep } from './erase';
+import { isAccountGone } from './erased';
 import { SyncBody, sync, type SyncEnv } from './sync';
 import { Event, buildReport, isReportAccount, linkTelegram, scheduledReport, sendTelegram, storeEvent, type ReportEnv } from './report';
 
@@ -17,7 +19,7 @@ import { Event, buildReport, isReportAccount, linkTelegram, scheduledReport, sen
  *
  * Ключ живе тільки тут (секрет воркера), у застосунок не потрапляє.
  * Від чужих запитів — список дозволених origin. Пояснення завдань: токен батьківського акаунта,
- * згода на фото і добовий ліміт (DAILY_LIMIT, за замовчуванням 10) на акаунт. Решта шляхів (/sync, /event, /report, /telegram/link) — теж токен акаунта, дані кожного акаунта окремо.
+ * згода на фото і добовий ліміт (DAILY_LIMIT, за замовчуванням 10) на акаунт. Решта шляхів (/sync, /event, /report, /telegram/link, /child/delete, /account/delete) — теж токен акаунта, дані кожного акаунта окремо.
  */
 
 interface Env extends ReportEnv, LimitEnv, SyncEnv {
@@ -120,12 +122,27 @@ export default {
 
     const path = new URL(req.url).pathname;
     const isExplain = req.method === 'POST' && (path === '/' || path === '/explain');
-    const known = path === '/event' || path === '/sync' || path === '/report' || path === '/telegram/link';
+    const erasing = path === '/child/delete' || path === '/account/delete';
+    const known = erasing || path === '/event' || path === '/sync' || path === '/report' || path === '/telegram/link';
     let account = '';
     if (known) {
       const who = await verifyAccount(req.headers.get('Authorization'), env);
       if (!who) return json({ error: 'auth' }, 401, headers);
       account = who.account;
+      // акаунт видалено, а токен ще живий: нічого не зберігаємо й не віддаємо
+      if (!erasing && (await isAccountGone(env, account))) return json({ error: 'deleted' }, 410, headers);
+    }
+    // стерти дитину чи весь акаунт; 503 — стерто не все, застосунок має повторити
+    if (erasing && req.method === 'POST') {
+      const child = path === '/child/delete' ? ChildBody.safeParse(await req.json().catch(() => null)) : null;
+      if (child && !child.success) return json({ error: 'bad_request' }, 400, headers);
+      try {
+        if (child) await deleteChild(env, account, child.data.id);
+        else await deleteAccount(env, account);
+      } catch {
+        return json({ error: 'busy' }, 503, headers);
+      }
+      return json({ ok: true }, 200, headers);
     }
     // подія гри з пристрою дитини — для вечірнього звіту
     if (path === '/event' && req.method === 'POST') {
@@ -158,6 +175,7 @@ export default {
 
     const caller = await verifyAccount(req.headers.get('Authorization'), env);
     if (!caller) return json({ error: 'auth' }, 401, headers);
+    if (await isAccountGone(env, caller.account)) return json({ error: 'deleted' }, 410, headers);
     if (!caller.photoAi) return json({ error: 'consent' }, 403, headers);
 
     let image: string;
@@ -193,6 +211,8 @@ export default {
   },
 
   async scheduled(_ctrl: ScheduledController, env: Env): Promise<void> {
-    await scheduledReport(env, new Date());
+    const now = new Date();
+    await scheduledReport(env, now);
+    await sweep(env, now);
   },
 };

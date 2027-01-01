@@ -1,0 +1,58 @@
+import { z } from 'zod';
+import { addDeleted, isAccountGone, listKeys, markGone, recentlyGone, removeKeys } from './erased';
+import { eraseFromReports, isReportAccount, kyivNow, reportKeys, type ReportEnv } from './report';
+import { eraseFromDocs, syncKeys, type SyncEnv } from './sync';
+
+/** Стерти дитину чи весь акаунт з воркера. Повторний виклик безпечний: робить те саме ще раз. */
+
+export type EraseEnv = SyncEnv & ReportEnv;
+
+export const ChildBody = z.object({ id: z.string().min(1).max(64) });
+
+async function wipeChild(env: EraseEnv, account: string, child: string): Promise<void> {
+  // спершу позначка, тоді стирання: пізній запис між ними вже не пройде
+  const deleted = await addDeleted(env, account, child);
+  await eraseFromDocs(env, account, deleted);
+  await eraseFromReports(env, account, child);
+}
+
+async function wipeAccount(env: EraseEnv, account: string): Promise<void> {
+  await removeKeys(env, [
+    ...syncKeys(env, account),
+    ...reportKeys(env, account),
+    `deleted:${account}`,
+    ...(await listKeys(env, `gone:${account}:`)),
+    ...(await listKeys(env, `limit:${account}:`)),
+    ...(await listKeys(env, `day:${account}:`)),
+  ]);
+}
+
+export async function deleteChild(env: EraseEnv, account: string, child: string): Promise<void> {
+  // акаунт уже стерто разом з дітьми: нових ключів для нього не заводимо
+  if (await isAccountGone(env, account)) return;
+  await markGone(env, account, child);
+  await wipeChild(env, account, child);
+}
+
+export async function deleteAccount(env: EraseEnv, account: string): Promise<void> {
+  await markGone(env, account);
+  await wipeAccount(env, account);
+}
+
+const SWEEP_HOUR = 4;
+
+/**
+ * Раз на добу, вночі, стерти ще раз тих, кого видалили за останні 2 доби. Запит, що почався до видалення,
+ * міг дописати своє після нього, а KV до хвилини віддає старе в інших місцях. Тут токен уже недійсний.
+ */
+export async function sweep(env: EraseEnv, now: Date): Promise<void> {
+  if (kyivNow(now).hour !== SWEEP_HOUR) return;
+  for (const { account, child } of await recentlyGone(env)) {
+    try {
+      if (child === undefined) await wipeAccount(env, account);
+      else await wipeChild(env, account, child);
+    } catch {
+      // одна невдача не зупиняє решту: позначка лишається, завтра спробуємо знову
+    }
+  }
+}
