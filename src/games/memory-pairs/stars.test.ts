@@ -1,24 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { computeStars, levelStars } from '../types';
+import { levelStars, unlockedAfter } from '../types';
 import memoryPairs from './index';
 
 describe('memory-pairs: поріг зірок', () => {
   it('поле рахується за кількістю пар, а не як один раунд', () => {
-    for (const d of [1, 2, 3] as const) {
-      const data = memoryPairs.generate(d, 'L0');
+    for (const level of ['L0', 'L3'] as const) for (const d of [1, 2, 3] as const) {
+      const data = memoryPairs.generate(d, level);
       expect(data.starRounds).toBe(data.rounds[0].payload.pairs);
     }
-    const data = memoryPairs.generate(2, 'L0'); // 6 пар
-    // 2 помилки на 6 парах — 2 зірки (раніше було б 1)
-    expect(computeStars(2, data.starRounds!)).toBe(2);
-    expect(computeStars(2, data.rounds.length)).toBe(1);
-    expect(computeStars(0, data.starRounds!)).toBe(3);
   });
 
-  it('оболонка бере поріг від starRounds, а без нього — від кількості раундів', () => {
-    const data = memoryPairs.generate(2, 'L0'); // 6 пар, 1 раунд
-    expect(levelStars(2, data)).toBe(2);
-    expect(levelStars(2, { rounds: data.rounds })).toBe(1);
-    expect(levelStars(0, data)).toBe(3);
+  it.each([
+    [4, 2, 4],
+    [6, 3, 6],
+    [8, 4, 8],
+    [10, 5, 10],
+  ])('%i пар: 3 зірки до %i помилок, 2 — до %i, далі 1', (pairs, three, two) => {
+    const stars = (m: number) => levelStars(m, { rounds: [], starRounds: pairs });
+    expect([0, three, three + 1, two, two + 1, 99].map(stars)).toEqual([3, 3, 2, 2, 1, 1]);
+  });
+
+  it('середній рівень школяра — 8 пар: 4 помилки відкривають складний, 5 — ні', () => {
+    const data = memoryPairs.generate(2, 'L3');
+    expect(data.starRounds).toBe(8);
+    expect(unlockedAfter(2, levelStars(4, data), 2)).toBe(3);
+    expect(unlockedAfter(2, levelStars(5, data), 2)).toBe(2);
+  });
+
+  it('звичайні ігри з раундами рахуються, як і раніше', () => {
+    const rounds = memoryPairs.generate(1, 'L0').rounds;
+    const five = Array.from({ length: 5 }, () => rounds[0]);
+    expect([0, 1, 2, 3].map((m) => levelStars(m, { rounds: five }))).toEqual([3, 2, 2, 1]);
   });
 });

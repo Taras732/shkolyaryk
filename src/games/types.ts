@@ -234,9 +234,14 @@ export function computeStars(mistakes: number, rounds: number): 0 | 1 | 2 | 3 {
   return 1;
 }
 
-/** Зірки за весь рівень: поріг від starRounds (гра з одним полем-раундом), інакше від кількості раундів. */
+/**
+ * Зірки за весь рівень. Гра з одним полем-раундом (starRounds): 3⭐ — помилок не більше за половину
+ * «завдань» поля, 2⭐ — не більше, ніж їх усього (8 пар: до 4 і до 8). Решта — computeStars за раундами.
+ */
 export function levelStars(mistakes: number, data: Pick<LevelData, 'rounds' | 'starRounds'>): 0 | 1 | 2 | 3 {
-  return computeStars(mistakes, data.starRounds ?? data.rounds.length);
+  const n = data.starRounds;
+  if (!n) return computeStars(mistakes, data.rounds.length);
+  return mistakes <= n / 2 ? 3 : mistakes <= n ? 2 : 1;
 }
 
 /**
