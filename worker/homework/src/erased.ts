@@ -36,6 +36,10 @@ export async function markGone(env: KvEnv, account: string, child?: string): Pro
   await env.REPORTS.put(goneKey(account, child), '1', { expirationTtl: GONE_TTL });
 }
 
+export async function unmarkGone(env: KvEnv, account: string): Promise<void> {
+  await env.REPORTS.delete(goneKey(account));
+}
+
 /** Кого стирали за останні 2 доби. Акаунт — uuid без двокрапок, тож перша двокрапка відділяє дитину. */
 export async function recentlyGone(env: KvEnv): Promise<{ account: string; child?: string }[]> {
   return (await listKeys(env, 'gone:')).map((k) => {

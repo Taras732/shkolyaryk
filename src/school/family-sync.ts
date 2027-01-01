@@ -124,12 +124,15 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
   // способом, шлемо з часом 0 — вони заповнять лише порожні місця на сервері, але не затруть
   // свіжіший прогрес з іншого пристрою.
   const legacy = account && get(metaKey(account)) === null ? parseMeta(get(META)) : {};
+  const seen = parseMeta<number>(get(account ? `${SEEN}:${account}` : SEEN));
   const states: States = {};
   for (const pid of profileIds) {
     for (const [name, data] of Object.entries(readBlocks(pid, isGuest))) {
       const fp = fingerprint(data);
       if (meta[pid]?.[name] === fp) continue;
-      (states[pid] ??= {})[name] = { data, at: legacy[pid]?.[name] === fp ? 0 : now };
+      // '' — сервер загубив блок: шлемо з колишнім часом, щоб не перебити свіжіший з іншого пристрою
+      const at = meta[pid]?.[name] === '' ? (seen[pid]?.[name] ?? 0) : legacy[pid]?.[name] === fp ? 0 : now;
+      (states[pid] ??= {})[name] = { data, at };
     }
   }
   return states;
@@ -211,6 +214,15 @@ export function applyDoc(doc: { profiles: Profile[]; states: States; deleted?: s
       }
       (meta[pid] ??= {})[name] = fp;
       (seen[pid] ??= {})[name] = b.at;
+    }
+  }
+  // уже відправлене, а на сервері немає (стерли й акаунт лишився) — наступна синхронізація надішле знову
+  for (const [pid, sentBlocks] of sent ? Object.entries(meta) : []) {
+    if (gone.has(pid) || !childOnDevice(pid)) continue;
+    const local = readBlocks(pid, isGuest);
+    for (const [name, fp] of Object.entries(sentBlocks)) {
+      if (doc.states[pid]?.[name] || sent?.[pid]?.[name]) continue;
+      if (local[name] !== undefined && fingerprint(local[name]) === fp) sentBlocks[name] = '';
     }
   }
   set(metaKey(account), JSON.stringify(meta));

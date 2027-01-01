@@ -174,6 +174,17 @@ describe('/account/delete', () => {
     return env;
   };
 
+  it('/account/restore знімає лише свою позначку: акаунт знову синхронізується; без токена 401', async () => {
+    const env = await seed();
+    await req(env, '/account/delete', A);
+    expect((await req(env, '/sync', A, 'POST', { states: {} })).status).toBe(410);
+    expect((await req(env, '/account/restore', null)).status).toBe(401);
+    await req(env, '/account/restore', B);
+    expect(env.REPORTS.m.get('gone:acc-a')).toBe('1');
+    expect((await req(env, '/account/restore', A)).status).toBe(200);
+    expect((await req(env, '/sync', A, 'POST', { states: {} })).status).toBe(200);
+  });
+
   it('стирає всі ключі акаунта, чужих не чіпає; лишається тільки позначка на 2 доби', async () => {
     const env = await seed();
     const others = [...dump(env, 'acc-b'), ...dump(env, 'acc-a2')].sort();

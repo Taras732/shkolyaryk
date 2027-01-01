@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDeleted, isAccountGone, listKeys, markGone, recentlyGone, removeKeys } from './erased';
+import { addDeleted, isAccountGone, listKeys, markGone, recentlyGone, removeKeys, unmarkGone } from './erased';
 import { eraseFromReports, isReportAccount, kyivNow, reportKeys, type ReportEnv } from './report';
 import { eraseFromDocs, syncKeys, type SyncEnv } from './sync';
 
@@ -37,6 +37,11 @@ export async function deleteChild(env: EraseEnv, account: string, child: string)
 export async function deleteAccount(env: EraseEnv, account: string): Promise<void> {
   await markGone(env, account);
   await wipeAccount(env, account);
+}
+
+/** База відмовилась видаляти акаунт: він живий, тож знову приймаємо його дані. Стерте пристрої надішлють самі. */
+export async function restoreAccount(env: EraseEnv, account: string): Promise<void> {
+  await unmarkGone(env, account);
 }
 
 const SWEEP_HOUR = 4;

@@ -93,6 +93,10 @@ async function worker(url: string, init: RequestInit): Promise<Response> {
     srv.states = {};
     return reply({ ok: true });
   }
+  if (path === '/account/restore') {
+    srv.workerAccount = true;
+    return reply({ ok: true });
+  }
   if (!srv.workerAccount) return reply({ error: 'deleted' }, 410);
   for (const [id, blocks] of Object.entries(body.states as typeof srv.states)) {
     if (!srv.deleted.includes(id)) srv.states[id] = { ...srv.states[id], ...blocks };
@@ -485,6 +489,22 @@ describe('видалити акаунт', () => {
     expect(listed(mem)).toEqual([KID, SIS]);
     expect(mem.get(`shk.tt.v2.${KID}`)).toBeDefined();
     expect(mem.has(QUEUE)).toBe(true);
+  });
+
+  it('база відмовила: воркер знову приймає акаунт, а пристрій повертає на сервер стертий прогрес', async () => {
+    const mem = device();
+    const app = await open(mem);
+    await app.runFamilySync();
+    const before = srv.states[KID];
+    expect(before.tables).toBeDefined();
+    srv.db = 'error';
+    expect(await app.auth.getState().deleteAccount()).toBe(false);
+    expect(srv.states).toEqual({});
+    expect(srv.workerAccount).toBe(true);
+    srv.db = 'ok';
+    await app.runFamilySync();
+    await app.runFamilySync();
+    expect(srv.states[KID].tables).toEqual(before.tables);
   });
 
   it('вихід без мережі не вдався: вхід з поштою однаково прибрано з пристрою', async () => {

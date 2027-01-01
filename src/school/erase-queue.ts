@@ -40,7 +40,7 @@ async function childFromDatabase({ id, account }: EraseIntent): Promise<boolean>
   }
 }
 
-async function fromWorker(path: '/child/delete' | '/account/delete', account: string, body: object): Promise<boolean> {
+async function fromWorker(path: '/child/delete' | '/account/delete' | '/account/restore', account: string, body: object): Promise<boolean> {
   if (!HOMEWORK_API) return true; // збірка без воркера: там нічого й немає
   const auth = workerAuthHeaders();
   if (!auth || useAuthStore.getState().session?.user?.id !== account) return false;
@@ -163,7 +163,11 @@ export async function eraseAccountEverywhere(): Promise<boolean> {
     const { error } = await within(supabase.rpc('delete_user_account'));
     if (error) {
       // код є — база відповіла «ні». Без коду відповіді не було: намір лишаємо, settleAccount зʼясує
-      if (error.code) dropIntent(localStorage, intent);
+      if (error.code) {
+        dropIntent(localStorage, intent);
+        // воркер уже стер і заблокував акаунт: знімаємо блок. Не вийшло — спаде сам за 2 доби
+        await fromWorker('/account/restore', account, {});
+      }
       return false;
     }
     await leaveAccount(account);
