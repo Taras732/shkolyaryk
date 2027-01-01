@@ -43,3 +43,30 @@ export function generate(d: Difficulty, rng: () => number = Math.random): { n: n
 }
 
 export const allOff = (b: boolean[]) => b.every((v) => !v);
+
+/**
+ * Найкоротший набір натискань, що вимикає всі лампи; null, якщо такого нема.
+ * Порядок натискань нічого не міняє, а друге натискання скасовує перше, тому
+ * перебираємо набори різних ламп: спершу порожній, далі з однієї, з двох…
+ */
+export function solve(board: boolean[], n: number): number[] | null {
+  const bits = (cells: number[]) => cells.reduce((m, i) => m | (1 << i), 0);
+  const hits = board.map((_, i) => bits(cross(i, n)));
+  const find = (lit: number, from: number, left: number): number[] | null => {
+    if (!left) return lit ? null : [];
+    for (let i = from; i <= hits.length - left; i++) {
+      const rest = find(lit ^ hits[i], i + 1, left - 1);
+      if (rest) return [i, ...rest];
+    }
+    return null;
+  };
+  const lit = bits(board.flatMap((on, i) => (on ? [i] : [])));
+  for (let size = 0; size <= hits.length; size++) {
+    const found = find(lit, 0, size);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** «Покажи хід»: лампа, яку варто натиснути далі на цьому полі (не на стартовому); null, коли вже темно. */
+export const hint = (board: boolean[], n: number): number | null => solve(board, n)?.[0] ?? null;

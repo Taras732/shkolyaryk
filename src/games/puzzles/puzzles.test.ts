@@ -4,7 +4,7 @@ import { CAP, LEVELS as SORT, generate as sortGen, isSolvable, isSolved as sortS
 import { balance, makeTasks as scaleTasks, reachable } from '../pz-scales/core';
 import { isFair, makeTasks as shareTasks } from '../pz-share/core';
 import { canMove, isSolved as hanoiSolved, move as hanoiMove, start as hanoiStart } from '../pz-hanoi/core';
-import { LEVELS as LIGHTS, allOff, cross as lampCross, generate as lightsGen, play, press } from '../pz-lights/core';
+import { LEVELS as LIGHTS, allOff, cross as lampCross, generate as lightsGen, hint as lampHint, play, press, solve as lampSolve } from '../pz-lights/core';
 import { SIZE as MAZE, generate as mazeGen, pathLength } from '../pz-maze/core';
 import { makeRound as heavierRound } from '../pz-heavier/generate';
 import { canAdd, generate as pathGen, neighbours } from '../pz-path/core';
@@ -122,6 +122,47 @@ describe('Вимкни всі лампи', () => {
       expect(g.presses).toBe(presses);
       expect(allOff(g.board)).toBe(false);
       expect(fewest(g.board), `натискання ${set}`).toBeLessThanOrEqual(presses);
+    }
+  });
+
+  /** Поле рівня після кількох випадкових ходів дитини: з такого вона й просить підказку. */
+  const midGame = (d: 1 | 2 | 3) => {
+    const { n, board } = lightsGen(d);
+    const moves = Array.from({ length: Math.floor(Math.random() * 7) }, () => Math.floor(Math.random() * n * n));
+    return { n, start: board, board: play(board, moves, n) };
+  };
+  it.each(D)('рівень %i: solve гасить випадкове поле, і коротшого набору нема', (d) => {
+    for (let k = 0; k < 40; k++) {
+      const { n, start, board } = midGame(d);
+      for (const b of [start, board]) {
+        const set = lampSolve(b, n)!;
+        expect(allOff(play(b, set, n)), `поле ${b}`).toBe(true);
+        expect(set, `поле ${b}`).toHaveLength(fewest(b));
+      }
+      expect(lampSolve(start, n)!.length).toBeLessThanOrEqual(LIGHTS[d].presses);
+    }
+  });
+  it('solve: темне поле — нічого не тиснути; нерозвʼязне 4×4 — null; з кількох розвʼязків бере найкоротший', () => {
+    expect(lampSolve(Array(9).fill(false), 3)).toEqual([]);
+    const dark = Array(16).fill(false) as boolean[];
+    expect(lampSolve(press(dark, 5, 4), 4)).toEqual([5]);
+    // на 4×4 різні набори дають те саме поле: усі 16 ламп можна замінити щонайбільше сімома
+    const all = play(dark, dark.map((_, i) => i), 4);
+    const set = lampSolve(all, 4)!;
+    expect(allOff(play(all, set, 4))).toBe(true);
+    expect(set.length).toBeLessThanOrEqual(7);
+    expect(lampSolve(dark.map((_, i) => i === 0), 4)).toBeNull();
+  });
+  it.each(D)('рівень %i: підказка рахує від поточного поля, і кожна на крок ближче до темряви', (d) => {
+    for (let k = 0; k < 40; k++) {
+      const { n, board } = midGame(d);
+      let b = board;
+      for (let left = fewest(board); left > 0; left--) {
+        b = press(b, lampHint(b, n)!, n);
+        expect(fewest(b), `поле ${board}`).toBe(left - 1);
+      }
+      expect(allOff(b)).toBe(true);
+      expect(lampHint(b, n)).toBeNull();
     }
   });
 });
