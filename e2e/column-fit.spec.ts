@@ -18,8 +18,10 @@ for (const cl of ['grade2', 'grade3', 'grade4'] as ClassLevel[]) {
       const keys = await page.locator('button.g-choice').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
       expect(keys, 'клавіш 0–9 і «Стерти»').toHaveLength(11);
       expect(Math.min(...keys), 'найнижча клавіша, px').toBeGreaterThanOrEqual(44);
-      // найдовша відповідь + підказка «Правильно: …»
-      for (let i = 0; i < 6; i++) await page.locator('button.g-choice').getByText('9', { exact: true }).click();
+      // найдовша відповідь + підказка «Правильно: …»; дев'ятки бувають і правильною відповіддю (27 + 72), тоді пишемо вісімки
+      const [, a, op, b] = (await page.locator('.g-body').textContent())!.match(/(\d+)([+−])(\d+)/)!;
+      const wrong = /^9+$/.test(String(op === '+' ? +a + +b : +a - +b)) ? '8' : '9';
+      for (let i = 0; i < 6; i++) await page.locator('button.g-choice').getByText(wrong, { exact: true }).click();
       await page.screenshot({ path: `docs/night/shots/column-fit-${cl}-L${level}-${info.project.name}-${suffix}-wrong.png` });
       await check.click();
       const hint = page.getByText(/^Правильно: /);
