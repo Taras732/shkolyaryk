@@ -49,7 +49,7 @@ function classGamesBySkill(cls: ClassLevel): Map<string, string[]> {
 
 export default function ParentDashboard() {
   const navigate = useNavigate();
-  const { user, deleteAccount, loading: authLoading } = useAuthStore();
+  const { user, deleteAccount, clearError, error: authError, loading: authLoading } = useAuthStore();
   const { profiles, activeProfile, deleteProfile, loadProfiles, selectProfile } = useProfileStore();
 
   const [confirmDeleteType, setConfirmDeleteType] = useState<'none' | 'account' | 'profile'>('none');
@@ -165,8 +165,7 @@ export default function ParentDashboard() {
   const formatDay = (iso: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
   const handleDeleteAccount = async () => {
-    await deleteAccount();
-    navigate('/');
+    if (await deleteAccount()) navigate('/');
   };
 
   const handleDeleteProfile = async () => {
@@ -700,7 +699,10 @@ export default function ParentDashboard() {
               </p>
 
               <button
-                onClick={() => setConfirmDeleteType('account')}
+                onClick={() => {
+                  clearError(); // помилка могла лишитись від входу
+                  setConfirmDeleteType('account');
+                }}
                 className="btn-clay secondary"
                 style={{
                   marginTop: '14px',
@@ -771,9 +773,16 @@ export default function ParentDashboard() {
               }
             </p>
 
+            {confirmDeleteType === 'account' && authError && (
+              <p role="alert" style={{ fontSize: '14px', color: 'var(--secondary-dark)', marginTop: '12px', lineHeight: '1.5', fontWeight: '800' }}>
+                {authError}
+              </p>
+            )}
+
             <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
               <button
                 onClick={() => {
+                  clearError();
                   setConfirmDeleteType('none');
                   setTargetProfileId(null);
                 }}

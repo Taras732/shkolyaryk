@@ -4,6 +4,14 @@ import { CHILD_PREFIXES, COLORING_PREFIX, NO_CHILD_IDS, SHARED_KEYS, type Shared
 
 export type ChildStorage = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;
 
+/** Намір стерти: дитину (`id`) або, коли `id` порожній, увесь акаунт. Більше про них тут нічого немає. */
+export interface EraseIntent {
+  id: string;
+  /** '' — дитина без акаунта, стирати її треба лише з пристрою. */
+  account: string;
+}
+
+const INTENTS = 'shk.erase.queue.v1';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const kindOf = (key: string): SharedKind | undefined => SHARED_KEYS.find(([re]) => re.test(key))?.[1];
 
@@ -43,12 +51,48 @@ function listedIds(st: ChildStorage): Set<string> | null {
   return found;
 }
 
+/** Кого вже вирішили стерти, але ще не скрізь стерли. */
+export function readIntents(st: Pick<Storage, 'getItem'>): EraseIntent[] {
+  try {
+    const v: unknown = JSON.parse(st.getItem(INTENTS) ?? '[]');
+    return Array.isArray(v) ? v.filter((i) => isObject(i) && typeof i.id === 'string' && typeof i.account === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIntents(st: ChildStorage, list: EraseIntent[]): void {
+  if (list.length === 0) st.removeItem(INTENTS);
+  else st.setItem(INTENTS, JSON.stringify(list));
+}
+
+const sameIntent = (a: EraseIntent, b: EraseIntent) => a.id === b.id && a.account === b.account;
+
+/** Записати намір. false — сховище не прийняло (переповнене чи недоступне). */
+export function addIntent(st: ChildStorage, { id, account }: EraseIntent): boolean {
+  try {
+    const list = readIntents(st);
+    if (!list.some((i) => sameIntent(i, { id, account }))) writeIntents(st, [...list, { id, account }]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function dropIntent(st: ChildStorage, intent: EraseIntent): void {
+  writeIntents(st, readIntents(st).filter((i) => !sameIntent(i, intent)));
+}
+
+/** Чи є дитина в якомусь списку дітей на пристрої. */
+export const childListed = (st: ChildStorage, id: string): boolean => listedIds(st)?.has(id) ?? false;
+
 /**
- * Чи можна писати дані цієї дитини: вона є в якомусь списку дітей на пристрої. Без жодного списку
+ * Чи можна писати дані цієї дитини: її не стирають, і вона є в якомусь списку дітей на пристрої. Без жодного списку
  * (сховище щойно очищене) дозволяємо: краще зберегти зайве, ніж загубити прогрес.
  */
 export function childExists(st: ChildStorage, id: string): boolean {
   if (NO_CHILD_IDS.includes(id)) return true;
+  if (readIntents(st).some((i) => i.id === id)) return false;
   return listedIds(st)?.has(id) ?? true;
 }
 
@@ -113,5 +157,56 @@ export function eraseChild(st: ChildStorage, id: string): boolean {
       ok = false;
     }
   }
+  return ok;
+}
+
+/** Діти акаунта на цьому пристрої: зі списку, а ще ті, від кого лишились тільки прогрес, черга чи відбитки. */
+function accountChildren(st: ChildStorage, ownKeys: string[]): string[] {
+  const mine = new Set<string>();
+  const traces = new Set<string>();
+  for (const key of ownKeys) {
+    let v: unknown;
+    try {
+      v = JSON.parse(st.getItem(key) ?? '');
+    } catch {
+      continue;
+    }
+    const kind = kindOf(key);
+    const items = Array.isArray(v) ? v.filter(isObject) : [];
+    if (kind === 'profiles') for (const p of items) if (typeof p.id === 'string') mine.add(p.id);
+    if (kind === 'queue') for (const i of items) if (typeof i.profileId === 'string') traces.add(i.profileId);
+    if ((kind === 'progress' || kind === 'byChild') && isObject(v)) for (const id of Object.keys(v)) traces.add(id);
+  }
+  // слід дитини, яка є в чужому списку на цьому ж пристрої (інший акаунт, старий гість), — не наша
+  for (const id of traces) if (!childListed(st, id)) mine.add(id);
+  return [...mine];
+}
+
+/**
+ * Стерти з пристрою акаунт: його дітей, його ключі, його події й наміри. Інші акаунти й старі гостьові діти
+ * лишаються. false — щось стерти не вдалося.
+ */
+export function eraseAccount(st: ChildStorage, account: string): boolean {
+  if (!account) return true;
+  const ownKeys = allKeys(st).filter((k) => mentions(k, account, /[A-Za-z0-9-]/));
+  let ok = true;
+  const step = (f: () => void) => {
+    try {
+      f();
+    } catch {
+      ok = false;
+    }
+  };
+  for (const id of accountChildren(st, ownKeys)) if (!eraseChild(st, id)) ok = false;
+  for (const key of ownKeys) step(() => st.removeItem(key));
+  step(() => writeIntents(st, readIntents(st).filter((i) => i.account !== account)));
+  for (const key of allKeys(st).filter((k) => kindOf(k) === 'analytics')) {
+    step(() => {
+      const q: unknown = JSON.parse(st.getItem(key) ?? '[]');
+      if (Array.isArray(q)) st.setItem(key, JSON.stringify(q.filter((e) => !isObject(e) || e.uid !== account)));
+    });
+  }
+  // без жодного списку дітей запис дозволений усім (childExists), а відкрита гра стертої дитини ще може писати
+  if (listedIds(st) === null) step(() => st.setItem('shk_guest_profiles', '[]'));
   return ok;
 }

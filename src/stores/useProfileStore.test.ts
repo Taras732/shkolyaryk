@@ -29,12 +29,14 @@ function table(name: 'profiles' | 'progress') {
       if (i === -1) db[name].push(r); else db[name][i] = r;
       return { error: null };
     },
-    delete: () => ({ eq: async (c: string, v: string) => { db[name] = db[name].filter((r) => r[c] !== v); return { error: null }; } }),
     update: (patch: Row) => ({ eq: async (c: string, v: string) => { db[name].filter((r) => r[c] === v).forEach((r) => Object.assign(r, patch)); return { error: null }; } }),
   };
 }
 vi.mock('@/utils/supabase', () => ({
-  supabase: { from: (n: 'profiles' | 'progress') => table(n), auth: { getSession: async () => ({ data: { session }, error: null }) } },
+  supabase: { from: (n: 'profiles' | 'progress') => table(n), rpc: async (_n: string, { child }: { child: string }) => {
+    db.profiles = db.profiles.filter((r) => r.id !== child);
+    return { error: null };
+  }, auth: { getSession: async () => ({ data: { session }, error: null }) } },
 }));
 
 const mem = new Map<string, string>();
@@ -53,7 +55,7 @@ beforeEach(() => {
   mem.clear();
   db.profiles = [{ ...kid, parent_id: 'u1' }];
   db.progress = [];
-  session = { access_token: 't' };
+  session = { access_token: 't', user: { id: 'u1' } };
   onUpsert = null;
   failProgress = false;
   vi.stubGlobal('localStorage', memoryStorage(mem));

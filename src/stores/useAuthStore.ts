@@ -5,6 +5,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { track } from '@/analytics';
 import { describeAuthError } from './auth-errors-core';
 import { consentMetadata } from './consent-core';
+import { eraseAccountEverywhere } from '@/school/erase-queue';
 
 const OAUTH_FLAG = 'shk.oauth.pending';
 const CONFIRM_FLAG = 'shk.confirm.tracked';
@@ -16,19 +17,24 @@ const flag = (k: string, v?: string): string | null => {
   return null;
 };
 
+/** Вхід, що лежить на пристрої, навіть прострочений. null — на пристрої ніхто не увійшов. */
+export function storedSession(): Session | null {
+  try {
+    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as Session | null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Вхід, збережений на пристрої, коли його токен прострочений. Supabase в такому разі віддає
  * «сесії немає», доки не достукається до сервера: без інтернету дитина бачила б екран входу.
  */
 function expiredStoredUser(): User | null {
-  try {
-    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
-    const s = JSON.parse(localStorage.getItem(key) ?? 'null') as Session | null;
-    // 90 с — запас, з яким supabase-js вважає токен простроченим
-    return s?.refresh_token && s.user?.id && (s.expires_at ?? 0) * 1000 - Date.now() < 90_000 ? s.user : null;
-  } catch {
-    return null;
-  }
+  const s = storedSession();
+  // 90 с — запас, з яким supabase-js вважає токен простроченим
+  return s?.refresh_token && s.user?.id && (s.expires_at ?? 0) * 1000 - Date.now() < 90_000 ? s.user : null;
 }
 
 interface AuthState {
@@ -46,7 +52,8 @@ interface AuthState {
   clearPending: () => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  /** true — стерто скрізь. false — акаунт лишився або відповіді немає, у `error` є текст для батьків. */
+  deleteAccount: () => Promise<boolean>;
   clearError: () => void;
   initialize: () => () => void;
 }
@@ -183,15 +190,9 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   deleteAccount: async () => {
     set({ loading: true, error: null });
-    // Call the database RPC to delete user account securely
-    const { error } = await supabase.rpc('delete_user_account');
-    if (error) {
-      set({ error: error.message, loading: false });
-    } else {
-      // Success: signOut locally
-      await supabase.auth.signOut();
-      set({ user: null, session: null, loading: false });
-    }
+    const ok = await eraseAccountEverywhere();
+    set({ loading: false, error: ok ? null : 'Не вдалося видалити все. Перевірте інтернет і спробуйте ще раз' });
+    return ok;
   },
 
   clearError: () => set({ error: null }),

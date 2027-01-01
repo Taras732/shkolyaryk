@@ -43,15 +43,20 @@ export default function App() {
   const hasSession = useAuthStore((state) => !!state.session);
 
   // прогрес дітей між пристроями сімʼї: щойно зʼявилась сесія (старт, вхід) — токен
-  // для воркера є лише з нею; і коли застосунок знову стає видимим
+  // для воркера є лише з нею; і коли застосунок знову стає видимим чи зʼявляється мережа
   useEffect(() => {
     if (hasSession) void runFamilySync();
   }, [hasSession]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && void runFamilySync();
+    const onOnline = () => void runFamilySync();
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
 
   useEffect(() => {

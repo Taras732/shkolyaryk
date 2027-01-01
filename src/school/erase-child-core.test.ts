@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { childExists, eraseChild } from './erase-child-core';
+import { addIntent, childExists, dropIntent, eraseAccount, eraseChild, readIntents } from './erase-child-core';
 import { CHILD_PREFIXES, SHARED_KEYS } from './storage-keys';
 import { memoryStorage } from './test-storage';
 
@@ -125,5 +125,56 @@ describe('чи є дитина на пристрої', () => {
     expect(childExists(st, KID)).toBe(false);
     expect(childExists(st, 'guest')).toBe(true); // дитину ще не обрано
     expect(childExists(memoryStorage(), KID)).toBe(true);
+  });
+});
+
+describe('черга стирання', () => {
+  it('намір не двоїться, стирання дитини його не чіпає, а запис про неї вже заборонено', () => {
+    const mem = fill([KID, SIS]);
+    const st = memoryStorage(mem);
+    addIntent(st, { id: KID, account: 'acc-a' });
+    addIntent(st, { id: KID, account: 'acc-a' });
+    expect(childExists(st, KID)).toBe(false); // хоча в списку вона ще є
+    expect(childExists(st, SIS)).toBe(true);
+    eraseChild(st, KID);
+    expect(readIntents(st)).toEqual([{ id: KID, account: 'acc-a' }]);
+    dropIntent(st, { id: KID, account: 'acc-a' });
+    expect(mem.has('shk.erase.queue.v1')).toBe(false);
+  });
+
+  it('битий запис черги нічого не ламає', () => {
+    for (const raw of ['{', '{"id":1}', '[null,{"id":1},"x"]']) expect(readIntents(memoryStorage(new Map([['shk.erase.queue.v1', raw]])))).toEqual([]);
+  });
+});
+
+describe('стерти акаунт з пристрою', () => {
+  it('немає ні його дітей, ні його ключів; акаунт з довшим номером цілий', () => {
+    const mem = fill([KID], 'acc-a');
+    for (const k of [...mem.keys()].filter((k) => k.startsWith('shk_guest'))) mem.delete(k);
+    for (const [k, v] of fill([SIS], 'acc-a2')) if (k.includes('acc-a2') || k.includes(SIS)) mem.set(k, v);
+    const others = [...mem].filter(([k]) => k.includes('acc-a2') || k.includes(SIS));
+    expect(eraseAccount(memoryStorage(mem), 'acc-a')).toBe(true);
+    expect([...mem].filter(([k, v]) => /acc-a(?!2)/.test(k) || k.includes(KID) || v.includes(KID))).toEqual([]);
+    for (const [k, v] of others) expect(mem.get(k), k).toBe(v);
+  });
+
+  it('дитини вже немає в списку, але є її відбитки: стерто і її', () => {
+    const mem = new Map([['shk_user_a_profiles', '[]'], ['shk.sync.meta.v1:a', `{"${KID}":{}}`], [`shk.tt.v2.${KID}`, '1']]);
+    eraseAccount(memoryStorage(mem), 'a');
+    expect([...mem]).toEqual([['shk_guest_profiles', '[]']]);
+  });
+
+  it('слід дитини, яка є в чужому списку на цьому пристрої, її не стирає', () => {
+    const mem = new Map([['shk_guest_profiles', `[{"id":"${SIS}"}]`], ['shk.sync.meta.v1:a', `{"${SIS}":{}}`], [`shk.tt.v2.${SIS}`, '1']]);
+    eraseAccount(memoryStorage(mem), 'a');
+    expect(mem.get(`shk.tt.v2.${SIS}`)).toBe('1');
+  });
+
+  it('останній список зник: стерту дитину відкрита гра однаково не запише', () => {
+    const mem = fill([KID]);
+    for (const k of [...mem.keys()].filter((k) => k.startsWith('shk_guest'))) mem.delete(k);
+    const st = memoryStorage(mem);
+    eraseAccount(st, 'acc-a');
+    expect(childExists(st, KID)).toBe(false);
   });
 });

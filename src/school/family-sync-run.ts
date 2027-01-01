@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/stores/useAuthStore';
 import { cachedProfileIds, useProfileStore } from '@/stores/useProfileStore';
+import { finishErasing } from './erase-queue';
 import { syncFamily } from './family-sync';
 
 /**
@@ -7,6 +8,8 @@ import { syncFamily } from './family-sync';
  * нове (інший пристрій сімʼї), перечитати профілі й прогрес у стор.
  */
 export async function runFamilySync(): Promise<void> {
+  // спершу доробити видалення, яке не дійшло: вхід, повернення мережі й кожна синхронізація йдуть через це місце
+  await finishErasing();
   const user = useAuthStore.getState().user;
   const { loadProfiles, profiles, activeProfile } = useProfileStore.getState();
   if (!user) {

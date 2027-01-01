@@ -62,8 +62,11 @@ export const SHARED_KEYS: [RegExp, SharedKind][] = [
   [/^shk\.analytics\.queue\.v1$/, 'analytics'],
 ];
 
-/** Не про дитину: пристрій, роль дорослого, стан входу; `shk-pet-choice` — назва події, а не ключ. */
+/** Не дані дитини: пристрій, роль дорослого, стан входу; `shk-pet-choice` — назва події, а не ключ. */
 export const NOT_CHILD_KEYS: string[] = [
+  // кого ще треба стерти в базі й воркері: лише id дитини й акаунт. Стирання дитини його не чіпає навмисно,
+  // він зникає сам, коли сервери підтвердили (erase-queue.ts)
+  'shk.erase.queue.v1',
   'shk_install_id',
   'shk_role',
   'shk.role',

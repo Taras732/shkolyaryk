@@ -3,6 +3,8 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { workerAuthHeaders } from './worker-auth';
 import { BLOCKS } from './storage-keys';
 import { childOnDevice, setChildItem } from '@/utils/child-storage';
+import { addIntent, childListed, eraseChild, readIntents } from './erase-child-core';
+import { finishErasing, isAccountErased } from './erase-queue';
 
 /**
  * Синхронізація прогресу дітей між пристроями сімʼї (через воркер, за токеном акаунта).
@@ -137,27 +139,50 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
 const asked = new Set<string>();
 
 /**
+ * Стерти в себе дітей, яких видалили на іншому пристрої. true — хтось із них був у списку на цьому.
+ * Така дитина ще й стає в чергу стирання: цей пристрій міг сам щойно дописати її в базу.
+ */
+function applyDeleted(ids: unknown, account: string): boolean {
+  let changed = false;
+  for (const id of Array.isArray(ids) ? ids : []) {
+    if (typeof id !== 'string' || !id) continue;
+    try {
+      if (childListed(localStorage, id)) {
+        addIntent(localStorage, { id, account });
+        changed = true;
+      }
+      eraseChild(localStorage, id);
+    } catch {
+      // сховище недоступне: стирати нічого
+    }
+  }
+  return changed;
+}
+
+/**
  * Застосувати документ сімʼї: свіжіші на сервері блоки записати локально. Повертає, чи щось змінилось.
  * `sent` — що саме щойно відправили. Локальний блок, якого сервер ще не бачив (гру завершено, поки йшов
  * запит) або який новіший за відповідь (KV віддає застаріле), не затираємо: піде наступним запитом.
  */
-export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: boolean, account = '', sent?: States): boolean {
+export function applyDoc(doc: { profiles: Profile[]; states: States; deleted?: string[] }, isGuest: boolean, account = '', sent?: States): boolean {
+  let changed = applyDeleted(doc.deleted, account);
+  const gone = new Set([...(doc.deleted ?? []), ...erasing()]);
   const meta = readMeta(account);
   const seenKey = account ? `${SEEN}:${account}` : SEEN;
   const seen = parseMeta<number>(get(seenKey));
-  let changed = false;
   if (isGuest && doc.profiles.length > 0) {
     const local = guestProfiles();
     const ids = new Set(local.map((p) => p.id));
-    const merged = [...local, ...doc.profiles.filter((p) => !ids.has(p.id))];
+    const merged = [...local, ...doc.profiles.filter((p) => !ids.has(p.id) && !gone.has(p.id))];
     if (merged.length !== local.length) {
       set(GUEST_PROFILES, JSON.stringify(merged));
       changed = true;
     }
   }
   for (const [pid, blocks] of Object.entries(doc.states)) {
+    if (gone.has(pid)) continue;
     if (!childOnDevice(pid)) {
-      // видалена тут дитина або нова з іншого пристрою: блоки не пишемо, але один раз за сеанс
+      // давно видалена тут дитина або нова з іншого пристрою: блоки не пишемо, але один раз за сеанс
       // просимо перечитати список дітей — нова зʼявиться, і наступна синхронізація принесе її прогрес
       if (!asked.has(pid)) changed = true;
       asked.add(pid);
@@ -191,6 +216,15 @@ export function applyDoc(doc: { profiles: Profile[]; states: States }, isGuest: 
   set(metaKey(account), JSON.stringify(meta));
   set(seenKey, JSON.stringify(seen));
   return changed;
+}
+
+/** Діти, яких стирають: сервер може про них ще не знати. */
+function erasing(): string[] {
+  try {
+    return readIntents(localStorage).map((i) => i.id);
+  } catch {
+    return [];
+  }
 }
 
 const LOG_MAX = 1000;
@@ -252,7 +286,10 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
     // під акаунтом без відомих дітей (профілі ще не завантажились) — не синхронізуємо:
     // інакше порожня синхронізація збереже відбитки акаунта (зламає перший перенос з часом 0)
     // і затре локальний прогрес серверним, не відправивши його
-    if (!isGuest && ids.size === 0) return false;
+    // Виняток: сліди дітей цього акаунта є, а самих дітей уже немає (останню видалили на іншому пристрої).
+    // Тоді питаємо лише, кого видалено, і нічого іншого з відповіді не беремо.
+    const onlyDeleted = !isGuest && ids.size === 0;
+    if (onlyDeleted && Object.keys(readMeta(account)).length === 0) return false;
     try {
       const body = { profiles: isGuest ? profiles : undefined, states: collectChanges([...ids], isGuest, Date.now(), account) };
       const res = await fetch(`${HOMEWORK_API.replace(/\/$/, '')}/sync`, {
@@ -260,11 +297,16 @@ export function syncFamily(isGuest: boolean, profileIds: string[] = []): Promise
         headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(body),
       });
+      if (isAccountErased(account)) return false;
       if (!res.ok) {
+        // акаунт видалено на іншому пристрої: перевірити це й стерти його тут
+        if (res.status === 410 && account && addIntent(localStorage, { id: '', account })) void finishErasing();
         saveStatus({ at: Date.now(), ok: false, error: res.status === 401 ? 'потрібно увійти знову' : `сервер відповів ${res.status}` });
         return false;
       }
-      const changed = applyDoc(await res.json(), isGuest, account, body.states);
+      const doc = await res.json();
+      if (isAccountErased(account)) return false;
+      const changed = onlyDeleted ? applyDeleted(doc.deleted, account) : applyDoc(doc, isGuest, account, body.states);
       saveStatus({ at: Date.now(), ok: true });
       return changed;
     } catch {
