@@ -1,5 +1,5 @@
 import { asChild, expect, test } from './app';
-import { allOff, cross, press } from '../src/games/pz-lights/core';
+import { allOff, cross, hint, press } from '../src/games/pz-lights/core';
 import type { Page } from '@playwright/test';
 
 // Ніч 8: видно, які лампи змінились, і хід можна повернути.
@@ -105,4 +105,40 @@ test('pz-lights: крок назад вертає те саме поле', async
   await expect(page.locator('.lamp-ring').first()).toBeVisible();
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: `docs/night/shots/pz-lights-ring-${info.project.name}.png` });
+});
+
+test('pz-lights: збережений третій рівень цілий, за ним відкривається 4×4', async ({ page }, info) => {
+  await asChild(page, 'grade1');
+  await page.addInitScript(() => {
+    if (localStorage.getItem('shk_guest_progress')) return;
+    localStorage.setItem('shk_guest_progress', JSON.stringify({ 'e2e-child': { 'pz-lights': { game_id: 'pz-lights', level: 3, stars: 3, history: {}, updated_at: '2026-01-01T00:00:00.000Z' } } }));
+  });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('shk_guest_progress')!)['e2e-child']['pz-lights']);
+  const win = async (n: number) => {
+    for (let b = await read(page); !allOff(b); b = await read(page)) await lamps(page).nth(hint(b, n)!).tap();
+    await expect(page.getByRole('button', { name: 'Ще раз' })).toBeVisible();
+  };
+  await page.goto('/game/pz-lights');
+  await expect(page.getByText('Можна за 4.')).toBeVisible();
+  await expect(lamps(page)).toHaveCount(9);
+  await win(3);
+  await expect.poll(saved).toMatchObject({ level: 4, stars: 3 });
+
+  await page.getByRole('button', { name: 'Далі' }).tap();
+  await expect(page.getByText('Можна за 6.')).toBeVisible();
+  await expect(lamps(page)).toHaveCount(16);
+  const view = page.viewportSize()!;
+  for (const b of [lamps(page).first(), lamps(page).last(), page.getByRole('button', { name: 'Крок назад' })]) {
+    const box = (await b.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  }
+  await page.screenshot({ path: `docs/night/shots/pz-lights-4x4-${info.project.name}.png` });
+  await win(4);
+  await expect.poll(saved).toMatchObject({ level: 4, history: { difficulty: 4 } });
+
+  // наступного разу гра одразу відкривається на 4×4
+  await page.goto('/game/pz-lights');
+  await expect(lamps(page)).toHaveCount(16);
 });

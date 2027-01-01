@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
+import type { GameDefinition, GameComponentProps, GameLevel } from '../types';
 import { StuckHelp, Task, TipFinger, boardLevel, useFinish, type Answer } from '../puzzles/shared';
 import { allOff, cross, generate, hint, play } from './core';
 
@@ -87,10 +87,11 @@ const pzLights: GameDefinition<P, Answer> = {
   title: 'Вимкни всі лампи',
   subject: 'puzzles',
   levels: ['L3'],
+  topLevel: 4,
   icon: '💡',
   description: CAPTION,
   accent: '#FEF9C3',
-  generate: (d: Difficulty) => boardLevel(d, generate(d)),
+  generate: (d: GameLevel) => boardLevel(d, generate(d)),
   Component,
 };
 

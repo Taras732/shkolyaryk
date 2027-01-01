@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { getGame, profileClass, profileLevel } from '@/games/registry';
-import { DIFFICULTY_LABEL, type Difficulty } from '@/games/types';
+import { DIFFICULTY_LABEL, type GameLevel } from '@/games/types';
 import GameShell from '@/games/GameShell';
 import { buildDayReport, isSameDay, type LastAttempt } from '@/school/after-school';
 import { resolvePlan } from '@/school/plan-resolve';
@@ -207,7 +207,7 @@ export default function AfterSchool() {
                   <div key={r.gameId}>
                     {getGame(r.gameId)?.icon} {getGame(r.gameId)?.title ?? r.gameId}
                     <span style={{ color: 'var(--c-mut)' }}>
-                      {r.difficulty ? ` · ${DIFFICULTY_LABEL[r.difficulty as Difficulty]}` : ''}
+                      {r.difficulty ? ` · ${DIFFICULTY_LABEL[r.difficulty as GameLevel]}` : ''}
                       {r.mistakes !== undefined ? ` · помилок: ${r.mistakes}` : ''}
                     </span>
                   </div>

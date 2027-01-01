@@ -25,7 +25,7 @@ import {
   type GameDefinition,
   type ProfileLevel,
   type ClassLevel,
-  type Difficulty,
+  type GameLevel,
   type AnswerState,
   type LevelData,
   BOARD_DONE,
@@ -41,7 +41,7 @@ const FEEDBACK_WITH_WHY_MS = 2300;
 
 interface ShellState {
   levelData: LevelData;
-  difficulty: Difficulty;
+  difficulty: GameLevel;
   roundIndex: number;
   mistakes: number;
   answerState: AnswerState;
@@ -59,7 +59,7 @@ type Action =
   | { type: 'MISTAKE' }
   | { type: 'ADVANCE' }
   | { type: 'FINISH' }
-  | { type: 'RESET'; levelData: LevelData; difficulty: Difficulty };
+  | { type: 'RESET'; levelData: LevelData; difficulty: GameLevel };
 
 function reducer(state: ShellState, action: Action): ShellState {
   switch (action.type) {
@@ -160,7 +160,8 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // Завжди свіжа: рівень могли відкрити вже в цьому запуску, а потім узяти «Простіше».
   // Гру це не рестартує: початковий стан нижче береться лише при монтуванні.
   const saved = progress[profileId]?.[game.id]?.level;
-  const prevUnlocked: Difficulty = saved === 2 || saved === 3 ? saved : 1;
+  const top = game.topLevel ?? 3;
+  const prevUnlocked: GameLevel = saved === 2 || saved === 3 || (saved === 4 && top === 4) ? saved : 1;
 
   const [state, dispatch] = useReducer(reducer, undefined, (): ShellState => {
     const levelData = game.generate(prevUnlocked, level, classLevel);
@@ -312,7 +313,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   // Зберегти прогрес при завершенні.
   useEffect(() => {
     if (!state.finished) return;
-    const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
+    const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked, top);
     sfx('win');
     confetti({ particleCount: 140, spread: 80, origin: { y: 0.5 }, disableForReducedMotion: true });
     recordActivity(profileId);
@@ -359,7 +360,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   const icon = young ? '🥕' : '⭐';
   const frame = { position: 'relative', width: '100%', height: '100%', background: SKY, overflow: 'hidden', display: 'flex', flexDirection: 'column' } as const;
 
-  const restart = (d: Difficulty) => {
+  const restart = (d: GameLevel) => {
     // відповідь ще підсвічується — її таймер не має перегорнути завдання вже нового запуску
     window.clearTimeout(timerRef.current);
     setExplain(null);
@@ -371,7 +372,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   if (!state.finished) {
     const help: PuzzleHelp = {
       slot: helpSlot,
-      onEasier: state.difficulty > 1 ? () => restart((state.difficulty - 1) as Difficulty) : undefined,
+      onEasier: state.difficulty > 1 ? () => restart((state.difficulty - 1) as GameLevel) : undefined,
       onOther: onExit,
       onHint: () => track('hint_used', { gameId: game.id, task: state.roundIndex + 1 }),
     };
@@ -389,7 +390,7 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
             </div>
             {DEV_HOST ? (
               <div style={{ display: 'flex', gap: 3 }}>
-                {([1, 2, 3] as Difficulty[]).map((d) => (
+                {([1, 2, 3, 4] as GameLevel[]).filter((d) => d <= top).map((d) => (
                   <button key={d} onClick={() => dispatch({ type: 'RESET', levelData: game.generate(d, level, classLevel), difficulty: d })}
                     title={`Рівень ${d}`}
                     style={{ width: 22, height: 26, borderRadius: 8, border: 0, fontSize: 12, fontWeight: 900, cursor: 'pointer', background: state.difficulty === d ? '#F08A24' : '#fff', color: state.difficulty === d ? '#fff' : '#B07A3C', boxShadow: '0 2px 0 #F1E3CF' }}>
@@ -431,13 +432,13 @@ export default function GameShell({ game, level, classLevel, profileId, onExit, 
   }
 
   // ---- Екран результату ----
-  const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked);
-  const canPlayHarder = state.difficulty < 3 && newUnlocked > state.difficulty;
+  const newUnlocked = unlockedAfter(state.difficulty, state.stars, prevUnlocked, top);
+  const canPlayHarder = state.difficulty < top && newUnlocked > state.difficulty;
   const again = () => restart(state.difficulty);
   // ті самі 5 відміток, що вгорі гри: 3 → 5, 2 → 4, 1 → 3
   const five = state.stars === 3 ? 5 : state.stars === 2 ? 4 : 3;
   // ▶: спершу складніший рівень цієї гри, потім — наступна гра місця
-  const next = canPlayHarder ? () => restart((state.difficulty + 1) as Difficulty) : onNext ?? again;
+  const next = canPlayHarder ? () => restart((state.difficulty + 1) as GameLevel) : onNext ?? again;
   const btn = { height: 96, borderRadius: 28, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 36, cursor: 'pointer', fontFamily: 'var(--font-round)', fontWeight: 900, color: 'var(--c-ink)' };
   return (
     <div className="kids" style={frame}>

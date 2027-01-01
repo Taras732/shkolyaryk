@@ -43,7 +43,7 @@ npm run build
 - Список ігор для e2e пише `e2e/export-games-list.vitest.ts` у `e2e/games.generated.json` (у .gitignore): Playwright не вміє завантажити реєстр. Тому запускати через `npm run e2e` / `e2e:play` / `e2e:solve`, а не голим `npx playwright test`.
 - `e2e` (а з ним `check`) перевіряє: кожна кнопка гри цілком на екрані, поле ігор зі вступом після «старт» (`buttons-in-screen.spec.ts`), перетягування (`drag-games.spec.ts`), кнопки на `/parents`, `/family` (і відкритий замок батьків), `/after-school`, `/homework`, `/day` не менші за 44 px (`tap-size.spec.ts`), «Перевірити» у `column-arithmetic` на екрані без прокрутки, 2–4 клас, рівні 1–3 (`column-fit.spec.ts`). `old-screens.spec.ts` перезаписує знімки `docs/night/shots/old-*-after.png` (`SHOT_SUFFIX=before` — знімки «було»).
 - Як відкрити застосунок за дитину без входу — `asChild()` в `e2e/app.ts`; гра за адресою `/game/<id>`.
-- На localhost у грі є перемикач рівня складності 1/2/3.
+- На localhost у грі є перемикач рівня складності 1/2/3 (у грі з `topLevel: 4` — ще 4).
 
 ## Правила коду
 - Аліас `@/*` → `src/*`
@@ -52,7 +52,7 @@ npm run build
 - Гра має підтримувати заявлені `levels` і класи в `AVAILABLE_BY_CLASS`
 - У перевірках і прикладах не використовувати справжні імена дітей і `.family-code`
 - Перетягування: `useDrag` (`src/games/shared/drag.tsx`), місця скидання `data-drop="…"`, дотик лишається запасним способом
-- Емодзі-слово на картинці — через `Pic` (`shared/pic.tsx`, 🌺 малюється як мак); зірки прогресу поля — `useBoardProgress` + `fiveOf`; гра з одним полем-раундом задає `starRounds` у `LevelData`
+- Емодзі-слово на картинці — через `Pic` (`shared/pic.tsx`, 🌺 малюється як мак); зірки прогресу поля — `useBoardProgress` + `fiveOf`; гра з одним полем-раундом задає `starRounds` у `LevelData` (3 зірки — помилок до половини `starRounds`, 2 — до `starRounds`)
 - Поле гри з `zoom` (index.css, `.kids[data-game=…]`) — розміри у `vw` ділити на zoom, інакше на телефоні край поля за екраном. Старі екрани на планшеті — клас `.tab-zoom`
 
 ## Межі

@@ -6,7 +6,7 @@ export const help = (page: Page) => page.getByRole('button', { name: 'Не ви�
 export const button = (page: Page, name: string) => page.getByRole('button', { name });
 export const level = (page: Page, n: number) => page.locator(`button[title="Рівень ${n}"]`);
 
-export async function open(page: Page, id: string, cl: ClassLevel, lv: 1 | 2 | 3) {
+export async function open(page: Page, id: string, cl: ClassLevel, lv: 1 | 2 | 3 | 4) {
   await asChild(page, cl);
   await page.clock.install();
   await page.goto(`/game/${id}`);

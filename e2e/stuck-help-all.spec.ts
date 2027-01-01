@@ -66,9 +66,10 @@ test('список головоломок повний: кожна тека pz-*
 
 for (const [id, cl] of PUZZLES) {
   test(`«Не виходить?» у ${id}, ${cl}: є на кожному рівні, поля не чіпає`, async ({ page }, info) => {
-    await open(page, id, cl, 3);
+    const top = id === 'pz-lights' ? 4 : 3;
+    await open(page, id, cl, top);
     const hint = WITH_HINT.includes(id) ? 1 : 0;
-    for (const lv of [3, 2, 1]) {
+    for (const lv of [4, 3, 2, 1].filter((l) => l <= top)) {
       await expect(level(page, lv)).toHaveCSS('background-color', 'rgb(240, 138, 36)');
       await page.clock.fastForward(40_000);
       await expect(help(page), 'до 45 с кнопки немає').toHaveCount(0);
@@ -83,7 +84,7 @@ for (const [id, cl] of PUZZLES) {
       await expect(button(page, 'Простіше')).toHaveCount(lv > 1 ? 1 : 0);
       await expectClear(page, 1 + hint + (lv > 1 ? 1 : 0));
       expect(await fieldBoxes(page), 'поле не зрушило').toEqual(before);
-      if (lv === 3) await page.screenshot({ path: `docs/night/shots/stuck-all-${id}-${cl}-${info.project.name}.png` });
+      if (lv === top) await page.screenshot({ path: `docs/night/shots/stuck-all-${id}-${cl}-${info.project.name}.png` });
       if (lv > 1) await button(page, 'Простіше').tap();
     }
     await button(page, 'Інша гра').tap();

@@ -105,7 +105,7 @@ test('«Підказка»: доводить до фінішу, зірки по�
   // фініш: допомога вже не потрібна
   await expect(help(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ще раз' })).toBeVisible();
-  expect(await saved(page)).toMatchObject({ stars: 3, level: 3, history: { mistakes: 0, difficulty: 3 } });
+  expect(await saved(page)).toMatchObject({ stars: 3, level: 4, history: { mistakes: 0, difficulty: 3 } });
   await expect.poll(async () => (await rows(page)).filter((r) => r.event_name === 'hint_used').length).toBe(used);
 });
 

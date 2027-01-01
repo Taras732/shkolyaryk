@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Difficulty, LevelData, Round } from '../types';
+import type { GameLevel, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { useInstruction } from '../shared/instructions';
 
@@ -11,7 +11,7 @@ import { useInstruction } from '../shared/instructions';
  */
 export type Answer = typeof BOARD_DONE;
 
-export function boardLevel<P>(difficulty: Difficulty, payload: P, id = 'board', rounds = 1): LevelData<P, Answer> {
+export function boardLevel<P>(difficulty: GameLevel, payload: P, id = 'board', rounds = 1): LevelData<P, Answer> {
   const round: Round<P, Answer> = { id, payload, answer: BOARD_DONE };
   return { difficulty, rounds: Array.from({ length: rounds }, () => round) };
 }

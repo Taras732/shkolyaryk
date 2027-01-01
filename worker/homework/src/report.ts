@@ -28,7 +28,7 @@ export const Event = z.object({
   kid: z.object({ id: z.string().max(64), name: z.string().max(40) }),
   day: Day,
   type: z.enum(['game', 'day']),
-  game: z.object({ id: z.string().max(40), title: z.string().max(60), icon: z.string().max(8), difficulty: z.number().int().min(1).max(3), mistakes: z.number().int().min(0).max(999) }).optional(),
+  game: z.object({ id: z.string().max(40), title: z.string().max(60), icon: z.string().max(8), difficulty: z.number().int().min(1).max(4), mistakes: z.number().int().min(0).max(999) }).optional(),
   /** Підсумок дня з пристрою: «Після школи» зроблено, що плутає, нагорода. */
   summary: z
     .object({ afterSchoolDone: z.boolean(), shaky: z.array(z.string().max(10)).max(10), sticker: z.string().max(8).optional() })

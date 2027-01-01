@@ -34,7 +34,7 @@ test('pz-lights (grade1): рівень 1, вимкнути всі лампи д�
   note('pz-lights', info.project.name, { done: true, wrongChecked: 'reset', presses: plan.length });
 });
 
-for (const level of [1, 2, 3] as const) {
+for (const level of [1, 2, 3, 4] as const) {
   test(`pz-lights (grade1): рівень ${level}, до фінішу лише за підказками, навіть після чужого ходу`, async ({ page }, info) => {
     await openGame(page, 'grade1', 'pz-lights');
     await page.locator(`button[title="Рівень ${level}"]`).click();

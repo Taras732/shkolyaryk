@@ -22,6 +22,8 @@ export type ProfileLevel = 'L0' | 'L3';
 
 /** Складність усередині гри. 1=Easy, 2=Medium, 3=Hard. */
 export type Difficulty = 1 | 2 | 3;
+/** Рівень гри, як його зберігаємо: четвертий є лише там, де гра задала `topLevel`. */
+export type GameLevel = Difficulty | 4;
 
 /**
  * Узгоджена шкала складності контенту в іграх (D5), 5 рівнів: L0 (найлегше) …
@@ -124,7 +126,7 @@ export interface Round<TPayload = unknown, TAnswer = unknown> {
 
 /** Набір раундів на одну спробу гри (одна складність). */
 export interface LevelData<TPayload = unknown, TAnswer = unknown> {
-  difficulty: Difficulty;
+  difficulty: GameLevel;
   rounds: Round<TPayload, TAnswer>[];
   /** Для ігор з одним полем-раундом: скільки «завдань» у ньому (пар, слів) — від цього м'якший поріг зірок. */
   starRounds?: number;
@@ -183,6 +185,8 @@ export interface GameDefinition<TPayload = any, TAnswer = any> {
   subject: Subject;
   /** Для яких рівнів профілю гра доступна. */
   levels: ProfileLevel[];
+  /** Найвищий рівень складності, якщо їх не три. */
+  topLevel?: GameLevel;
   /** Emoji-іконка картки (fallback, якщо нема image). */
   icon: string;
   /** Ілюстрація картки (шлях у /public). Пріоритетніша за emoji. */
@@ -206,8 +210,9 @@ export interface GameDefinition<TPayload = any, TAnswer = any> {
    * `classLevel` (G2) — навчальний клас дитини для двовісної складності
    * (клас × difficulty). Опційний: старі одновісні ігри його ігнорують,
    * двовісні math-ігри масштабують «математичний обрій» під клас.
+   * Рівень 4 оболонка просить лише в гри з `topLevel: 4`; запис методом дозволяє решті приймати Difficulty.
    */
-  generate: (difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel) => LevelData<TPayload, TAnswer>;
+  generate(difficulty: GameLevel, level: ProfileLevel, classLevel?: ClassLevel): LevelData<TPayload, TAnswer>;
   /** Перевірити відповідь. Якщо не задано — порівняння з round.answer. */
   isCorrect?: (round: Round<TPayload, TAnswer>, answer: TAnswer) => boolean;
   /**
@@ -246,22 +251,25 @@ export function levelStars(mistakes: number, data: Pick<LevelData, 'rounds' | 's
 
 /**
  * Level gate: скільки складностей відкрито після спроби.
- * Easy(1)→Medium(2) відкривається за 2⭐; Medium(2)→Hard(3) — за 3⭐.
+ * Easy(1)→Medium(2) відкривається за 2⭐; Medium(2)→Hard(3) — за 3⭐; 3→4 (де він є) — за 3⭐.
  * Повертає нову максимальну відкриту складність (не регресує).
  */
 export function unlockedAfter(
-  difficulty: Difficulty,
+  difficulty: GameLevel,
   stars: 0 | 1 | 2 | 3,
-  prevUnlocked: Difficulty,
-): Difficulty {
-  let unlocked: Difficulty = difficulty;
+  prevUnlocked: GameLevel,
+  top: GameLevel = 3,
+): GameLevel {
+  let unlocked: GameLevel = difficulty;
   if (difficulty === 1 && stars >= 2) unlocked = 2;
   if (difficulty === 2 && stars >= 3) unlocked = 3;
-  return Math.max(prevUnlocked, unlocked) as Difficulty;
+  if (difficulty === 3 && stars >= 3 && top === 4) unlocked = 4;
+  return Math.max(prevUnlocked, unlocked) as GameLevel;
 }
 
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+export const DIFFICULTY_LABEL: Record<GameLevel, string> = {
   1: 'Легко',
   2: 'Середньо',
   3: 'Складно',
+  4: 'Дуже складно',
 };

@@ -63,6 +63,14 @@ describe('дані родин розділені', () => {
     expect(days[1]).toMatch(/^day:acc-b:.+:k1$/);
   });
 
+  it('/event: рівень гри 1–4 приймається, 5 — ні', async () => {
+    const a = await jwt('acc-a');
+    for (const [difficulty, status] of [[1, 200], [4, 200], [5, 400]]) {
+      const e = event('k1', 'Тест');
+      expect((await req(mkEnv(), '/event', a, 'POST', { ...e, game: { ...e.game, difficulty } })).status, `рівень ${difficulty}`).toBe(status);
+    }
+  });
+
   it('/event і /sync з токеном, але поганим тілом — 400, нічого не записано', async () => {
     const env = mkEnv();
     const a = await jwt('acc-a');

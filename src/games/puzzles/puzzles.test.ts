@@ -187,8 +187,21 @@ describe('Вимкни всі лампи', () => {
     return best;
   };
 
-  it('вхід мʼякий: усі рівні 3×3, натискань 1 → 2 → 4', () => {
-    expect(LIGHTS).toEqual({ 1: { n: 3, presses: 1 }, 2: { n: 3, presses: 2 }, 3: { n: 3, presses: 4 } });
+  it('вхід мʼякий: перші три рівні 3×3, натискань 1 → 2 → 4; четвертий — 4×4', () => {
+    expect(LIGHTS).toEqual({ 1: { n: 3, presses: 1 }, 2: { n: 3, presses: 2 }, 3: { n: 3, presses: 4 }, 4: { n: 4, presses: 6 } });
+  });
+  it('рівень 4: поле 4×4 гаситься за обіцяні натискання, підказка щоразу на крок ближче', () => {
+    for (let k = 0; k < 40; k++) {
+      const { n, board, presses } = lightsGen(4);
+      expect(board).toHaveLength(16);
+      expect(allOff(board)).toBe(false);
+      let left = lampSolve(board, n)!.length;
+      expect(left).toBeLessThanOrEqual(presses);
+      for (let b = board; left > 0; left--) {
+        b = press(b, lampHint(b, n)!, n);
+        expect(lampSolve(b, n)).toHaveLength(left - 1);
+      }
+    }
   });
   it.each(D)('рівень %i: кожне можливе поле не порожнє й гаситься не більше ніж за обіцяні натискання', (d) => {
     const { presses } = LIGHTS[d];

@@ -1,14 +1,15 @@
-import type { Difficulty } from '../types';
+import type { GameLevel } from '../types';
 
 /**
  * «Вимкни всі лампи»: натискання перемикає лампу і її сусідів (хрестом).
  * Поле будуємо натисканнями з повністю вимкненого — тож розвʼязок завжди є,
  * і він не довший за кількість цих натискань.
  */
-export const LEVELS: Record<Difficulty, { n: number; presses: number }> = {
+export const LEVELS: Record<GameLevel, { n: number; presses: number }> = {
   1: { n: 3, presses: 1 },
   2: { n: 3, presses: 2 },
   3: { n: 3, presses: 4 },
+  4: { n: 4, presses: 6 },
 };
 
 /** Лампи, які міняє натискання: сама лампа й сусідки хрестом (на краю їх менше). */
@@ -31,7 +32,7 @@ export function press(b: boolean[], i: number, n: number): boolean[] {
 /** Поле після ходів. «Крок назад» — це той самий список без останнього ходу. */
 export const play = (start: boolean[], moves: readonly number[], n: number) => moves.reduce((b, i) => press(b, i, n), start);
 
-export function generate(d: Difficulty, rng: () => number = Math.random): { n: number; board: boolean[]; presses: number } {
+export function generate(d: GameLevel, rng: () => number = Math.random): { n: number; board: boolean[]; presses: number } {
   const { n, presses } = LEVELS[d];
   for (;;) {
     let b = Array(n * n).fill(false) as boolean[];
