@@ -507,6 +507,21 @@ describe('видалити акаунт', () => {
     expect(srv.states[KID].tables).toEqual(before.tables);
   });
 
+  it('гра після того, як сервер загубив блок, іде з новим часом, а не з колишнім', async () => {
+    const mem = device();
+    const app = await open(mem);
+    await app.runFamilySync();
+    const old = srv.states[KID].tables.at;
+    srv.states = {};
+    await app.runFamilySync();
+    const before = Date.now();
+    mem.set(`shk.tt.v2.${KID}`, '{"of":"нова гра"}');
+    await app.runFamilySync();
+    expect(srv.states[KID].tables.data).toBe('{"of":"нова гра"}');
+    expect(srv.states[KID].tables.at).toBeGreaterThanOrEqual(before);
+    expect(before).toBeGreaterThanOrEqual(old);
+  });
+
   it('вихід без мережі не вдався: вхід з поштою однаково прибрано з пристрою', async () => {
     const mem = device();
     const app = await open(mem);

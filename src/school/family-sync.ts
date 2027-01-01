@@ -130,8 +130,8 @@ export function collectChanges(profileIds: string[], isGuest: boolean, now: numb
     for (const [name, data] of Object.entries(readBlocks(pid, isGuest))) {
       const fp = fingerprint(data);
       if (meta[pid]?.[name] === fp) continue;
-      // '' — сервер загубив блок: шлемо з колишнім часом, щоб не перебити свіжіший з іншого пристрою
-      const at = meta[pid]?.[name] === '' ? (seen[pid]?.[name] ?? 0) : legacy[pid]?.[name] === fp ? 0 : now;
+      // '!…' — сервер загубив саме цей вміст: шлемо з колишнім часом, щоб не перебити свіжіший з іншого пристрою
+      const at = meta[pid]?.[name] === `!${fp}` ? (seen[pid]?.[name] ?? 0) : legacy[pid]?.[name] === fp ? 0 : now;
       (states[pid] ??= {})[name] = { data, at };
     }
   }
@@ -222,7 +222,7 @@ export function applyDoc(doc: { profiles: Profile[]; states: States; deleted?: s
     const local = readBlocks(pid, isGuest);
     for (const [name, fp] of Object.entries(sentBlocks)) {
       if (doc.states[pid]?.[name] || sent?.[pid]?.[name]) continue;
-      if (local[name] !== undefined && fingerprint(local[name]) === fp) sentBlocks[name] = '';
+      if (local[name] !== undefined && fingerprint(local[name]) === fp) sentBlocks[name] = `!${fp}`;
     }
   }
   set(metaKey(account), JSON.stringify(meta));

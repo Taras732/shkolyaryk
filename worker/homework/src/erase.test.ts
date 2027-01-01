@@ -189,7 +189,8 @@ describe('/account/delete', () => {
     const env = await seed();
     const others = [...dump(env, 'acc-b'), ...dump(env, 'acc-a2')].sort();
     expect((await req(env, '/account/delete', A)).status).toBe(200);
-    expect(dump(env, '')).toEqual([...others, ['gone:acc-a', '1']].sort());
+    // id видалених дітей лишаються до нічного прибирання
+    expect(dump(env, '')).toEqual([...others, ['deleted:acc-a', '["kid10"]'], ['gone:acc-a', '1']].sort());
     expect(env.REPORTS.ttl.get('gone:acc-a')).toBe(2 * 24 * 3600);
   });
 

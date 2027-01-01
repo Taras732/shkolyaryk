@@ -16,11 +16,12 @@ async function wipeChild(env: EraseEnv, account: string, child: string): Promise
   await eraseFromReports(env, account, child);
 }
 
-async function wipeAccount(env: EraseEnv, account: string): Promise<void> {
+/** `final` — нічне прибирання. До нього список видалених дітей лишається: якщо акаунт живий, вони не повернуться. */
+async function wipeAccount(env: EraseEnv, account: string, final = false): Promise<void> {
   await removeKeys(env, [
     ...syncKeys(env, account),
     ...reportKeys(env, account),
-    `deleted:${account}`,
+    ...(final ? [`deleted:${account}`] : []),
     ...(await listKeys(env, `gone:${account}:`)),
     ...(await listKeys(env, `limit:${account}:`)),
     ...(await listKeys(env, `day:${account}:`)),
@@ -54,7 +55,7 @@ export async function sweep(env: EraseEnv, now: Date): Promise<void> {
   if (kyivNow(now).hour !== SWEEP_HOUR) return;
   for (const { account, child } of await recentlyGone(env)) {
     try {
-      if (child === undefined) await wipeAccount(env, account);
+      if (child === undefined) await wipeAccount(env, account, true);
       else await wipeChild(env, account, child);
     } catch {
       // одна невдача не зупиняє решту: позначка лишається, завтра спробуємо знову
