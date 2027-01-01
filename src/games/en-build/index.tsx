@@ -6,6 +6,7 @@ import { BOARD_DONE } from '../types';
 import { sayUkSeq } from '../shared/uk-audio';
 import { PictureCard, TaskBubble, useBoardProgress } from '../shared/preschool';
 import { shuffle } from '../shared/ui';
+import { TipFinger } from '../puzzles/shared';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { WORDS, enKey, type Word } from '../en-topics/words';
 
@@ -81,6 +82,7 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
   const [idx, setIdx] = useState(0);
   const [placed, setPlaced] = useState<number[]>([]);
   const [shake, setShake] = useState<number | null>(null);
+  const [misses, setMisses] = useState(0); // помилки на поточній букві: після другої показуємо плитку
   const [done, setDone] = useState(false);
   const task = tasks[idx];
   const report = useBoardProgress();
@@ -119,17 +121,21 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
   const letters = task.word.en.split('');
   const need = letters[placed.length];
 
+  const tip = misses >= 2 ? task.tiles.findIndex((t, i) => t === need && !placed.includes(i)) : -1;
+
   const tap = (i: number) => {
     if (done || placed.includes(i)) return;
     if (task.tiles[i] !== need) {
       setShake(i);
       setMissed(true);
+      setMisses(misses + 1);
       onMistake();
       window.setTimeout(() => setShake(null), 450);
       return;
     }
     const nx = [...placed, i];
     setPlaced(nx);
+    setMisses(0);
     if (nx.length === letters.length) window.setTimeout(() => setDone(true), 400);
   };
 
@@ -160,11 +166,12 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: '4px 0 10px', minHeight: tile }}>
         {task.tiles.map((t, i) => (
-          <motion.button key={`${idx}-${i}`} type="button" onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
-            style={{ ...BIG, width: tile, height: tile, borderRadius: 20, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: 40,
+          <motion.button key={`${idx}-${i}`} type="button" className={tip === i ? 'tip-from' : undefined} onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
+            style={{ ...BIG, position: 'relative', width: tile, height: tile, borderRadius: 20, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: 40,
               boxShadow: '0 6px 0 #EED9BF', cursor: 'pointer', visibility: placed.includes(i) ? 'hidden' : 'visible',
               animation: shake === i ? 'pk-shake .4s ease' : undefined }}>
             {t}
+            {tip === i && <TipFinger bottom={-34} size={36} down={false} />}
           </motion.button>
         ))}
       </div>

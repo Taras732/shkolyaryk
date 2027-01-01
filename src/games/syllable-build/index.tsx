@@ -6,6 +6,7 @@ import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
 import { Pic } from '../shared/pic';
 import { PictureCard, TaskBubble, useBoardProgress } from '../shared/preschool';
+import { TipFinger } from '../puzzles/shared';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { ROUNDS, buildByLength, lengthFor, nextLength, type Task } from './core';
 
@@ -59,6 +60,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
   const [idx, setIdx] = useState(0);
   const [placed, setPlaced] = useState<number[]>([]); // індекси плиток, що вже в клітинках
   const [shake, setShake] = useState<number | null>(null);
+  const [misses, setMisses] = useState(0); // помилки на поточній букві: після другої показуємо плитку
   const [done, setDone] = useState(false);
   const task = tasks[idx];
   const report = useBoardProgress();
@@ -99,6 +101,8 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
   const parts = task.entry.parts;
   const need = parts[placed.length];
 
+  const tip = misses >= 2 ? task.tiles.findIndex((t, i) => t === need && !placed.includes(i)) : -1;
+
   const tap = (i: number) => {
     if (done || placed.includes(i)) return;
     const t = task.tiles[i];
@@ -106,12 +110,14 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
     if (t !== need) {
       setShake(i);
       setMissed(true);
+      setMisses(misses + 1);
       onMistake();
       window.setTimeout(() => setShake(null), 450);
       return;
     }
     const nx = [...placed, i];
     setPlaced(nx);
+    setMisses(0);
     if (nx.length === parts.length) window.setTimeout(() => setDone(true), 500);
   };
 
@@ -148,11 +154,12 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
       {/* плитки внизу */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: 10, padding: '4px 0 10px', minHeight: tileSize }}>
         {task.tiles.map((t, i) => (
-          <motion.button key={`${idx}-${i}`} type="button" onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
-            style={{ ...BIG, width: tileSize, height: tileSize, borderRadius: 24, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: t.length > 1 ? 40 : 48,
+          <motion.button key={`${idx}-${i}`} type="button" className={tip === i ? 'tip-from' : undefined} onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
+            style={{ ...BIG, position: 'relative', width: tileSize, height: tileSize, borderRadius: 24, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: t.length > 1 ? 40 : 48,
               boxShadow: '0 6px 0 #EED9BF', cursor: 'pointer', visibility: placed.includes(i) ? 'hidden' : 'visible',
               animation: shake === i ? 'pk-shake .4s ease' : undefined }}>
             {t}
+            {tip === i && <TipFinger bottom={-34} size={36} down={false} />}
           </motion.button>
         ))}
       </div>
