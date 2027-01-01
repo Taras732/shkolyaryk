@@ -1,28 +1,18 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { asChild, expect, test, type ClassLevel } from './app';
+import { expect, test, type ClassLevel } from './app';
+import { button, help, level, open } from './puzzle-help';
 import { pathLength } from '../src/games/pz-maze/core';
 import { LEVELS as PATH } from '../src/games/pz-path/core';
 import { minMoves } from '../src/games/pz-hanoi/core';
+import { solveTubes } from './solve/tubes';
 
 // Ніч 8: «Не виходить?» є в кожній головоломці й ніде не лягає на поле та відповіді.
 const LIST: [string, ClassLevel][] = JSON.parse(readFileSync(new URL('./games.generated.json', import.meta.url), 'utf8'));
 // дошкілля, 1 і 4 клас: у них ті самі ігри намальовані по-різному
 const PUZZLES = LIST.filter(([id, cl]) => id.startsWith('pz-') && ['preschool', 'grade1', 'grade4'].includes(cl));
 /** Ігри, які вміють показати наступний хід. */
-const WITH_HINT = ['pz-lights'];
-
-const help = (page: Page) => page.getByRole('button', { name: 'Не виходить?' });
-const button = (page: Page, name: string) => page.getByRole('button', { name });
-const level = (page: Page, n: number) => page.locator(`button[title="Рівень ${n}"]`);
-
-async function open(page: Page, id: string, cl: ClassLevel, lv: 1 | 2 | 3) {
-  await asChild(page, cl);
-  await page.clock.install();
-  await page.goto(`/game/${id}`);
-  await level(page, lv).tap();
-  await expect(level(page, lv)).toHaveCSS('background-color', 'rgb(240, 138, 36)');
-}
+const WITH_HINT = ['pz-lights', 'pz-hanoi', 'pz-sort'];
 
 /** Де зараз поле і його кнопки (відносно екрана). */
 const fieldBoxes = (page: Page) => page.locator('.g-body, .g-body button').evaluateAll((bs) => bs.map((b) => {
@@ -120,6 +110,21 @@ test('ходів удвічі більше: pz-hanoi', async ({ page }) => {
     await expect(page.getByText(`Ходів: ${k + 1} `)).toBeVisible();
   });
 });
+
+for (const cl of ['preschool', 'grade1'] as const) {
+  test(`ходів удвічі більше: pz-sort, ${cl}`, async ({ page }) => {
+    await open(page, 'pz-sort', cl, 1);
+    const tubes = button(page, 'Пробірка');
+    const colors = await tubes.evaluateAll((ts) => ts.map((t) => [...t.children].map((c) => getComputedStyle(c).backgroundColor)));
+    const need = solveTubes(colors.map((t) => t.map((c) => [...new Set(colors.flat())].indexOf(c))), colors[0].length)!.length;
+    // туди й назад: верхні кульки першої пробірки між двома порожніми
+    const empty = colors.length - 1;
+    await expectAfterMoves(page, need, async (k) => {
+      await tubes.nth(k === 0 ? 0 : empty - ((k + 1) % 2)).tap();
+      await tubes.nth(empty - (k % 2)).tap();
+    });
+  });
+}
 
 test('ходів удвічі більше: pz-jugs', async ({ page }) => {
   await open(page, 'pz-jugs', 'grade1', 1);

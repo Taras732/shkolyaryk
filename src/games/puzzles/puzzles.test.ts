@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { TASKS as JUGS, minMoves as jugMoves, pour as jugPour } from '../pz-jugs/core';
-import { CAP, LEVELS as SORT, generate as sortGen, isSolvable, isSolved as sortSolved, pour as sortPour } from '../pz-sort/core';
+import { CAP, LEVELS as SORT, canPour, fingerAt, generate as sortGen, hint as sortHint, isSolvable, isSolved as sortSolved, pour as sortPour, solve as sortSolve, tipSpans, type Tubes } from '../pz-sort/core';
 import { balance, makeTasks as scaleTasks, reachable } from '../pz-scales/core';
 import { isFair, makeTasks as shareTasks } from '../pz-share/core';
-import { canMove, isSolved as hanoiSolved, move as hanoiMove, start as hanoiStart } from '../pz-hanoi/core';
+import { DISKS, canMove, hint as hanoiHint, isSolved as hanoiSolved, minMoves as hanoiMin, move as hanoiMove, solve as hanoiSolve, start as hanoiStart, type Pegs } from '../pz-hanoi/core';
 import { LEVELS as LIGHTS, allOff, cross as lampCross, generate as lightsGen, hint as lampHint, play, press, solve as lampSolve } from '../pz-lights/core';
 import { SIZE as MAZE, generate as mazeGen, pathLength } from '../pz-maze/core';
 import { makeRound as heavierRound } from '../pz-heavier/generate';
@@ -40,6 +40,65 @@ describe('Сортуй кольори', () => {
   it('лити можна лише на такий самий колір або в порожню', () => {
     expect(sortPour([[0, 1], [0]], 0, 1)).toEqual([[0, 1], [0]]);
     expect(sortPour([[0, 1], [1]], 0, 1)).toEqual([[0], [1, 1]]);
+  });
+
+  /** Поле після випадкових ходів: з такого дитина й просить підказку. */
+  const wander = (t: Tubes, steps: number) => {
+    for (let k = 0; k < steps && !sortSolved(t); k++) {
+      const moves = t.flatMap((_, a) => t.flatMap((__, b) => (canPour(t, a, b) ? [[a, b]] : [])));
+      if (!moves.length) break;
+      const [a, b] = moves[Math.floor(Math.random() * moves.length)];
+      t = sortPour(t, a, b);
+    }
+    return t;
+  };
+  it.each(D)('рівень %i: за самими підказками з будь-якого місця — до фіналу, щоразу на хід ближче', (d) => {
+    let finished = 0;
+    for (let k = 0; k < 40; k++) {
+      let t = wander(sortGen(d), k);
+      // глухий кут — рівно тоді, коли його бачить і незалежний перебір
+      if (!isSolvable(t)) { expect(sortHint(t), JSON.stringify(t)).toBeNull(); continue; }
+      for (let left = sortSolve(t)!.length; left > 0; left--) {
+        const [a, b] = sortHint(t)!;
+        expect(canPour(t, a, b)).toBe(true);
+        t = sortPour(t, a, b);
+        expect(sortSolve(t)).toHaveLength(left - 1);
+      }
+      expect(sortSolved(t)).toBe(true);
+      expect(sortHint(t)).toBeNull();
+      finished++;
+    }
+    expect(finished).toBeGreaterThan(0);
+  });
+  it('solve: коротшого розвʼязку нема (звірка з простим перебором ушир)', () => {
+    for (let k = 0; k < 15; k++) {
+      const t = sortGen(1);
+      let layer = [t];
+      const seen = new Set([JSON.stringify(t)]);
+      let steps = 0;
+      while (!layer.some((s) => sortSolved(s))) {
+        steps++;
+        layer = layer.flatMap((s) => s.flatMap((_, a) => s.map((__, b) => sortPour(s, a, b)))).filter((s) => {
+          const key = JSON.stringify(s);
+          return !seen.has(key) && seen.add(key);
+        });
+      }
+      expect(sortSolve(t)).toHaveLength(steps);
+    }
+  });
+  it('глухий кут: ходи ще є, але підказки вже немає', () => {
+    const dead: Tubes = [[0, 3, 1, 3], [0, 2], [0, 2, 2, 2], [3, 1, 1, 1], [0], [3]];
+    expect(dead.some((_, a) => dead.some((__, b) => canPour(dead, a, b)))).toBe(true);
+    expect(isSolvable(dead)).toBe(false);
+    expect(sortSolve(dead)).toBeNull();
+    expect(sortHint(dead)).toBeNull();
+  });
+  it('що малює підказка: скільки шарів переїде й куди; палець не закриває те, на що показує', () => {
+    // два зелених згори, але місця в сусідній — на один
+    expect(tipSpans([[0, 2, 2], [1, 1, 2]], [0, 1])).toEqual({ color: 2, lift: [2, 3], land: [3, 4] });
+    expect(tipSpans([[0, 2, 2], []], [0, 1])).toEqual({ color: 2, lift: [1, 3], land: [0, 2] });
+    expect(fingerAt([1, 3])).toEqual({ slot: 3, down: true });
+    expect(fingerAt([2, 4])).toEqual({ slot: 1, down: false });
   });
 });
 
@@ -89,6 +148,26 @@ describe('Ханойська вежа', () => {
       }
       expect(hanoiSolved(p, n)).toBe(true);
       expect(moves.length).toBe(2 ** n - 1);
+    }
+  });
+  it.each(D)('рівень %i: з кожного досяжного стану підказки ведуть до фіналу, щоразу на хід ближче', (d) => {
+    const n = DISKS[d];
+    const states = new Map<string, Pegs>();
+    const queue = [hanoiStart(n)];
+    while (queue.length) {
+      const p = queue.pop()!;
+      if (states.has(JSON.stringify(p))) continue;
+      states.set(JSON.stringify(p), p);
+      for (const a of [0, 1, 2]) for (const b of [0, 1, 2]) if (canMove(p, a, b)) queue.push(hanoiMove(p, a, b));
+    }
+    expect(states.size).toBe(3 ** n);
+    expect(hanoiSolve(hanoiStart(n))).toHaveLength(hanoiMin(n));
+    for (const p of states.values()) {
+      const left = hanoiSolve(p).length;
+      const tip = hanoiHint(p);
+      if (hanoiSolved(p, n)) { expect(tip).toBeNull(); continue; }
+      expect(canMove(p, ...tip!)).toBe(true);
+      expect(hanoiSolve(hanoiMove(p, ...tip!)), JSON.stringify(p)).toHaveLength(left - 1);
     }
   });
   it('велике на мале — не можна', () => {

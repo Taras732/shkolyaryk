@@ -134,6 +134,11 @@ export function StuckHelp({ done, moves = 0, need, onHint }: { done: boolean; mo
   );
 }
 
+/** «Підказка»: палець, що показує, куди торкнутись. `bottom` — відступ від низу кнопки, у якій він лежить. */
+export const TipFinger = ({ bottom, size, down }: { bottom: number | string; size: number; down: boolean }) => (
+  <span className="tip-finger" style={{ bottom, fontSize: size }}>{down ? '👇' : '👆'}</span>
+);
+
 export const pickOne = <T,>(arr: readonly T[], rng: () => number = Math.random): T => arr[Math.floor(rng() * arr.length)];
 
 export function shuffleWith<T>(arr: readonly T[], rng: () => number = Math.random): T[] {

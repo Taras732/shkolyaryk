@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, ProfileLevel } from '../types';
 import { usePreschool } from '../shared/preschool';
 import { KidsSort, type KidSortP } from './kids';
-import { StuckHelp, Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
-import { CAP, COLORS, KID_LEVELS, canPour, generate, isSolved, pour, type Tubes } from './core';
+import type { Move } from '../puzzles/search';
+import { StuckHelp, Task, TipFinger, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { CAP, COLORS, KID_LEVELS, canPour, fingerAt, generate, hint, isSolved, pour, solve, tipSpans, type Tubes } from './core';
 
 type P = { tubes: Tubes; cap?: number; kid?: boolean };
 
@@ -13,27 +14,50 @@ function Component(props: GameComponentProps<P, Answer>) {
   return <SchoolSort {...props} />;
 }
 
+/** Низ шару номер `k`: шар 32 px і проміжок 2 px, перший лежить на висоті 8 px. */
+const layerBottom = (k: number) => 8 + k * 34;
+const layerLook = (k: number) => ({ height: 32, borderRadius: k === 0 ? '0 0 18px 18px' : 4 });
+
 function SchoolSort({ round, onAnswer }: GameComponentProps<P, Answer>) {
   const start = round.payload.tubes;
   const [t, setT] = useState(start);
   const [sel, setSel] = useState<number | null>(null);
-  const [moves, setMoves] = useState(0);
+  const [history, setHistory] = useState<Tubes[]>([]);
+  // підказка: хід або, у глухому куті, «назад» — вона тримається, поки дитина з нього не вийде
+  const [tip, setTip] = useState<Move | 'back' | null>(null);
+  const need = useMemo(() => solve(start)?.length, [start]);
   const done = isSolved(t);
   useFinish(done, onAnswer);
+  const pouring = tip && tip !== 'back' ? { from: tip[0], to: tip[1], ...tipSpans(t, tip) } : null;
+  /** Палець спершу там, звідки взяти; пробірку взято — там, куди лити. */
+  const at = pouring && (sel === null ? { tube: pouring.from, ...fingerAt(pouring.lift) } : { tube: pouring.to, ...fingerAt(pouring.land) });
 
   const tap = (i: number) => {
     if (done) return;
+    if (pouring && i !== pouring.from) setTip(null); // хід за підказкою зроблено або дитина пішла своїм шляхом
     if (sel === null) return t[i].length ? setSel(i) : undefined;
     if (sel !== i && canPour(t, sel, i)) {
       setT(pour(t, sel, i));
-      setMoves(moves + 1);
+      setHistory([...history, t]);
     }
     setSel(null);
   };
+  const back = () => {
+    const prev = history[history.length - 1];
+    setT(prev);
+    setHistory(history.slice(0, -1));
+    setSel(null);
+    setTip(tip === 'back' && !hint(prev) ? 'back' : null);
+  };
+  const noBack = done || !history.length;
+  const btn = { flex: 1, width: 'auto', padding: 10, fontSize: 14 } as const;
 
   return (
     <>
-      <Task text="Посортуй кольори: у кожній пробірці — один колір" sub={`Торкнись пробірки, потім іншої. Ходів: ${moves}`} done={done} />
+      <Task text="Посортуй кольори: у кожній пробірці — один колір" done={done}
+        sub={tip === 'back'
+          ? <span style={{ color: 'var(--c-warn-ink)' }}>Звідси вже не розкласти. Зроби крок назад або почни спочатку</span>
+          : `Торкнись пробірки, потім іншої. Ходів: ${history.length}`} />
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         {t.map((tube, i) => (
           <button
@@ -42,6 +66,7 @@ function SchoolSort({ round, onAnswer }: GameComponentProps<P, Answer>) {
             aria-label={`Пробірка ${i + 1}`}
             onClick={() => tap(i)}
             style={{
+              position: 'relative',
               width: 50,
               height: CAP * 34 + 14,
               display: 'flex',
@@ -60,15 +85,25 @@ function SchoolSort({ round, onAnswer }: GameComponentProps<P, Answer>) {
             }}
           >
             {tube.map((c, k) => (
-              <div key={k} style={{ height: 32, borderRadius: k === 0 ? '0 0 18px 18px' : 4, background: COLORS[c] }} />
+              <div key={k} className={pouring?.from === i && k >= pouring.lift[0] ? 'tip-from' : undefined} style={{ ...layerLook(k), background: COLORS[c] }} />
             ))}
+            {pouring?.to === i && Array.from({ length: pouring.land[1] - pouring.land[0] }, (_, k) => (
+              <div key={`tip${k}`} className="tip-to" style={{ ...layerLook(pouring.land[0] + k), background: `${COLORS[pouring.color]}66` }} />
+            ))}
+            {at?.tube === i && <TipFinger bottom={layerBottom(at.slot)} size={30} down={at.down} />}
           </button>
         ))}
       </div>
-      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setT(start); setMoves(0); setSel(null); }}>
-        ↺ Почати спочатку
-      </button>
-      <StuckHelp done={done} />
+      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+        <button type="button" className="g-btn ghost" disabled={noBack} style={{ ...btn, position: 'relative', opacity: noBack ? 0.4 : 1 }} onClick={back}>
+          ↶ Крок назад
+          {tip === 'back' && <TipFinger bottom="70%" size={34} down />}
+        </button>
+        <button type="button" className="g-btn ghost" style={btn} onClick={() => { setT(start); setHistory([]); setSel(null); setTip(null); }}>
+          ↺ Почати спочатку
+        </button>
+      </div>
+      <StuckHelp done={done} moves={history.length} need={need} onHint={() => { setSel(null); setTip(hint(t) ?? 'back'); }} />
     </>
   );
 }

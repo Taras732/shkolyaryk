@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import type { GameComponentProps } from '../types';
-import { StuckHelp, useFinish, type Answer } from '../puzzles/shared';
+import type { Move } from '../puzzles/search';
+import { StuckHelp, TipFinger, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
 import { TaskBubble } from '../shared/preschool';
-import { COLORS, canPour, isSolved, pour, type Tubes } from './core';
+import { COLORS, canPour, fingerAt, hint, isSolved, pour, solve, tipSpans, type Tubes } from './core';
 
 export interface KidSortP {
   tubes: Tubes;
@@ -13,6 +14,8 @@ export interface KidSortP {
 }
 
 const BALL = 46;
+/** Низ кульки номер `k`: проміжок між кульками 6 px, перша лежить на висоті 8 px. */
+const ballBottom = (k: number) => 8 + k * (BALL + 6);
 const KID_BTN = { width: 72, height: 64, borderRadius: 22, border: 0, background: '#fff', boxShadow: '0 5px 0 #F1E3CF', fontSize: 34, fontWeight: 900, color: '#B07A3C', cursor: 'pointer' } as const;
 
 /**
@@ -32,7 +35,12 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
   const [shake, setShake] = useState<number | null>(null);
   const [history, setHistory] = useState<(typeof balls)[]>([]);
   const colors: Tubes = balls.map((t) => t.map((b) => b.c));
+  const [tip, setTip] = useState<Move | null>(null); // глухих кутів у дошкільних рівнях немає (core.test.ts), тож хід є завжди
+  const need = useMemo(() => solve(round.payload.tubes, cap)?.length, [round.payload.tubes, cap]);
   const done = isSolved(colors, cap);
+  const spans = tip && tipSpans(colors, tip, cap);
+  /** Палець спершу там, звідки взяти; кульки піднято — там, куди лити. */
+  const at = tip && spans && (sel === null ? { tube: tip[0], ...fingerAt(spans.lift, cap) } : { tube: tip[1], ...fingerAt(spans.land, cap) });
   useFinish(done, onAnswer, 1000);
 
   useEffect(() => {
@@ -49,6 +57,7 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
 
   const tap = (i: number) => {
     if (done) return;
+    if (i !== tip?.[0]) setTip(null); // хід за підказкою зроблено або дитина пішла своїм шляхом
     if (sel === null) {
       if (balls[i].length) setSel(i);
       return;
@@ -87,26 +96,30 @@ export function KidsSort({ round, onAnswer }: GameComponentProps<KidSortP, Answe
               {tube.map((b, k) => {
                 const up = k >= tube.length - lifted;
                 return (
-                  <motion.span key={b.id} layoutId={b.id} layout transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  <motion.span key={b.id} layoutId={b.id} layout className={spans && tip?.[0] === i && k >= spans.lift[0] ? 'tip-from' : undefined} transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                     animate={{ y: up ? -((cap - tube.length) * (BALL + 6) + BALL + 10) : 0 }}
                     style={{ width: BALL, height: BALL, borderRadius: '50%', flex: 'none',
                       background: `radial-gradient(circle at 34% 30%, #fff8 0 14%, transparent 15%), ${COLORS[b.c]}`,
                       boxShadow: 'inset 0 -5px 0 rgba(0,0,0,.14)' }} />
                 );
               })}
+              {spans && tip?.[1] === i && Array.from({ length: spans.land[1] - spans.land[0] }, (_, k) => (
+                <span key={`tip${k}`} className="tip-to" style={{ width: BALL, height: BALL, borderRadius: '50%', flex: 'none', background: `${COLORS[spans.color]}66` }} />
+              ))}
+              {at?.tube === i && <TipFinger bottom={ballBottom(at.slot)} size={42} down={at.down} />}
             </motion.button>
           );
         })}
         {!done && history.length > 0 && (
           <div style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: 16 }}>
             <button type="button" aria-label="Крок назад" style={KID_BTN}
-              onClick={() => { setBalls(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); setSel(null); }}>↶</button>
+              onClick={() => { setBalls(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); setSel(null); setTip(null); }}>↶</button>
             <button type="button" aria-label="Почати спочатку" style={KID_BTN}
-              onClick={() => { setBalls(startIds()); setHistory([]); setSel(null); }}>↺</button>
+              onClick={() => { setBalls(startIds()); setHistory([]); setSel(null); setTip(null); }}>↺</button>
           </div>
         )}
       </div>
-      <StuckHelp done={done} />
+      <StuckHelp done={done} moves={history.length} need={need} onHint={() => { setSel(null); setTip(hint(colors, cap)); }} />
     </TaskBubble>
   );
 }
