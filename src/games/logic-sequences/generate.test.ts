@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import game, { generate } from './index';
+import game, { generate, optionsFor } from './index';
 import type { Difficulty, ProfileLevel } from '../types';
 
 const RUNS = 300;
@@ -64,5 +64,29 @@ describe('logic-sequences', () => {
   it('порядок видів перемішаний: гра не завжди починається з того самого', () => {
     const first = new Set(Array.from({ length: 50 }, (_, i) => stepOf(rows(1, 'L0', i + 1)[0])));
     expect(first).toEqual(new Set([1, -1, 2]));
+  });
+
+  it('дошкілля: варіанти відповіді не більші за межу рівня (рівень 1 — до 10)', () => {
+    for (let seed = 1; seed <= RUNS; seed++) for (const [d, top] of [[1, 10], [2, 15], [3, 20]] as const) {
+      for (const r of generate(d, 'L0', 'preschool', seed).rounds) {
+        const o = optionsFor(r.payload);
+        expect(Math.max(...o), `рівень ${d}: ${o}`).toBeLessThanOrEqual(top);
+        expect(new Set(o).size).toBe(4);
+        expect(o).toContain(r.answer);
+      }
+    }
+  });
+
+  it('1–2 клас: усі числа до 100 на кожному рівні, 3–4 клас — більші теж трапляються', () => {
+    const most = (cls: 'grade1' | 'grade2' | 'grade3') => {
+      let m = 0;
+      for (let seed = 1; seed <= RUNS; seed++) for (const d of [1, 2, 3] as const) {
+        for (const r of generate(d, 'L3', cls, seed).rounds) m = Math.max(m, ...r.payload.sequence, ...optionsFor(r.payload));
+      }
+      return m;
+    };
+    expect(most('grade1')).toBeLessThanOrEqual(100);
+    expect(most('grade2')).toBeLessThanOrEqual(100);
+    expect(most('grade3')).toBeGreaterThan(100);
   });
 });

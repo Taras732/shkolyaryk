@@ -12,7 +12,8 @@ compatibility_flags = ["nodejs_compat"]
 LEGACY_FAMILY_ACCOUNT = ""
 # sub акаунта, якому йде вечірній звіт у Telegram і дозволений /telegram/link. Порожнє — звіти вимкнені для всіх.
 TG_REPORT_ACCOUNT = ""
-ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179"
+# https://localhost — застосунок на Android (Capacitor), без нього там не працює ні синхронізація, ні видалення
+ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179,https://localhost"
 REPORT_HOUR = "20"
 # Ліміт ІІ-помічника: запитів на батьківський акаунт за добу (за Києвом). Не задано — 10.
 DAILY_LIMIT = "10"

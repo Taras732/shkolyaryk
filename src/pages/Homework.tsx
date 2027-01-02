@@ -164,14 +164,14 @@ export default function Homework() {
                       )}
                       {!have && (
                         <button className="g-iconbtn" style={{ width: 44, height: 44 }} aria-label={`Додати ${w.en} у словник`} onClick={() => addWord(w)}>
-                          ＋
+                          +
                         </button>
                       )}
                     </div>
                   );
                 })}
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-mut)', marginTop: 8 }}>
-                  ＋ додає слово в «Мої слова» — воно зʼявиться в повторенні.
+                  + додає слово в «Мої слова» — воно зʼявиться в повторенні.
                 </div>
               </div>
             )}

@@ -757,6 +757,8 @@ html.app {
   .kids[data-game="pz-sort"] .g-body > * { zoom: 1.2; }
   .kids[data-game="pz-path"] .g-body > *, .kids[data-game="pz-scales"] .g-body > * { zoom: 1.15; }
   .kids[data-game="pz-river"] .g-body > * { zoom: 1.1; }
+  /* три банки: крайні не ховаються за край */
+  .kids[data-game="pz-jugs"] .g-body > .jugs-3 { zoom: 1.15; }
   /* дошкілля: усі пробірки в один ряд — другий ряд і кнопки «назад» різав край сцени */
   .kid-tubes { zoom: calc(3.75 / var(--tubes)); gap: 10px !important; }
 }
@@ -767,6 +769,7 @@ html.app {
   .kid-tubes { zoom: calc(3.4 / var(--tubes)); }
   .kid-tubes > div { zoom: calc(var(--tubes) / 4); }
 }
+@media (max-width: 359px) { .kids[data-game="pz-jugs"] .g-body > .jugs-3 { zoom: 0.98; } }
 @media (max-width: 359px), (max-width: 599px) and (max-height: 700px) { .kid-tubes { zoom: calc(2.9 / var(--tubes)); } }
 .kids[data-game="magic-square"] .g-body button, .kids[data-game="sudoku"] .g-body button { min-width: 60px; min-height: 60px; font-size: 26px; }
 .kids[data-game="pz-maze"] .g-body button { min-width: 78px; min-height: 70px; font-size: 32px; }

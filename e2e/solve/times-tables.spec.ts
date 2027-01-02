@@ -1,8 +1,9 @@
 import { expect, test } from '../app';
 import { finishButton, midShot, note, openGame, typeDigits } from './helpers';
 
-test('times-tables (grade2): таблиця ×2 до фінішу', async ({ page }, info) => {
+for (const level of [1, 2, 3]) test(`times-tables (grade2): таблиця ×2, рівень ${level} до фінішу`, async ({ page }, info) => {
   await openGame(page, 'grade2', 'times-tables');
+  if (level > 1) await page.getByTitle(`Рівень ${level}`).click();
   await page.locator('button.g-choice').filter({ hasText: /^×2/ }).click();
   const counter = page.getByText(/^\d+ \/ \d+$/);
   const question = page.locator('div[style*="font-size: 46px"]');
@@ -23,12 +24,12 @@ test('times-tables (grade2): таблиця ×2 до фінішу', async ({ pag
       wrongChecked = true;
     }
     await typeDigits(page, answer);
-    if (!shot) { await midShot(page, 'times-tables', info.project.name); shot = true; }
+    if (!shot) { await midShot(page, level > 1 ? `times-tables-L${level}` : 'times-tables', info.project.name); shot = true; }
     const before = await counter.innerText().catch(() => '');
     await page.getByRole('button', { name: 'Перевірити' }).click();
     answered++;
     await expect.poll(async () => (await finishButton(page).isVisible()) || (await counter.innerText().catch(() => '')).split(' / ')[0] !== before.split(' / ')[0], { timeout: 5000 }).toBe(true);
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
-  note('times-tables', info.project.name, { done: true, wrongChecked, answered });
+  note('times-tables', info.project.name, { done: true, level, wrongChecked, answered });
 });

@@ -16,4 +16,8 @@ describe('тексти без зіпсованих символів', () => {
     }
     expect(bad).toEqual([]);
   });
+  it('немає повноширинних знаків (＋, ！): у шрифтах планшета їх може не бути, дитина бачить порожній прямокутник', () => {
+    const bad = Object.entries(files).filter(([f, src]) => !f.endsWith('.test.ts') && /[\uFF01-\uFF60]/.test(src)).map(([f]) => f);
+    expect(bad).toEqual([]);
+  });
 });

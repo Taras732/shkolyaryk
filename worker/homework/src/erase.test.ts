@@ -190,7 +190,7 @@ describe('/account/delete', () => {
     const others = [...dump(env, 'acc-b'), ...dump(env, 'acc-a2')].sort();
     expect((await req(env, '/account/delete', A)).status).toBe(200);
     // id видалених дітей лишаються до нічного прибирання
-    expect(dump(env, '')).toEqual([...others, ['deleted:acc-a', '["kid10"]'], ['gone:acc-a', '1']].sort());
+    expect(dump(env, '')).toEqual([...others, ['deleted:acc-a', '["kid10"]'], ['gone:acc-a', '1'], [`limit:acc-a:${today}`, '3']].sort());
     expect(env.REPORTS.ttl.get('gone:acc-a')).toBe(2 * 24 * 3600);
   });
 
@@ -216,9 +216,25 @@ describe('/account/delete', () => {
       expect(r.status, path).toBe(410);
       expect(await r.json(), path).toEqual({ error: 'deleted' });
     }
-    expect((await removeChild(env, A, 'kid1')).status).toBe(200);
     expect((await req(env, '/account/delete', A)).status).toBe(200);
     expect(dump(env, '')).toEqual(before);
+  });
+
+  it('дитину стерли, поки акаунт заблоковано, а він лишився живий: пізня синхронізація її не повертає', async () => {
+    const env = await seed();
+    await req(env, '/account/delete', A);
+    expect((await removeChild(env, A, 'kid1')).status).toBe(200);
+    await req(env, '/account/restore', A);
+    const r = await req(env, '/sync', A, 'POST', syncBody('kid1', 'x'));
+    expect(((await r.json()) as { deleted: string[] }).deleted).toContain('kid1');
+    expect(env.REPORTS.m.get('sync:v1:acc-a') ?? '').not.toContain('"kid1":');
+  });
+
+  it('видалити й відновити акаунт — не спосіб обнулити добову межу фото', async () => {
+    const env = await seed();
+    await req(env, '/account/delete', A);
+    await req(env, '/account/restore', A);
+    expect(env.REPORTS.m.get(`limit:acc-a:${today}`)).toBe('3');
   });
 
   it('понад 1000 ключів: за раз KV стільки не дає, тож 503, а повтор дотирає', async () => {

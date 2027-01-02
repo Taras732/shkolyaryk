@@ -65,19 +65,21 @@ function Poly({ sides }: { sides: number }) {
   return <svg viewBox="0 0 80 80" width={120} height={120} aria-hidden><polygon points={pts} fill="#FDE68A" stroke={INK} strokeWidth={3} strokeLinejoin="round" /></svg>;
 }
 
+/** Вершини ламаної й підписи: підпис стоїть зліва від своєї ланки, тож не лягає на сусідню й не вилазить за край. */
+export function polylineGeometry(lens: number[]) {
+  const pts: [number, number][] = [[24, 70]];
+  lens.forEach((l, k) => { const [x, y] = pts[k]; pts.push([x + 28 + l * 4, k % 2 === 0 ? y - 44 : y + 44]); });
+  const labels = lens.map((l, k) => ({ text: `${l} см`, right: (pts[k][0] + pts[k + 1][0]) / 2 - 7, y: 52 }));
+  return { pts, labels, width: pts[pts.length - 1][0] + 12 };
+}
+
 function Polyline({ lens }: { lens: number[] }) {
-  // ламана зигзагом; підписи ланок посередині
-  const pts: [number, number][] = [[10, 70]];
-  lens.forEach((l, k) => { const [x, y] = pts[k]; pts.push([x + 14 + l * 4, k % 2 === 0 ? y - 40 : y + 40]); });
-  const W = pts[pts.length - 1][0] + 12;
+  const { pts, labels, width } = polylineGeometry(lens);
   return (
-    <svg viewBox={`0 0 ${W} 90`} style={{ width: '100%', maxWidth: 320 }} aria-hidden>
+    <svg viewBox={`0 0 ${width} 90`} style={{ width: '100%', maxWidth: 320 }} aria-hidden>
       <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
       {pts.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={3.5} fill={INK} />)}
-      {lens.map((l, k) => {
-        const [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
-        return <text key={k} x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 + 4} fontSize={12} fontWeight={800} fill="#2563EB">{l} см</text>;
-      })}
+      {labels.map((l, k) => <text key={k} x={l.right} y={l.y} textAnchor="end" fontSize={12} fontWeight={800} fill="#2563EB">{l.text}</text>)}
     </svg>
   );
 }

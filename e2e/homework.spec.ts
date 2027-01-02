@@ -22,7 +22,7 @@ test('помічник: без входу — вимкнений з поясне
   await page.screenshot({ path: `docs/night/shots/homework-login-${info.project.name}.png` });
 });
 
-// Після відповіді воркера: «Дай підказку», «Послухати» і «＋» не менші за 44 px.
+// Після відповіді воркера: «Дай підказку», «Послухати» і «+» не менші за 44 px.
 test('помічник: кнопки підказки і списку слів не менші за 44 px', async ({ page }, info) => {
   test.skip(!process.env.PW_HOMEWORK_API, 'потрібна збірка з VITE_HOMEWORK_API');
   const now = Math.floor(Date.now() / 1000);

@@ -99,7 +99,7 @@ export default function ParentHome() {
           <motion.button whileTap={{ scale: 0.97 }} onClick={() => navigate('/?add=1')}
             animate={{ boxShadow: ['0 0 0 0 rgba(124,58,237,.45)', '0 0 0 12px rgba(124,58,237,0)'] }} transition={{ duration: 1.6, repeat: Infinity }}
             style={{ ...big, border: 0, borderRadius: 24, background: 'var(--c-primary)', color: '#fff', padding: '22px 16px', fontSize: 20, cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 34 }}>＋</span>
+            <span style={{ fontSize: 34 }}>+</span>
             <span>Додай дитину<br /><span style={{ fontSize: 13, opacity: 0.85 }}>імʼя, садок чи клас, друг — і готово</span></span>
           </motion.button>
         )}

@@ -74,7 +74,7 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
         ))}
       </div>
       {warn && <div style={{ textAlign: 'center', marginTop: 10, fontWeight: 800, color: 'var(--c-warn-ink)' }}>Велике кільце на мале класти не можна</div>}
-      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setP(start(n)); setMoves(0); setSel(null); setTip(null); }}>
+      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setP(start(n)); setMoves(0); setSel(null); setTip(null); setWarn(false); }}>
         ↺ Почати спочатку
       </button>
       <StuckHelp done={done} moves={moves} need={minMoves(n)} onHint={() => { setSel(null); setTip(hint(p)); }} />

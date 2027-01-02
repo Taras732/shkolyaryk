@@ -42,7 +42,9 @@ const KID: Record<Difficulty, Band> = { 1: [2, 5, [1, 2]], 2: [4, 10, [1, 2, 5]]
 const SCHOOL: Record<Difficulty, Band> = { 1: [5, 20, [1, 2, 5, 10]], 2: [15, 60, [1, 2, 5, 10, 20]], 3: [35, 150, [1, 2, 5, 10, 20, 50]] };
 
 export function makeTasks(difficulty: Difficulty, cls: ClassLevel, count: number, rng: () => number = Math.random): ShopTask[] {
-  const [min, max, money] = (cls === 'preschool' ? KID : SCHOOL)[difficulty];
+  const [min, top, money] = (cls === 'preschool' ? KID : SCHOOL)[difficulty];
+  // 1–2 клас рахують до 100
+  const max = cls === 'grade1' || cls === 'grade2' ? Math.min(top, 100) : top;
   const pick = <T,>(a: T[]) => a.splice(Math.floor(rng() * a.length), 1)[0];
   const items = [...ITEMS];
   const animals = [...ANIMALS];

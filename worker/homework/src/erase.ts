@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDeleted, isAccountGone, listKeys, markGone, recentlyGone, removeKeys, unmarkGone } from './erased';
+import { addDeleted, listKeys, markGone, recentlyGone, removeKeys, unmarkGone } from './erased';
 import { eraseFromReports, isReportAccount, kyivNow, reportKeys, type ReportEnv } from './report';
 import { eraseFromDocs, syncKeys, type SyncEnv } from './sync';
 
@@ -21,16 +21,15 @@ async function wipeAccount(env: EraseEnv, account: string, final = false): Promi
   await removeKeys(env, [
     ...syncKeys(env, account),
     ...reportKeys(env, account),
-    ...(final ? [`deleted:${account}`] : []),
+    // лічильник фото стираємо лише вночі (він і сам зникає за 2 доби): інакше «видалити й відновити» знімало б добову межу
+    ...(final ? [`deleted:${account}`, ...(await listKeys(env, `limit:${account}:`))] : []),
     ...(await listKeys(env, `gone:${account}:`)),
-    ...(await listKeys(env, `limit:${account}:`)),
     ...(await listKeys(env, `day:${account}:`)),
   ]);
 }
 
 export async function deleteChild(env: EraseEnv, account: string, child: string): Promise<void> {
-  // акаунт уже стерто разом з дітьми: нових ключів для нього не заводимо
-  if (await isAccountGone(env, account)) return;
+  // позначку ставимо й тоді, коли акаунт заблоковано: якщо він лишиться живий, дитина не повернеться
   await markGone(env, account, child);
   await wipeChild(env, account, child);
 }

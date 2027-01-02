@@ -18,7 +18,8 @@ const srv = vi.hoisted(() => ({
   account: true,
   workerAccount: true,
   db: 'ok' as 'ok' | 'down' | 'error' | 'hang',
-  worker: 'ok' as 'ok' | 'down' | 'error' | 'hang',
+  /** 'lost' — воркер стер акаунт, але відповідь не дійшла. */
+  worker: 'ok' as 'ok' | 'down' | 'error' | 'hang' | 'lost',
   calls: [] as string[],
   onInsert: null as null | (() => Promise<void>),
   onSelect: null as null | (() => Promise<void>),
@@ -91,6 +92,7 @@ async function worker(url: string, init: RequestInit): Promise<Response> {
   if (path === '/account/delete') {
     srv.workerAccount = false;
     srv.states = {};
+    if (srv.worker === 'lost') throw new TypeError('Failed to fetch');
     return reply({ ok: true });
   }
   if (path === '/account/restore') {
@@ -430,8 +432,13 @@ describe('видалити акаунт', () => {
     const before = [...mem];
     srv.worker = how;
     expect(await app.auth.getState().deleteAccount()).toBe(false);
-    expect(srv.calls).toEqual(['worker:/account/delete']);
-    expect([...mem]).toEqual(before);
+    expect(srv.calls).toEqual(['worker:/account/delete', 'worker:/account/restore']);
+    // лишається тільки намір зняти блок, якщо воркер усе ж устиг його поставити
+    expect([...mem].filter(([k]) => k !== QUEUE)).toEqual(before);
+    srv.worker = 'ok';
+    await app.finishErasing();
+    expect(mem.has(QUEUE)).toBe(false);
+    expect(listed(mem)).toEqual([KID, SIS]);
     expect(app.auth.getState()).toMatchObject({ error: ERR, loading: false, user: { id: ACC } });
   });
 
@@ -446,6 +453,34 @@ describe('видалити акаунт', () => {
     srv.db = 'ok';
     expect(await app.auth.getState().deleteAccount()).toBe(true);
     expect(leftovers(mem)).toEqual([]);
+  });
+
+  it('воркер стер і заблокував акаунт, а його відповідь загубилась: блок знято одразу', async () => {
+    const mem = device();
+    const app = await open(mem);
+    srv.worker = 'lost';
+    expect(await app.auth.getState().deleteAccount()).toBe(false);
+    expect(srv.calls).toEqual(['worker:/account/delete', 'worker:/account/restore']);
+    expect(srv.workerAccount).toBe(true);
+    expect(mem.has(QUEUE)).toBe(false);
+  });
+
+  it('воркер стер, звʼязок з базою обірвався: наступний запуск бачить живий акаунт і знімає блок', async () => {
+    const mem = device();
+    const first = await open(mem);
+    srv.db = 'down';
+    expect(await first.auth.getState().deleteAccount()).toBe(false);
+    expect(srv.workerAccount).toBe(false);
+    srv.db = 'ok';
+    srv.worker = 'down';
+    const second = await open(mem);
+    await second.finishErasing();
+    expect(mem.has(QUEUE), 'блок ще не знято — намір лишається').toBe(true);
+    srv.worker = 'ok';
+    await second.finishErasing();
+    expect(srv.workerAccount).toBe(true);
+    expect(mem.has(QUEUE)).toBe(false);
+    expect(listed(mem)).toEqual([KID, SIS]);
   });
 
   it('збірка без адреси воркера: одразу база', async () => {
@@ -552,5 +587,7 @@ describe('видалити акаунт', () => {
     expect(listed(tablet)).toEqual([KID, SIS]);
     expect(tablet.get(`shk.tt.v2.${KID}`)).toBeDefined();
     expect(tablet.has(QUEUE)).toBe(false);
+    // видалення почав не він: блок не знімає, бо акаунт можуть видаляти саме зараз
+    expect(srv.calls).not.toContain('worker:/account/restore');
   });
 });

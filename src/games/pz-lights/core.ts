@@ -3,7 +3,7 @@ import type { GameLevel } from '../types';
 /**
  * «Вимкни всі лампи»: натискання перемикає лампу і її сусідів (хрестом).
  * Поле будуємо натисканнями з повністю вимкненого — тож розвʼязок завжди є,
- * і він не довший за кількість цих натискань.
+ * а коротшого за кількість цих натискань немає.
  */
 export const LEVELS: Record<GameLevel, { n: number; presses: number }> = {
   1: { n: 3, presses: 1 },
@@ -39,7 +39,8 @@ export function generate(d: GameLevel, rng: () => number = Math.random): { n: nu
     const used = new Set<number>();
     while (used.size < presses) used.add(Math.floor(rng() * n * n));
     for (const i of used) b = press(b, i, n);
-    if (b.some(Boolean)) return { n, board: b, presses };
+    // на полі 4×4 ті самі лампи часто гасяться коротше — беремо лише поля, де «Можна за N» правда
+    if (solve(b, n)?.length === presses) return { n, board: b, presses };
   }
 }
 

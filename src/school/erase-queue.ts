@@ -51,7 +51,7 @@ async function fromWorker(path: '/child/delete' | '/account/delete' | '/account/
       body: JSON.stringify(body),
     }));
     // 503 — стерто не все, 404 — воркер ще старий: в обох випадках повторимо
-    return res.ok;
+    return res.ok || (path === '/account/restore' && res.status === 404); // старий воркер акаунтів не блокує
   } catch {
     return false;
   }
@@ -84,14 +84,17 @@ const deleting = new Set<string>();
 /**
  * Намір «стерти акаунт» лишився без відповіді (застосунок закрили, звʼязок обірвався, або воркер каже, що
  * акаунта немає). Сам акаунт тут не видаляємо: лише питаємо, чи він ще є. Немає — стираємо його з пристрою.
+ * Живий, а видалення почав цей пристрій — знімаємо блок із воркера; без цього синхронізація мовчала б 2 доби.
+ * Інший пристрій блоку не знімає: можливо, акаунт саме зараз видаляють.
  */
-async function settleAccount(account: string): Promise<boolean> {
+async function settleAccount({ account, started }: EraseIntent): Promise<boolean> {
   if (deleting.has(account)) return false;
   // відсутній вхід нічого не доводить (вийшли самі, сесію відкликали): не стираємо, чекаємо наступного входу
   if (storedSession()?.user?.id !== account) return false;
   try {
     const { error } = await within(supabase.auth.getUser());
-    if (!error) return true; // акаунт живий: видалення не відбулось, батьки можуть натиснути ще раз
+    // акаунт живий: видалення не відбулось, батьки можуть натиснути ще раз
+    if (!error) return !started || (await fromWorker('/account/restore', account, {}));
     if (error.code !== 'user_not_found') return false;
   } catch {
     return false;
@@ -102,7 +105,7 @@ async function settleAccount(account: string): Promise<boolean> {
 
 /** Виконати один намір. true — стерто скрізь, більше нічого робити. */
 export async function finishIntent(intent: EraseIntent): Promise<boolean> {
-  if (!intent.id) return settleAccount(intent.account);
+  if (!intent.id) return settleAccount(intent);
   let device = false;
   try {
     device = eraseChild(localStorage, intent.id);
@@ -157,17 +160,21 @@ export async function eraseAccountEverywhere(): Promise<boolean> {
   if (!account) return false;
   deleting.add(account);
   try {
-    if (!(await fromWorker('/account/delete', account, {}))) return false;
-    const intent = { id: '', account };
+    // намір — до воркера: його «так» може загубитись дорогою, а блок на акаунті вже стоятиме
+    const intent = { id: '', account, started: true };
     addIntent(localStorage, intent);
+    const undo = async () => {
+      if (await fromWorker('/account/restore', account, {})) dropIntent(localStorage, intent);
+    };
+    if (!(await fromWorker('/account/delete', account, {}))) {
+      await undo();
+      return false;
+    }
     const { error } = await within(supabase.rpc('delete_user_account'));
     if (error) {
       // код є — база відповіла «ні». Без коду відповіді не було: намір лишаємо, settleAccount зʼясує
-      if (error.code) {
-        dropIntent(localStorage, intent);
-        // воркер уже стер і заблокував акаунт: знімаємо блок. Не вийшло — спаде сам за 2 доби
-        await fromWorker('/account/restore', account, {});
-      }
+      // воркер уже стер і заблокував акаунт: знімаємо блок. Не вийшло — намір лишається, знімемо згодом
+      if (error.code) await undo();
       return false;
     }
     await leaveAccount(account);

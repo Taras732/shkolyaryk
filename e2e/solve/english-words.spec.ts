@@ -3,7 +3,7 @@ import { finishButton, midShot, note, openGame } from './helpers';
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-test('english-words (grade1): рівень 1 до фінішу', async ({ page }, info) => {
+for (const level of [1, 2, 3]) test(`english-words (grade1): рівень ${level} до фінішу`, async ({ page }, info) => {
   test.setTimeout(90_000);
   // Рівень 1 — лише «послухай»: слово чути, а не видно. Ловимо озвучку: файл /audio/en/<слово>.mp3 або голос браузера.
   await page.addInitScript(() => {
@@ -21,6 +21,7 @@ test('english-words (grade1): рівень 1 до фінішу', async ({ page }
     }
   });
   await openGame(page, 'grade1', 'english-words');
+  if (level > 1) await page.getByTitle(`Рівень ${level}`).click();
   const said = () => page.evaluate(() => (window as unknown as { __said?: string }).__said ?? '');
   const clearSaid = () => page.evaluate(() => { (window as unknown as { __said?: string }).__said = ''; });
 
@@ -57,7 +58,7 @@ test('english-words (grade1): рівень 1 до фінішу', async ({ page }
     }
     const labels = (await choices.allInnerTexts()).map((t) => t.trim());
     expect(labels, 'правильної відповіді немає серед варіантів').toContain(targetText);
-    if (!shot) { await midShot(page, 'english-words', info.project.name); shot = true; }
+    if (!shot) { await midShot(page, level > 1 ? `english-words-L${level}` : 'english-words', info.project.name); shot = true; }
     questions++;
     await clearSaid();
     if (!wrongChecked) {
@@ -70,5 +71,5 @@ test('english-words (grade1): рівень 1 до фінішу', async ({ page }
     }
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
-  note('english-words', info.project.name, { done: true, wrongChecked, questions });
+  note('english-words', info.project.name, { done: true, level, wrongChecked, questions });
 });

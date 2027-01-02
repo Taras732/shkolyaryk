@@ -52,7 +52,8 @@ app-example
 .family-code
 
 # browser checks
-dist-e2e/
-test-results/
+dist-e2e*/
+test-results*/
 playwright-report/
 e2e/games.generated.json
+docs/night/shots/*-L[1-4]-mid-*.png

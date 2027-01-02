@@ -161,20 +161,18 @@ export function shuffle<T>(arr: T[]): T[] {
 }
 
 /** Побудувати варіанти-обманки навколо правильної числової відповіді. */
-export function numberDecoys(correct: number, count: number, spread: number, min = 0): number[] {
+export function numberDecoys(correct: number, count: number, spread: number, min = 0, max = Infinity): number[] {
   const pool = new Set<number>([correct]);
   let guard = 0;
   while (pool.size < count && guard < 200) {
     const off = (Math.random() > 0.5 ? 1 : -1) * randInt(1, spread);
     const d = correct + off;
-    if (d >= min && d !== correct) pool.add(d);
+    if (d >= min && d <= max) pool.add(d);
     guard++;
   }
   // добити послідовними, якщо не вистачило
-  let f = Math.max(min, correct - spread);
-  while (pool.size < count) {
-    if (f !== correct && f >= min) pool.add(f);
-    f++;
-  }
+  for (let f = Math.max(min, correct - spread); pool.size < count && f <= max; f++) pool.add(f);
+  // вперлись у верхню межу — решту беремо знизу
+  for (let f = correct - 1; pool.size < count && f >= min; f--) pool.add(f);
   return shuffle(Array.from(pool));
 }

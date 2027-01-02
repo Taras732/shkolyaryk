@@ -9,6 +9,8 @@ export interface EraseIntent {
   id: string;
   /** '' — дитина без акаунта, стирати її треба лише з пристрою. */
   account: string;
+  /** Видалення акаунта почав цей пристрій: якщо акаунт лишився живий, саме він знімає блок із воркера. */
+  started?: boolean;
 }
 
 const INTENTS = 'shk.erase.queue.v1';
@@ -69,10 +71,13 @@ function writeIntents(st: ChildStorage, list: EraseIntent[]): void {
 const sameIntent = (a: EraseIntent, b: EraseIntent) => a.id === b.id && a.account === b.account;
 
 /** Записати намір. false — сховище не прийняло (переповнене чи недоступне). */
-export function addIntent(st: ChildStorage, { id, account }: EraseIntent): boolean {
+export function addIntent(st: ChildStorage, { id, account, started }: EraseIntent): boolean {
   try {
     const list = readIntents(st);
-    if (!list.some((i) => sameIntent(i, { id, account }))) writeIntents(st, [...list, { id, account }]);
+    const old = list.find((i) => sameIntent(i, { id, account }));
+    if (!old || (started && !old.started)) {
+      writeIntents(st, [...list.filter((i) => i !== old), { id, account, ...(started ? { started } : {}) }]);
+    }
     return true;
   } catch {
     return false;

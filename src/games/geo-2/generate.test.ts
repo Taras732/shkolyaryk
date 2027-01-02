@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import geo2, { generate } from './index';
+import geo2, { generate, polylineGeometry } from './index';
 
 describe('geo-2', () => {
   it('d1/d2: відповідь серед різних варіантів', () => {
@@ -13,6 +13,16 @@ describe('geo-2', () => {
     for (let i = 0; i < 50; i++) for (const r of generate(2).rounds) {
       const p = r.payload as { lens: number[] };
       expect(r.answer).toBe(p.lens.reduce((a, b) => a + b, 0));
+    }
+  });
+  it('d2: підписи ланок не виходять за край і не лягають на сусідню ланку', () => {
+    const W = 28; // «9 см» кеглем 12
+    for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) for (const lens of [[a, b], [a, b, a], [b, a, b, a]]) {
+      const { pts, labels } = polylineGeometry(lens);
+      labels.forEach((l, k) => {
+        const prevLineX = k === 0 ? 0 : (pts[k - 1][0] + pts[k][0]) / 2;
+        expect(l.right - W).toBeGreaterThanOrEqual(prevLineX - 1);
+      });
     }
   });
   it('d3: прямокутник зараховується в обох орієнтаціях, інший розмір — ні', () => {

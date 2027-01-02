@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
-import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round, ProfileLevel } from '../types';
+import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round, ProfileLevel, ClassLevel } from '../types';
 import { PromptCard, ChoiceGrid, numberDecoys } from '../shared/ui';
 import { createRng, type Rng } from '../life-scenarios/core';
 import { shuffleWith } from '../cube-net/core';
@@ -8,6 +8,8 @@ import { freshSeed } from '../seed';
 interface Payload {
   sequence: number[];
   hidden: number;
+  /** Найбільше число, яке можна показати серед варіантів. */
+  top: number;
 }
 
 /** Вид ряду: число — сталий крок саме такий (−1 = назад по одному); 'linear' — крок випадковий зі `steps`. */
@@ -40,7 +42,7 @@ function pick<T>(rng: Rng, arr: T[]): T {
   return arr[randInt(rng, 0, arr.length - 1)];
 }
 
-function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
+function configFor(difficulty: Difficulty, level: ProfileLevel, cls?: ClassLevel): Config {
   if (level === 'L0') {
     const kids = { steps: [], descending: false, always: KIDS_MODES, extra: KIDS_MODES };
     if (difficulty === 1) return { length: 4, max: 10, ...kids };
@@ -50,7 +52,9 @@ function configFor(difficulty: Difficulty, level: ProfileLevel): Config {
   // L3. «Подвоєння» по одному в always і extra — тому за гру їх 1 або 2
   if (difficulty === 1) return { length: 4, max: 60, steps: [2, 3, 5], descending: false, always: Array<Mode>(ROUNDS).fill('linear'), extra: [] };
   if (difficulty === 2) return { length: 5, max: 100, steps: [3], descending: true, always: ['linear', 'linear', 'linear', 'doubling'], extra: ['linear', 'doubling'] };
-  return { length: 5, max: 200, steps: [2, 3, 4], descending: true, always: ['triangular', 'doubling', 'linear'], extra: ['triangular', 'doubling', 'linear'] };
+  // 1–2 клас рахують до 100
+  const max = cls === 'grade1' || cls === 'grade2' ? 100 : 200;
+  return { length: 5, max, steps: [2, 3, 4], descending: true, always: ['triangular', 'doubling', 'linear'], extra: ['triangular', 'doubling', 'linear'] };
 }
 
 /** Ряд зі сталим кроком (від'ємний — назад), у межах [0, max]. */
@@ -96,11 +100,11 @@ function buildSequence(rng: Rng, cfg: Config, mode: Mode): number[] {
 export function generate(
   difficulty: Difficulty,
   level: ProfileLevel,
-  _classLevel?: unknown,
+  classLevel?: ClassLevel,
   seed: number = freshSeed(),
 ): LevelData<Payload, number> {
   const rng = createRng(seed ^ 0x5eed ^ (difficulty * 7919) ^ (level === 'L0' ? 17 : 31));
-  const cfg = configFor(difficulty, level);
+  const cfg = configFor(difficulty, level, classLevel);
   const rounds: Round<Payload, number>[] = [];
   // суміш видів відома наперед і перемішана, а не випадкова щоразу
   const modes = shuffleWith([...cfg.always, ...shuffleWith(cfg.extra, rng).slice(0, ROUNDS - cfg.always.length)], rng);
@@ -114,19 +118,20 @@ export function generate(
     const hidden = sequence.length - 1;
     rounds.push({
       id: `r${i}`,
-      payload: { sequence, hidden },
+      payload: { sequence, hidden, top: Math.max(cfg.max, sequence[hidden]) },
       answer: sequence[hidden],
     });
   }
   return { difficulty, rounds };
 }
 
+/** Ряд завжди в один рядок: на вузькому екрані картки вужчають, а не переносяться. */
 const cardStyle: CSSProperties = {
-  minWidth: 56,
-  padding: '10px 14px',
+  flex: '0 1 64px',
+  minWidth: 0,
+  padding: '10px 0',
   textAlign: 'center',
   fontWeight: 800,
-  fontSize: 28,
   fontFamily: 'var(--font-round)',
   border: '1px solid var(--c-line)',
   borderRadius: 14,
@@ -141,27 +146,30 @@ const hiddenCardStyle: CSSProperties = {
   border: '1.5px dashed var(--c-primary)',
 };
 
+/** Варіанти відповіді: поруч із правильною, але не більші за межу рівня. */
+export function optionsFor({ sequence, hidden, top }: Payload): number[] {
+  const lastDiff = hidden > 0 ? Math.abs(sequence[hidden] - sequence[hidden - 1]) : 1;
+  return numberDecoys(sequence[hidden], 4, Math.max(3, lastDiff * 2), 0, top);
+}
+
 function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, number>) {
   const { sequence, hidden } = round.payload;
   const answer = round.answer;
   // numberDecoys() кличе Math.random() — рахуємо один раз на round.id, щоб варіанти
   // не тасувались заново при кожному ре-рендері (напр. після невірної відповіді).
-  const options = useMemo(() => {
-    const lastDiff = hidden > 0 ? Math.abs(sequence[hidden] - sequence[hidden - 1]) : 1;
-    const spread = Math.max(3, lastDiff * 2);
-    return numberDecoys(answer, 4, spread, 0).map((v) => ({ value: v }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const options = useMemo(() => optionsFor(round.payload).map((v) => ({ value: v })), [round.id]);
 
   return (
     <>
       <PromptCard question="Продовж ряд: яке число наступне?" answerState={answerState}>
         <div
+          data-testid="sequence-row"
           style={{
             display: 'flex',
-            flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: 10,
+            gap: 6,
+            fontSize: sequence.length > 4 ? 22 : 28,
             margin: '8px auto',
             maxWidth: 340,
           }}
