@@ -43,7 +43,7 @@ function genPair(op: Op, cfg: Cfg): { a: number; b: number } {
     const b = randInt(cfg.min, bMax);
     return { a, b };
   }
-  // віднімання: b <= a, щоб результат був невід'ємний
+  // віднімання: b <= a, щоб результат був невідʼємний
   const b = randInt(cfg.min, a);
   return { a, b };
 }
@@ -130,8 +130,9 @@ function genClassPair(classLevel: ClassLevel, difficulty: Difficulty): { a: numb
   let a = 0;
   let b = 0;
   for (let attempt = 0; attempt < 100; attempt++) {
-    a = randInt(minA, maxA);
-    b = op === '+' ? randInt(minB, maxBUpper) : randInt(minB, Math.min(a, maxBUpper));
+    // сума теж у межах обрію класу (2 клас — до 100)
+    a = randInt(minA, op === '+' ? maxA - minB : maxA);
+    b = randInt(minB, Math.min(op === '+' ? cfg.maxValue - a : a, maxBUpper));
     const digitCount = Math.max(String(a).length, String(b).length);
     const carryCheck = hasCarry(a, b, op, digitCount);
     if (cfg.withCarry ? carryCheck : !carryCheck) break;

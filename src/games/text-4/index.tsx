@@ -130,13 +130,13 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
 }
 
 /** Тап по пунктах плану в правильному порядку; не те — хитається. */
-function OrderBoard({ parts, answer, disabled, onDone }: { parts: string[]; answer: string; disabled: boolean; onDone: (v: string) => void }) {
+function OrderBoard({ parts, answer, disabled, onDone, onMistake }: { parts: string[]; answer: string; disabled: boolean; onDone: (v: string) => void; onMistake: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
   const tap = (s: string) => {
     if (disabled || picked.includes(s)) return;
     const nx = [...picked, s];
-    if (!(answer + PLAN_SEP).startsWith(nx.join(PLAN_SEP) + PLAN_SEP)) { setShake(s); window.setTimeout(() => setShake(null), 400); return; }
+    if (!(answer + PLAN_SEP).startsWith(nx.join(PLAN_SEP) + PLAN_SEP)) { onMistake(); setShake(s); window.setTimeout(() => setShake(null), 400); return; }
     setPicked(nx);
     if (nx.length === parts.length) window.setTimeout(() => onDone(nx.join(PLAN_SEP)), 300);
   };
@@ -162,7 +162,7 @@ const PHRASES = {
   plan: { key: 'p_t4_plan', text: 'Розклади пункти плану по порядку.' },
 } as const;
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
+function Component({ round, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
   const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
@@ -173,7 +173,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <PromptCard question={`«${p.title}». ${phrase.text}`} answerState={answerState} say={say} sayKey={round.id}>
           <div style={textStyle}>{p.text}</div>
         </PromptCard>
-        <OrderBoard key={round.id} parts={p.parts} answer={String(round.answer)} disabled={disabled} onDone={onAnswer} />
+        <OrderBoard key={round.id} parts={p.parts} answer={String(round.answer)} disabled={disabled} onDone={onAnswer} onMistake={onMistake} />
       </>
     );
   }
@@ -181,8 +181,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   return (
     <>
       <PromptCard question={question} answerState={answerState} say={say} sayKey={round.id}>
-        {p.mode === 'links' && <div style={{ ...textStyle, fontSize: 18 }}>{p.s1} {p.s2}</div>}
-        {(p.mode === 'idea' || p.mode === 'hero' || p.mode === 'after') && <div style={textStyle}>{p.text}</div>}
+        {p.mode === 'links' ? <div style={{ ...textStyle, fontSize: 18 }}>{p.s1} {p.s2}</div>
+          : p.mode !== 'comma' ? <div style={textStyle}>{p.text}</div> : null}
       </PromptCard>
       <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 16, fontWeight: 800 }}>{o}</span> }))}
         correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={1} />

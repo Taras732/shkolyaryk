@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, ProfileLevel } from '../types';
 import { usePreschool } from '../shared/preschool';
 import { KidsMaze, KID_PAIRS, type KidP } from './kids';
-import { Task, boardLevel, pickOne, useFinish, type Answer } from '../puzzles/shared';
-import { E, N, S, SIZE, W, generate, step, type Dir } from './core';
+import { StuckHelp, Task, boardLevel, pickOne, useFinish, type Answer } from '../puzzles/shared';
+import { E, N, S, SIZE, W, generate, pathLength, step, type Dir } from './core';
 
 const HEROES = [
   ['🐭', '🧀'],
@@ -36,13 +36,17 @@ function Component(props: GameComponentProps<P, Answer>) {
 function SchoolMaze({ round, onAnswer }: GameComponentProps<P, Answer>) {
   const { n, walls, hero, goal } = round.payload;
   const [pos, setPos] = useState(0);
+  const [moves, setMoves] = useState(0);
+  const need = useMemo(() => pathLength(walls, n), [walls, n]);
   const done = pos === n * n - 1;
   useFinish(done, onAnswer);
   const go = (d: Dir) => {
-    if (!done) setPos((p) => step(walls, n, p, d));
+    if (done) return;
+    setPos((p) => step(walls, n, p, d));
+    if (step(walls, n, pos, d) !== pos) setMoves((k) => k + 1); // у стіну — не хід
   };
 
-  // стрілки клавіатури — для планшета з клавіатурою і комп'ютера
+  // стрілки клавіатури — для планшета з клавіатурою і компʼютера
   useEffect(() => {
     const keys: Record<string, Dir> = { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' };
     const h = (e: KeyboardEvent) => {
@@ -59,7 +63,7 @@ function SchoolMaze({ round, onAnswer }: GameComponentProps<P, Answer>) {
   return (
     <>
       <Task text={`Проведи ${hero} до ${goal}`} sub="Стрілками внизу або торкнись сусідньої клітинки" done={done} doneText={`Смакота! ${hero}${goal} 🎉`} />
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, maxWidth: 360, margin: '0 auto', background: 'var(--c-card)', border: line }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, width: '100%', maxWidth: 480, margin: '0 auto', background: 'var(--c-card)', border: line }}>
         {walls.map((w, i) => {
           // клітинка поруч із героєм: у який бік від героя вона лежить
           const fromHero = [pos - n, pos + 1, pos + n, pos - 1].indexOf(i);
@@ -94,6 +98,7 @@ function SchoolMaze({ round, onAnswer }: GameComponentProps<P, Answer>) {
         <button className="g-btn soft" style={{ padding: 12 }} aria-label="Вниз" onClick={() => go('down')}>⬇️</button>
         <button className="g-btn soft" style={{ padding: 12 }} aria-label="Праворуч" onClick={() => go('right')}>➡️</button>
       </div>
+      <StuckHelp done={done} moves={moves} need={need} />
     </>
   );
 }

@@ -217,8 +217,8 @@ const numberLine: GameDefinition<Payload, Answer> = {
       return { steps: [`Від хатинки: ${p.row.slice(0, k + 1).map((e, i) => `${ORD[ANIMALS[e].g][i]} ${e}`).join(', ')}.`, `${a.name[0].toUpperCase()}${a.name.slice(1)} — ${ORD[a.g][k]}.`] };
     }
     return p.n % 2 === 0
-      ? { steps: [`${p.n} фішок стали парами — кожна має пару.`, `${p.n} — парне.`] }
-      : { steps: [`${p.n} фішок: одна лишилась без пари.`, `${p.n} — непарне.`] };
+      ? { steps: [`${p.n} ${p.n < 5 ? 'фішки' : 'фішок'} стали парами — кожна має пару.`, `${p.n} — парне.`] }
+      : { steps: [`${p.n} ${p.n < 5 ? 'фішки' : 'фішок'}: одна лишилась без пари.`, `${p.n} — непарне.`] };
   },
   generate,
   Component,

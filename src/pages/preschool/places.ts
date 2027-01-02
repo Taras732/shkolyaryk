@@ -1,6 +1,6 @@
 /**
  * Місця дошкілля (рішення 08.10.2026, `Школярик/01_Discovery/Scope_Development_by_Age.md`).
- * Назви — робочий варіант «Місця на карті»; фінал обирають з сім'єю.
+ * Назви — робочий варіант «Місця на карті»; фінал обирають з сімʼєю.
  * Ігри — наявні, розкладені по місцях; стежки зі станціями прийдуть наступним кроком.
  */
 export interface Place {
@@ -21,8 +21,8 @@ export interface Place {
 
 export const PLACES: Place[] = [
   { id: 'island', title: 'Острів Слів', image: '/places/letters.webp', emoji: '🔤', bg: '#FFE9D6', hello: 'Шукаймо загублені слова!', games: ['uk-letters', 'letters-find', 'uk-syllables', 'syllable-words', 'syllable-build'], en: ['en-topics', 'en-build', 'letters-find-en'] },
-  { id: 'mountain', title: 'Лічильна Гора', image: '/places/numbers.webp', emoji: '🔢', bg: '#EDE7FF', hello: 'Рахуймо, хто вище!', games: ['counting', 'recognize-digit', 'compare', 'addition'] },
-  { id: 'forest', title: 'Ліс Загадок', image: '/places/pictures.webp', emoji: '🧩', bg: '#FFF1C9', hello: 'Тут живуть загадки!', games: ['pic-puzzle', 'colors-find', 'shapes', 'sorting-game', 'pz-sort', 'logic-sequences', 'memory-associations', 'pz-maze', 'heavy-kids'] },
+  { id: 'mountain', title: 'Лічильна Гора', image: '/places/numbers.webp', emoji: '🔢', bg: '#EDE7FF', hello: 'Рахуймо, хто вище!', games: ['counting', 'recognize-digit', 'compare', 'addition', 'shop-coins', 'clock-set'] },
+  { id: 'forest', title: 'Ліс Загадок', image: '/places/pictures.webp', emoji: '🧩', bg: '#FFF1C9', hello: 'Тут живуть загадки!', games: ['pic-puzzle', 'colors-find', 'shapes', 'sorting-game', 'pz-sort', 'logic-sequences', 'memory-associations', 'pz-maze', 'heavy-kids', 'mirror', 'traffic'] },
   { id: 'cave', title: 'Печера Скарбів', image: '/places/memory.webp', emoji: '💎', bg: '#FFE3F2', hello: 'Знайдемо скарби?', games: ['odd-one-out', 'find-shadow', 'memory-pairs', 'whats-changed', 'tap-the-dot'] },
   { id: 'garden', title: 'Чарівний Сад', image: '/places/world.webp', emoji: '🌳', bg: '#DFF7E6', hello: 'Подивимось, що росте!', games: ['animals-habitat', 'plant-grow', 'seasons-weather', 'dress-weather', 'water-states', 'gears'] },
   { id: 'meadow', title: 'Музична Поляна', emoji: '🎵', bg: '#E0F2FE', hello: 'Послухаймо, хто співає!', games: ['animal-sounds', 'xylophone-repeat'] },

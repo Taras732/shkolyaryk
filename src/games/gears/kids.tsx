@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { sayUk } from '../shared/uk-audio';
 import { SceneTask } from '../shared/count-ui';
 
 /**
- * Дошкілля (10.10.2026, після рев'ю Тараса: «ідея класна, реалізації немає»): намальовані шестерні, що справді крутяться.
+ * Дошкілля (10.10.2026, після ревʼю Тараса: «ідея класна, реалізації немає»): намальовані шестерні, що справді крутяться.
  * Перша крутиться (стрілка показує куди) — «куди крутитиметься остання?», відповідь — велика стрілка ↻ / ↺.
  * Після відповіді вся передача оживає й показує правду. На першому раунді друг пояснює правило.
  * Рівні: 2 → 3 → 4–5 шестерень, різних розмірів.
@@ -61,7 +61,18 @@ export function KidsGears({ round, disabled, answerState, onAnswer }: GameCompon
   const { sizes, firstCw } = round.payload;
   const [spin, setSpin] = useState(false);
   useEffect(() => { setSpin(false); }, [round.id]);
-  useEffect(() => { if (answerState !== 'idle') setSpin(true); }, [answerState]);
+  // правильну відповідь віддаємо після того, як передача покрутиться; після помилки — знову стоїть
+  const [picked, setPicked] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { setSpin(answerState !== 'idle'); }, [answerState]);
+  const pick = (v: string) => {
+    if (disabled || picked) return;
+    if (v !== round.answer) { onAnswer(v); return; }
+    setPicked(true);
+    setSpin(true);
+    timer.current = window.setTimeout(() => onAnswer(v), 2000);
+  };
   const say = (again?: boolean) => {
     if (round.id === 'r0' && !again) sayUk('gears.rule', 'Зубчики штовхають сусіда — тому він крутиться в інший бік. Куди крутитиметься остання?');
     else sayUk('gears.q', 'Куди крутитиметься остання?');
@@ -100,9 +111,9 @@ export function KidsGears({ round, disabled, answerState, onAnswer }: GameCompon
         </svg>
         <div style={{ display: 'flex', gap: 18 }}>
           {[CW, CCW].map((v) => {
-            const right = answerState === 'correct' && v === round.answer;
+            const right = picked && v === round.answer;
             return (
-              <motion.button key={v} type="button" aria-label={v === CW ? 'за годинниковою' : 'проти годинникової'} disabled={disabled} whileTap={{ scale: 0.9 }} onClick={() => !disabled && onAnswer(v)}
+              <motion.button key={v} type="button" aria-label={v === CW ? 'за годинниковою' : 'проти годинникової'} disabled={disabled || picked} whileTap={{ scale: 0.9 }} onClick={() => pick(v)}
                 style={{ width: 96, height: 96, border: 0, borderRadius: 28, background: right ? '#DCF7E3' : '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer',
                   boxShadow: right ? '0 0 0 5px #22C55E, 0 6px 0 #9FDDB0' : '0 6px 0 #F1E3CF' }}>
                 <Arrow cw={v === CW} size={58} />

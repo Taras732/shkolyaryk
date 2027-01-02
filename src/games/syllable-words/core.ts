@@ -1,3 +1,4 @@
+import type { Difficulty } from '../types';
 import { SYL_WORDS, type WordEntry } from '../syllable-build/core';
 
 /**
@@ -24,7 +25,10 @@ function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
   return out;
 }
 
-export function buildSession(rng: Rng = Math.random, pool: WordEntry[] = SYL_WORDS): Step[] {
+/** Скільки картинок на вибір у перевірці: 1 — дві, 2 — три, 3 — чотири. */
+export const optionsFor = (d: Difficulty): number => d + 1;
+
+export function buildSession(d: Difficulty, rng: Rng = Math.random, pool: WordEntry[] = SYL_WORDS): Step[] {
   const words = shuffle(pool, rng).slice(0, SLIDES);
   const last = words[words.length - 1];
   let order = shuffle(words, rng);
@@ -32,7 +36,7 @@ export function buildSession(rng: Rng = Math.random, pool: WordEntry[] = SYL_WOR
   const finds = order.slice(0, FINDS).map((w) => ({
     kind: 'find' as const,
     word: w,
-    options: shuffle([w, ...shuffle(pool.filter((o) => o.word !== w.word && o.emoji !== w.emoji), rng).slice(0, 2)], rng),
+    options: shuffle([w, ...shuffle(pool.filter((o) => o.word !== w.word && o.emoji !== w.emoji), rng).slice(0, optionsFor(d) - 1)], rng),
   }));
   return [...words.map((w) => ({ kind: 'slide' as const, word: w })), ...finds];
 }

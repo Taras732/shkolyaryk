@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
-import { DISKS, canMove, isSolved, minMoves, move, start } from './core';
+import type { Move } from '../puzzles/search';
+import { StuckHelp, Task, TipFinger, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { DISKS, canMove, hint, isSolved, minMoves, move, start } from './core';
 
 const DISK_COLORS = ['#F87171', '#FB923C', '#FACC15', '#4ADE80', '#60A5FA', '#A78BFA'];
+const colorOf = (size: number) => DISK_COLORS[(size - 1) % DISK_COLORS.length];
+/** Низ кільця номер `k` на паличці: кільце 22 px і проміжок 2 px, перше лежить на висоті 6 px. */
+const diskBottom = (k: number) => 6 + k * 24;
 
 function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer>) {
   const { n } = round.payload;
@@ -11,11 +15,17 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
   const [sel, setSel] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const [warn, setWarn] = useState(false);
+  const [tip, setTip] = useState<Move | null>(null);
   const done = isSolved(p, n);
   useFinish(done, onAnswer);
+  /** Палець спершу там, звідки взяти; кільце взято — там, куди покласти. */
+  const finger = tip?.[sel === null ? 0 : 1];
+  const tipSize = tip ? p[tip[0]][p[tip[0]].length - 1] : 0;
+  const diskLook = (size: number) => ({ width: `${25 + (size / n) * 70}%`, height: 22, borderRadius: 11 });
 
   const tap = (i: number) => {
     if (done) return;
+    if (i !== tip?.[0]) setTip(null); // хід за підказкою зроблено або дитина пішла своїм шляхом
     if (sel === null) return p[i].length ? setSel(i) : undefined;
     if (canMove(p, sel, i)) {
       setP(move(p, sel, i));
@@ -29,7 +39,7 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
     <>
       <Task
         text={`Переклади вежу на праву паличку`}
-        sub={`Торкнись палички, звідки взяти верхнє кільце, потім — куди покласти. Велике на мале не можна. Ходів: ${moves} (найменше — ${minMoves(n)})`}
+        sub={`Торкнись палички, потім іншої. Велике на мале не можна. Ходів: ${moves} (найменше — ${minMoves(n)})`}
         done={done}
         doneText={`Вежа на місці! Ходів: ${moves} 🎉`}
       />
@@ -48,24 +58,26 @@ function Component({ round, onAnswer }: GameComponentProps<{ n: number }, Answer
               {peg.map((size, k) => (
                 <div
                   key={k}
+                  className={tip?.[0] === i && k === peg.length - 1 ? 'tip-from' : undefined}
                   style={{
-                    width: `${25 + (size / n) * 70}%`,
-                    height: 22,
-                    borderRadius: 11,
-                    background: DISK_COLORS[(size - 1) % DISK_COLORS.length],
+                    ...diskLook(size),
+                    background: colorOf(size),
                     transform: sel === i && k === peg.length - 1 ? 'translateY(-10px)' : 'none',
                     transition: 'transform .15s',
                   }}
                 />
               ))}
+              {tip?.[1] === i && <div className="tip-to" style={{ ...diskLook(tipSize), background: `linear-gradient(${colorOf(tipSize)}66 0 0), #fff` }} />}
             </div>
+            {finger === i && <TipFinger bottom={diskBottom(peg.length + (sel === null ? 0 : 1)) + 4} size={34} down />}
           </button>
         ))}
       </div>
       {warn && <div style={{ textAlign: 'center', marginTop: 10, fontWeight: 800, color: 'var(--c-warn-ink)' }}>Велике кільце на мале класти не можна</div>}
-      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setP(start(n)); setMoves(0); setSel(null); }}>
+      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setP(start(n)); setMoves(0); setSel(null); setTip(null); setWarn(false); }}>
         ↺ Почати спочатку
       </button>
+      <StuckHelp done={done} moves={moves} need={minMoves(n)} onHint={() => { setSel(null); setTip(hint(p)); }} />
     </>
   );
 }

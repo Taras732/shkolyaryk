@@ -1,7 +1,9 @@
+import { Capacitor } from '@capacitor/core';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Welcome from '@/pages/Welcome';
-import Auth from '@/pages/Auth';
+import ResetPassword from '@/pages/ResetPassword';
+import Privacy from '@/pages/Privacy';
 import Onboarding from '@/pages/Onboarding';
 import RoleSelect from '@/pages/RoleSelect';
 import Hub from '@/pages/Hub';
@@ -23,7 +25,7 @@ const PetsGallery = lazy(() => import('./pages/dev/PetsGallery'));
 const PlacePage = lazy(() => import('./pages/preschool/PlacePage'));
 // панель розробника — у vite dev і на дев-стенді (shkolyaryk-dev); на проді не показується
 const DEV_HOST = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|shkolyaryk-dev\.)/.test(window.location.hostname);
-const DevNav = import.meta.env.DEV || DEV_HOST ? lazy(() => import('./components/DevNav')) : null;
+const DevNav = import.meta.env.DEV || (DEV_HOST && !Capacitor.isNativePlatform()) ? lazy(() => import('./components/DevNav')) : null;
 import { runFamilySync } from '@/school/family-sync-run';
 
 // Легасі-сторінки (Welcome/Auth/Onboarding/...) поки в телефонній рамці.
@@ -38,19 +40,23 @@ function WebShell({ children }: { children: ReactNode }) {
 
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initialize);
-
   const hasSession = useAuthStore((state) => !!state.session);
 
-  // прогрес дітей між пристроями сім'ї: щойно з'явилась сесія (токен для воркера є лише з нею)
-  // і коли застосунок знову стає видимим
+  // прогрес дітей між пристроями сімʼї: щойно зʼявилась сесія (старт, вхід) — токен
+  // для воркера є лише з нею; і коли застосунок знову стає видимим чи зʼявляється мережа
   useEffect(() => {
     if (hasSession) void runFamilySync();
   }, [hasSession]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && void runFamilySync();
+    const onOnline = () => void runFamilySync();
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,7 +72,10 @@ export default function App() {
         <Route path="/" element={<WebShell><Start /></WebShell>} />
         <Route path="/old/welcome" element={<PhoneFrame><Welcome /></PhoneFrame>} />
         <Route path="/welcome" element={<Navigate to="/" replace />} />
-        <Route path="/auth" element={<PhoneFrame><Auth /></PhoneFrame>} />
+        {/* гостей немає: старий /auth веде на вхід поштою */}
+        <Route path="/auth" element={<Navigate to="/?sheet=mail" replace />} />
+        <Route path="/reset-password" element={<WebShell><ResetPassword /></WebShell>} />
+        <Route path="/privacy" element={<WebShell><Privacy /></WebShell>} />
         <Route path="/role" element={<Navigate to="/" replace />} />
         <Route path="/old/role" element={<PhoneFrame><RoleSelect /></PhoneFrame>} />
         <Route path="/onboarding" element={<WebShell><Start /></WebShell>} />

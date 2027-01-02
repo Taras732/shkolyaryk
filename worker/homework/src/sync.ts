@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readDeleted } from './erased';
 
 /**
  * Синхронізація прогресу між пристроями сім'ї. Доступ — токен акаунта Supabase.
@@ -32,28 +33,46 @@ export interface SyncDoc {
   states: Record<string, Record<string, { data: string; at: number }>>;
   /** Старий спільний документ уже влито (один раз). */
   legacy?: boolean;
+  /** Id видалених дітей: пристрої, побачивши їх тут, стирають дитину в себе. Немає — нікого не видаляли. */
+  deleted?: string[];
+}
+
+/** Документ без видалених дітей. Сам список лишається в документі. */
+function withoutDeleted(doc: SyncDoc, deleted: string[]): SyncDoc {
+  const gone = new Set([...(doc.deleted ?? []), ...deleted]);
+  if (gone.size === 0) return doc;
+  return {
+    ...doc,
+    profiles: doc.profiles.filter((p) => !gone.has(p.id)),
+    states: Object.fromEntries(Object.entries(doc.states).filter(([id]) => !gone.has(id))),
+    deleted: [...gone],
+  };
 }
 
 export async function readDoc(env: SyncEnv, account: string): Promise<SyncDoc> {
-  const own = (await env.REPORTS.get(keyOf(account), 'json')) as SyncDoc | null;
+  const [own, marked] = await Promise.all([env.REPORTS.get(keyOf(account), 'json') as Promise<SyncDoc | null>, readDeleted(env, account)]);
+  const deleted = [...(own?.deleted ?? []), ...marked];
   // одноразова міграція: старий спільний документ дістається лише вказаному акаунту, старий ключ лишається.
   // Власний документ міг зʼявитись раніше, ніж вписали змінну: тоді старе вливаємо під нього (свіжіше перемагає).
   if (!own?.legacy && env.LEGACY_FAMILY_ACCOUNT && env.LEGACY_FAMILY_ACCOUNT === account) {
     const old = (await env.REPORTS.get(LEGACY_KEY, 'json')) as SyncDoc | null;
-    if (old) return { ...(own ? mergeDoc(old, own) : old), legacy: true };
+    if (old) return withoutDeleted({ ...(own ? mergeDoc(old, own) : old), legacy: true }, deleted);
   }
-  return own ?? { profiles: [], states: {} };
+  return withoutDeleted(own ?? { profiles: [], states: {} }, deleted);
 }
 
 export function mergeDoc(doc: SyncDoc, body: z.infer<typeof SyncBody>): SyncDoc {
+  const gone = new Set(doc.deleted ?? []);
   const profiles = [...doc.profiles];
   for (const p of body.profiles ?? []) {
+    if (gone.has(p.id)) continue;
     const i = profiles.findIndex((x) => x.id === p.id);
     if (i === -1) profiles.push(p);
     else profiles[i] = { ...profiles[i], ...p };
   }
   const states: SyncDoc['states'] = { ...doc.states };
   for (const [pid, blocks] of Object.entries(body.states)) {
+    if (gone.has(pid)) continue;
     const cur = { ...(states[pid] ?? {}) };
     for (const [k, b] of Object.entries(blocks)) if (!cur[k] || b.at > cur[k].at) cur[k] = b;
     states[pid] = cur;
@@ -65,4 +84,20 @@ export async function sync(env: SyncEnv, account: string, body: z.infer<typeof S
   const merged = mergeDoc(await readDoc(env, account), body);
   await env.REPORTS.put(keyOf(account), JSON.stringify(merged));
   return merged;
+}
+
+/** Ключі з документами акаунта: власний і, якщо старий спільний документ належить цьому акаунту, ще й він. */
+export const syncKeys = (env: SyncEnv, account: string): string[] => [
+  keyOf(account),
+  ...(env.LEGACY_FAMILY_ACCOUNT && env.LEGACY_FAMILY_ACCOUNT === account ? [LEGACY_KEY] : []),
+];
+
+/** Прибрати видалених дітей з документів акаунта. Без змін — не пишемо, щоб не зачепити свіжий прогрес решти. */
+export async function eraseFromDocs(env: SyncEnv, account: string, deleted: string[]): Promise<void> {
+  for (const key of syncKeys(env, account)) {
+    const doc = (await env.REPORTS.get(key, 'json')) as SyncDoc | null;
+    if (!doc) continue;
+    const next = JSON.stringify(withoutDeleted(doc, deleted));
+    if (next !== JSON.stringify(doc)) await env.REPORTS.put(key, next);
+  }
 }

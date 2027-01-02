@@ -190,14 +190,13 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   return (
     <>
       <PromptCard question={p.q} answerState={answerState} say={say} sayKey={round.id}>
-        {p.segs && (
+        {p.segs ? (
           <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: 1, textAlign: 'center' }}>
             {p.segs.map((s, i) => (
               <span key={i} style={s.hi ? { background: '#FEF08A', borderRadius: 6, padding: '0 3px', borderBottom: '3px solid #CA8A04' } : undefined}>{s.t}</span>
             ))}
           </div>
-        )}
-        {p.big && <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: 2, textAlign: 'center' }}>{p.big}</div>}
+        ) : p.big ? <div style={{ fontSize: 'min(32px, 6vw)', overflowWrap: 'anywhere', fontWeight: 900, letterSpacing: 'min(2px, 0.3vw)', textAlign: 'center' }}>{p.big}</div> : null}
       </PromptCard>
       <ChoiceGrid options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 20, fontWeight: 800 }}>{o}</span> }))}
         correct={round.answer} disabled={disabled} answerState={answerState} onPick={onAnswer} columns={p.cols} />

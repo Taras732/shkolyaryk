@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { ChoiceGrid } from '@/games/shared/ui';
+import ExitDialog from '@/games/shared/ExitDialog';
 import type { AnswerState, GradeBand } from '@/games/types';
 import {
   advance,
@@ -56,7 +57,7 @@ function VisualView({ visual }: { visual: RuleVisual }) {
 
 /**
  * Пояснення помилки. Свідомо ПЕРЕВЕРНУТО акцент (фідбек Тараса): для дитини
- * червоний докір «ось що ти зробив не так» домінує й запам'ятовується сильніше
+ * червоний докір «ось що ти зробив не так» домінує й запамʼятовується сильніше
  * за правильну відповідь. Тому:
  *  1) тепла growth-фраза зверху (помилятися — нормально);
  *  2) ГОЛОВНЕ й велике — зелене «як правильно» (correctTail / доказ / правило);
@@ -127,6 +128,7 @@ interface Props {
 }
 
 export default function RuleLesson({ def, band, mastery = 0, seed, onExit, onDone, onReplay }: Props) {
+  const [leaving, setLeaving] = useState(false);
   const [state, dispatch] = useReducer(
     (s: LessonState, ev: Parameters<typeof advance>[1]) => advance(s, ev),
     undefined,
@@ -174,7 +176,7 @@ export default function RuleLesson({ def, band, mastery = 0, seed, onExit, onDon
         className="g-iconbtn"
         aria-label="Вийти"
         onClick={() => {
-          if (window.confirm('Вийти з уроку? Прогрес не збережеться.')) onExit();
+          setLeaving(true);
         }}
       >
         ✕
@@ -184,6 +186,7 @@ export default function RuleLesson({ def, band, mastery = 0, seed, onExit, onDon
       </div>
       <div className="g-count">{Math.min(done + 1, total)}/{total}</div>
       <div className="g-diffbadge">Правило</div>
+      {leaving && <ExitDialog onStay={() => setLeaving(false)} onLeave={onExit} />}
     </div>
   );
 

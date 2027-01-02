@@ -101,7 +101,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   return (
     <>
-      <PromptCard question="Порахуй стовпчиком" answerState={answerState}>
+      <PromptCard peek={false} question="Порахуй стовпчиком" answerState={answerState}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '8px auto' }}>
           <DigitRow text={String(a)} digitCount={digitCount} />
           <DigitRow text={String(b)} digitCount={digitCount} prefix={op} />
@@ -119,8 +119,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
           textAlign: 'center',
           fontSize: 14,
           fontWeight: 700,
-          minHeight: 20,
-          margin: '2px 0 12px',
+          minHeight: 18,
+          margin: '0 0 6px',
           color: revealColor,
         }}
       >

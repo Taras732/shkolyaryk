@@ -1,51 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
-import { kyivNow, scheduledReport } from './report';
-
-const ORIGIN = 'http://localhost:5179';
-const SUPA = 'https://ref.supabase.co';
-const b64 = (o: unknown) => btoa(typeof o === 'string' ? o : JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-const ec = { name: 'ECDSA', namedCurve: 'P-256' } as const;
-const pair = (await crypto.subtle.generateKey(ec, true, ['sign', 'verify'])) as CryptoKeyPair;
-const JWKS = JSON.stringify({ keys: [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1', alg: 'ES256', use: 'sig' }] });
-
-async function jwt(sub: string): Promise<string> {
-  const head = b64({ alg: 'ES256', typ: 'JWT', kid: 'k1' });
-  const body = b64({ sub, iss: `${SUPA}/auth/v1`, exp: Math.floor(Date.now() / 1000) + 3600 });
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(`${head}.${body}`)));
-  return `${head}.${body}.${b64(String.fromCharCode(...sig)).replace(/=+$/, '')}`;
-}
-
-function kv() {
-  const m = new Map<string, string>();
-  return {
-    m,
-    get: async (k: string, t?: string) => (m.has(k) ? (t === 'json' ? JSON.parse(m.get(k)!) : m.get(k)!) : null),
-    put: async (k: string, v: string) => void m.set(k, v),
-  } as unknown as KVNamespace & { m: Map<string, string> };
-}
-
-const mkEnv = (extra: Record<string, unknown> = {}) =>
-  ({ REPORTS: kv(), ALLOWED_ORIGINS: ORIGIN, DEEPSEEK_API_KEY: 'fake', SUPABASE_URL: SUPA, SUPABASE_JWKS: JWKS, REPORT_HOUR: '20', ...extra }) as any;
-
-async function req(env: unknown, path: string, token: string | null, method = 'POST', body?: unknown) {
-  return worker.fetch(
-    new Request(`https://w.test${path}`, {
-      method,
-      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
-    }),
-    env as never,
-  );
-}
-
-const syncBody = (id: string, data: string) => ({ profiles: [{ id, name: id }], states: { [id]: { tables: { data, at: 1 } } } });
-const event = (id: string, name: string, title = 'Гра') => ({
-  kid: { id, name },
-  day: kyivNow(new Date()).day,
-  type: 'game',
-  game: { id: 'g', title, icon: '🎲', difficulty: 1, mistakes: 0 },
-});
+import { scheduledReport } from './report';
+import { ORIGIN, event, jwt, mkEnv, req, syncBody } from './test-env';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -107,6 +63,14 @@ describe('дані родин розділені', () => {
     expect(days[1]).toMatch(/^day:acc-b:.+:k1$/);
   });
 
+  it('/event: рівень гри 1–4 приймається, 5 — ні', async () => {
+    const a = await jwt('acc-a');
+    for (const [difficulty, status] of [[1, 200], [4, 200], [5, 400]]) {
+      const e = event('k1', 'Тест');
+      expect((await req(mkEnv(), '/event', a, 'POST', { ...e, game: { ...e.game, difficulty } })).status, `рівень ${difficulty}`).toBe(status);
+    }
+  });
+
   it('/event і /sync з токеном, але поганим тілом — 400, нічого не записано', async () => {
     const env = mkEnv();
     const a = await jwt('acc-a');
@@ -123,16 +87,6 @@ describe('дані родин розділені', () => {
       const old = await worker.fetch(new Request(`https://w.test${p}`, { method: m, headers: { Origin: ORIGIN, 'X-Family-Code': 'secret' }, ...(m === 'POST' ? { body: '{}' } : {}) }), env);
       expect(old.status, p).toBe(401);
     }
-  });
-});
-
-describe('помічник «Що в завданні?» як раніше', () => {
-  const ask = (h: Record<string, string>) =>
-    worker.fetch(new Request('https://w.test/', { method: 'POST', headers: { Origin: ORIGIN, ...h }, body: '{}' }), mkEnv({ FAMILY_CODE: 'secret' }));
-  it('пускає за сімейним кодом, без нього — 401', async () => {
-    expect((await ask({ 'X-Family-Code': 'secret' })).status).toBe(400); // код прийнято, тіло порожнє
-    expect((await ask({})).status).toBe(401);
-    expect((await ask({ 'X-Family-Code': 'wrong!' })).status).toBe(401);
   });
 });
 

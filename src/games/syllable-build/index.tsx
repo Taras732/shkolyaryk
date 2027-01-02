@@ -1,11 +1,14 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
+import { Pic } from '../shared/pic';
 import { PictureCard, TaskBubble, useBoardProgress } from '../shared/preschool';
+import { TipFinger } from '../puzzles/shared';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { ROUNDS, buildByLength, nextLength, type Task } from './core';
+import { ROUNDS, buildByLength, lengthFor, nextLength, type Task } from './core';
 
 /**
  * «Склади слово» (переробка 09.10.2026): картинка, слово звучить; внизу перемішані плитки —
@@ -43,20 +46,21 @@ function load(id: string): SbProgress {
 }
 function save(id: string, p: SbProgress) {
   try {
-    localStorage.setItem(keyFor(id), JSON.stringify(p));
+    setChildItem(id, keyFor(id), JSON.stringify(p));
   } catch {
     // без памʼяті — почнемо з 3 букв
   }
 }
 
-function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
+function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
   const profileId = useProfileStore((st) => st.activeProfile?.id) ?? 'guest';
   const [, setProg] = useState<SbProgress>(() => load(profileId));
-  const [tasks] = useState<Task[]>(() => buildByLength(load(profileId).len));
+  const [tasks] = useState<Task[]>(() => buildByLength(lengthFor(round.payload.difficulty, load(profileId).len)));
   const [missed, setMissed] = useState(false); // у цьому слові була помилка
   const [idx, setIdx] = useState(0);
   const [placed, setPlaced] = useState<number[]>([]); // індекси плиток, що вже в клітинках
   const [shake, setShake] = useState<number | null>(null);
+  const [misses, setMisses] = useState(0); // помилки на поточній букві: після другої показуємо плитку
   const [done, setDone] = useState(false);
   const task = tasks[idx];
   const report = useBoardProgress();
@@ -97,6 +101,8 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
   const parts = task.entry.parts;
   const need = parts[placed.length];
 
+  const tip = misses >= 2 ? task.tiles.findIndex((t, i) => t === need && !placed.includes(i)) : -1;
+
   const tap = (i: number) => {
     if (done || placed.includes(i)) return;
     const t = task.tiles[i];
@@ -104,12 +110,14 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
     if (t !== need) {
       setShake(i);
       setMissed(true);
+      setMisses(misses + 1);
       onMistake();
       window.setTimeout(() => setShake(null), 450);
       return;
     }
     const nx = [...placed, i];
     setPlaced(nx);
+    setMisses(0);
     if (nx.length === parts.length) window.setTimeout(() => setDone(true), 500);
   };
 
@@ -120,7 +128,7 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <TaskBubble text="Склади слово!" onSay={() => sayWord(task.entry.word)}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-          <PictureCard><span style={{ fontSize: 96, lineHeight: 1 }}>{task.entry.emoji}</span></PictureCard>
+          <PictureCard><Pic e={task.entry.emoji} size={96} /></PictureCard>
           {/* клітинки слова */}
           <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
             {parts.map((p, k) => {
@@ -146,11 +154,12 @@ function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Ans
       {/* плитки внизу */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: 10, padding: '4px 0 10px', minHeight: tileSize }}>
         {task.tiles.map((t, i) => (
-          <motion.button key={`${idx}-${i}`} type="button" onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
-            style={{ ...BIG, width: tileSize, height: tileSize, borderRadius: 24, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: t.length > 1 ? 40 : 48,
+          <motion.button key={`${idx}-${i}`} type="button" className={tip === i ? 'tip-from' : undefined} onClick={() => tap(i)} whileTap={{ scale: 0.92 }}
+            style={{ ...BIG, position: 'relative', width: tileSize, height: tileSize, borderRadius: 24, border: 0, background: '#fff', color: INK[i % INK.length], fontSize: t.length > 1 ? 40 : 48,
               boxShadow: '0 6px 0 #EED9BF', cursor: 'pointer', visibility: placed.includes(i) ? 'hidden' : 'visible',
               animation: shake === i ? 'pk-shake .4s ease' : undefined }}>
             {t}
+            {tip === i && <TipFinger bottom={-34} size={36} down={false} />}
           </motion.button>
         ))}
       </div>

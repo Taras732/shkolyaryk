@@ -45,8 +45,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   return (
     <>
-      <PromptCard question="Розв'яжи приклад" answerState={answerState}>
-        <div style={{ fontSize: 44, fontWeight: 900, color: 'var(--c-ink)', fontFamily: 'var(--font-round)' }}>
+      <PromptCard question="Розвʼяжи приклад" answerState={answerState}>
+        <div style={{ fontSize: 'min(44px, 7.6vw)', whiteSpace: 'nowrap', fontWeight: 900, color: 'var(--c-ink)', fontFamily: 'var(--font-round)' }}>
           {a} {op} {b} = ?
         </div>
       </PromptCard>
@@ -95,7 +95,7 @@ const mathExamples: GameDefinition<Payload, number> = {
   subject: 'math',
   levels: ['L0', 'L3'],
   icon: '➕',
-  description: "Розв'яжи приклад — введи відповідь.",
+  description: "Розвʼяжи приклад — введи відповідь.",
   accent: '#EEEBFF',
   // Гра спільна для L0 (лише +, межа 10) і L3 (+,−,×,÷ залежно від складності, межа 100);
   // skillIds не розрізняє рівень профілю, тож відображає складніший L3-контент.
@@ -121,7 +121,7 @@ const mathExamples: GameDefinition<Payload, number> = {
     const line = `${a} ${op} ${b} = ${correct}`;
     if (op === '+') return { steps: [line, `${a} і ще ${b} — це ${correct}.`] };
     if (op === '−') return { steps: [line, `Від ${a} забрали ${b} — лишилось ${correct}.`, `Перевір: ${correct} + ${b} = ${a}.`] };
-    if (op === '×') return { steps: [line, `${a} × ${b} — це ${b} разів по ${a}.`] };
+    if (op === '×') return { steps: [line, `${a} × ${b} — це ${b} ${b >= 2 && b <= 4 ? 'рази' : 'разів'} по ${a}.`] };
     return { steps: [line, `Бо ${correct} × ${b} = ${a}.`] };
   },
   generate,

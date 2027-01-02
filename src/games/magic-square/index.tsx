@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { randInt, shuffle } from '../shared/ui';
+import { filledStars, useBoardProgress } from '../shared/preschool';
 
 type Cell = number | null;
 
@@ -43,16 +44,30 @@ function generateSolution(): number[][] {
   return grid;
 }
 
+/** Усі 8 квадратів 3×3 з числами 1..9. */
+function allVariants(): number[][][] {
+  const out: number[][][] = [];
+  let grid = LO_SHU;
+  for (let i = 0; i < 4; i++) {
+    out.push(grid, flipHorizontal(grid));
+    grid = rotateCW(grid);
+  }
+  return out;
+}
+
 function buildPuzzle(solution: number[][], emptyCount: number): Cell[][] {
   const puzzle: Cell[][] = solution.map((row) => [...row]);
   const positions: [number, number][] = [];
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) positions.push([r, c]);
-  const shuffled = shuffle(positions);
-  for (let i = 0; i < emptyCount; i++) {
-    const [r, c] = shuffled[i];
-    puzzle[r][c] = null;
+  // гра приймає лише збережений розвʼязок, тож підказки мають задавати квадрат однозначно
+  const variants = allVariants();
+  for (;;) {
+    const hidden = shuffle(positions).slice(0, emptyCount);
+    const given = positions.filter(([r, c]) => !hidden.some(([a, b]) => a === r && b === c));
+    if (variants.filter((v) => given.every(([r, c]) => v[r][c] === solution[r][c])).length > 1) continue;
+    for (const [r, c] of hidden) puzzle[r][c] = null;
+    return puzzle;
   }
-  return puzzle;
 }
 
 /** Складність → кількість порожніх клітинок. */
@@ -78,6 +93,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const [wrongCell, setWrongCell] = useState<{ r: number; c: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const doneRef = useRef(false);
+  const report = useBoardProgress();
+  useEffect(() => report(filledStars(puzzle, grid)), [puzzle, grid, report]);
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;
 
@@ -117,10 +134,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     }, 700);
   }
 
-  const cellPx = 78;
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, width: '100%' }}>
       <div
         style={{
           textAlign: 'center',
@@ -135,8 +150,9 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(3, ${cellPx}px)`,
-          gridTemplateRows: `repeat(3, ${cellPx}px)`,
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          width: '100%',
+          maxWidth: 480,
           border: '2px solid var(--c-ink)',
           borderRadius: 'var(--c-r-sm)',
           overflow: 'hidden',
@@ -156,8 +172,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
                 onClick={() => selectCell(r, c)}
                 disabled={disabled || given}
                 style={{
-                  width: cellPx,
-                  height: cellPx,
+                  width: '100%',
+                  aspectRatio: '1',
                   border: '1px solid var(--c-line)',
                   background: isWrong
                     ? '#FFE2E2'
@@ -168,7 +184,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
                         : 'var(--c-card)',
                   color: isWrong ? 'var(--c-err-ink)' : given ? 'var(--c-ink)' : 'var(--c-primary)',
                   fontFamily: 'var(--font-round)',
-                  fontSize: 28,
+                  fontSize: 44,
                   fontWeight: 800,
                   cursor: given || disabled ? 'default' : 'pointer',
                   padding: 0,

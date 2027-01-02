@@ -1,10 +1,11 @@
+import { setChildItem } from '@/utils/child-storage';
 import { localDay } from '@/school/game-log';
 
 /**
  * «Город друга» (модель «результат живе», рішення Тараса 10.10.2026): три горщики, ріст — за днями догляду,
  * а не за тапами. Раз на день: полити (вода — 1 щодня + по одній за крок «На сьогодні») і дати сонця →
  * рослина підростає на сходинку. На сходинці 2 — урожай у комору друга (ласощі для кошика).
- * Нічого не в'яне й не гине: не прийшла — рослина просто чекає.
+ * Нічого не вʼяне й не гине: не прийшла — рослина просто чекає.
  */
 export const SEEDS = [
   { id: 'sunflower', name: 'соняшник', unlockDays: 0, harvest: 'sym_sunflower', stages: ['pot_sunflower_1', 'pot_sunflower_2', 'pot_sunflower_3'] },
@@ -79,15 +80,15 @@ export function loadGarden(profileId: string): Garden {
     const v = JSON.parse(localStorage.getItem(key(profileId)) ?? 'null');
     if (v && Array.isArray(v.pots)) return { ...emptyGarden(), ...v };
   } catch {
-    // нема пам'яті — порожній город
+    // нема памʼяті — порожній город
   }
   return emptyGarden();
 }
 export function saveGarden(profileId: string, g: Garden) {
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(g));
+    setChildItem(profileId, key(profileId), JSON.stringify(g));
   } catch {
-    // без пам'яті город живе до перезавантаження
+    // без памʼяті город живе до перезавантаження
   }
 }
 /** Взяти один плід з комори (годування в кошику друга). */

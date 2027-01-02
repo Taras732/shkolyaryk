@@ -30,7 +30,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     onAnswer(v);
   };
   const scene = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', zIndex: 1 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', zIndex: 1 }}>
       <Pile n={a} e={e} img={img} white={!!preschool} />
       <span style={{ fontSize: 40, fontWeight: 900, color: '#F08A24', fontFamily: 'var(--font-round)' }}>+</span>
       <Pile n={b} e={e} img={img} white={!!preschool} />

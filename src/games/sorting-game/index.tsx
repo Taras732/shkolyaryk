@@ -47,9 +47,12 @@ const SETS: SortableSet[] = [
   { key: 'chicken', prompt: 'Як росте курча?', items: ['🥚', '🐣', '🐤', '🐓'] },
   { key: 'age', prompt: 'Від малого до великого', items: ['👶', '🧒', '👩', '👵'] },
   { key: 'day', prompt: 'Як минає день?', items: ['🌅', '☀️', '🌆', '🌙'] },
-  { key: 'seasons', prompt: 'Пори року за порядком', items: ['🌷', '☀️', '🍂', '❄️'] },
+  { key: 'seasons', prompt: 'Пори року: почни з весни', items: ['🌷', '☀️', '🍂', '❄️'] },
   { key: 'moon', prompt: 'Як росте місяць?', items: ['🌑', '🌒', '🌓', '🌔', '🌕'] },
   { key: 'numbers', prompt: 'Від меншого до більшого', items: ['1', '2', '3', '4', '5'] },
+  { key: 'tens', prompt: 'Від меншого до більшого', items: ['10', '20', '30', '40', '50'] },
+  { key: 'letters', prompt: 'Розстав за абеткою', items: ['А', 'Б', 'В', 'Г', 'Ґ'] },
+  { key: 'clock', prompt: 'Котра година раніше? Почни з першої', items: ['🕐', '🕑', '🕒', '🕓', '🕔'] },
 ];
 
 function itemCountFor(difficulty: Difficulty, level: ProfileLevel): number {
@@ -137,7 +140,9 @@ function PreschoolSort({ round, disabled, onAnswer, onMistake }: GameComponentPr
   const key = cycle ? 'p_sort_cycle' : 'p_sort_size';
   const say = (again?: boolean) => (again || round.id === 'r0') && sayUk(key, prompt);
   const n = items.length;
-  const box = n <= 3 ? 104 : 82;
+  // на телефоні картинки менші: усі предмети й сходинки мають влізти в екран
+  const room = (window.innerWidth - 48 - (cycle ? 24 : 10) * (n - 1)) / n - 8;
+  const box = Math.floor(Math.min(n <= 3 ? 104 : 82, room));
   const byId = new Map(items.map((it) => [it.id, it]));
 
   const tap = (id: string) => {

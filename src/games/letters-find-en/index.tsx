@@ -2,6 +2,7 @@ import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round }
 import { PromptCard, ChoiceGrid, shuffle } from '../shared/ui';
 import { canSpeak, speak } from '../english-words/speech';
 import { EN_LETTER_NAMES } from '../shared/spoken-names';
+import { sayUk } from '../shared/uk-audio';
 
 interface Payload {
   target: string;
@@ -14,7 +15,7 @@ const ALPHABET = [
 ];
 
 // Групи візуально схожих літер (для diff3 — "підступні" відволікачі).
-// Літера може входити в кілька груп; використовуємо об'єднання всіх груп цілі.
+// Літера може входити в кілька груп; використовуємо обʼєднання всіх груп цілі.
 const SIMILAR_GROUPS: string[][] = [
   ['O', 'Q', 'C'],
   ['M', 'N', 'W'],
@@ -75,7 +76,18 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     <>
       {canSpeak() ? (
         // ціль лише звучить: намальована, вона була б і серед варіантів — відповідь у завданні
-        <PromptCard question="Find the letter" answerState={answerState} say={() => speak(EN_LETTER_NAMES[target] ?? target)} sayKey={`${round.id}-${target}`} />
+        <PromptCard
+          question="Знайди букву"
+          answerState={answerState}
+          say={(again) => {
+            const letter = () => speak(EN_LETTER_NAMES[target] ?? target);
+            // на першому раунді — спершу українське пояснення, потім англійська буква
+            if (again || round.id !== 'r0') return letter();
+            sayUk('p_find_letter', 'Знайди букву');
+            window.setTimeout(letter, 1500);
+          }}
+          sayKey={`${round.id}-${target}`}
+        />
       ) : (
         <PromptCard question="Find the same letter" answerState={answerState}>
           <div style={{ fontSize: 72, fontWeight: 700, color: 'var(--c-primary)', textAlign: 'center', margin: '8px auto' }}>{target}</div>

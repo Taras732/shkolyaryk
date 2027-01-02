@@ -46,7 +46,7 @@ export function step(walls: number[], n: number, pos: number, dir: Dir): number 
   return pos + dr * n + dc;
 }
 
-/** Довжина шляху від старту до виходу (BFS) — для тестів. */
+/** Довжина шляху від старту до виходу (BFS) — для тестів і для «Не виходить?». */
 export function pathLength(walls: number[], n: number): number {
   const dist = new Map([[0, 0]]);
   const q = [0];

@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { gardenStars } from './stars';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { readLog, localDay } from '@/school/game-log';
 import { resolvePlan } from '@/school/plan-resolve';
@@ -30,6 +31,9 @@ export function GardenBoard({ onAnswer }: GameComponentProps<GardenP, typeof BOA
   const [fx, setFx] = useState<{ id: number; pot: number; kind: string }[]>([]);
   const today = localDay(Date.now());
   const water = waterLeft(g, planDone);
+  const report = useBoardProgress();
+  const stars = gardenStars(g.pots, today, RIPE);
+  useEffect(() => report(stars), [stars, report]);
   const seeds = unlockedSeeds(days);
 
   useEffect(() => {
@@ -87,7 +91,7 @@ export function GardenBoard({ onAnswer }: GameComponentProps<GardenP, typeof BOA
                     filter: ripe ? 'drop-shadow(0 0 10px #FACC15)' : undefined }}>
                   {seed
                     ? <img src={`/count/${seed.stages[Math.min(p.grown, RIPE)]}.webp`} alt="" draggable={false} style={{ height: [90, 125, 165][Math.min(p.grown, RIPE)], maxWidth: 108, objectFit: 'contain' }} />
-                    : <div style={{ width: 92, height: 92, borderRadius: 24, border: '3px dashed #B9A88F', display: 'grid', placeItems: 'center', fontSize: 40, color: '#B9A88F', background: 'rgba(255,255,255,.6)' }}>＋</div>}
+                    : <div style={{ width: 92, height: 92, borderRadius: 24, border: '3px dashed #B9A88F', display: 'grid', placeItems: 'center', fontSize: 40, color: '#B9A88F', background: 'rgba(255,255,255,.6)' }}>+</div>}
                 </motion.button>
                 {/* догляд: двічі на день не росте; дозріле — тапни горщик */}
                 {seed && !ripe && (

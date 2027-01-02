@@ -1,8 +1,10 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PUZZLE_IMAGES, tileStyle } from '../shared/puzzle-images';
-import { SIZE, isSolved, scramble, swap } from './core';
+import { useBoardProgress } from '../shared/preschool';
+import { SIZE, isSolved, puzzleStars, scramble, swap } from './core';
 
 interface Payload {
   src: string;
@@ -34,7 +36,11 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   const { src, name, cols, rows, start, hint } = round.payload;
   const [order, setOrder] = useState(start);
   const [sel, setSel] = useState<number | null>(null);
+  const [moves, setMoves] = useState(0);
   const done = isSolved(order);
+  const report = useBoardProgress();
+  const stars = puzzleStars(order, moves);
+  useEffect(() => report(stars), [stars, report]);
 
   useEffect(() => {
     if (!done) return;
@@ -42,19 +48,24 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
     return () => window.clearTimeout(t);
   }, [done, onAnswer]);
 
+  const say = useInstruction(done ? undefined : 'Торкнись двох шматочків — вони поміняються місцями');
+
   const tap = (pos: number) => {
     if (done) return;
     if (sel === null) return setSel(pos);
-    if (sel !== pos) setOrder(swap(order, sel, pos));
+    if (sel !== pos) { setOrder(swap(order, sel, pos)); setMoves(moves + 1); }
     setSel(null);
   };
 
   return (
     <>
-      <div className="g-card" style={{ marginBottom: 12 }}>
-        <div className="g-question">{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
+      <div className="g-card" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="g-question" style={{ flex: 1 }} onClick={() => say?.()}>{done ? `Ура! ${name}!` : 'Торкнись двох шматочків — вони поміняються місцями'}</div>
+        {say && <button type="button" aria-label="Послухати ще раз" onClick={() => say()} style={{ flex: 'none', width: 60, height: 60, borderRadius: '50%', border: 0, background: '#FFE7CF', fontSize: 26, cursor: 'pointer' }}>🔊</button>}
       </div>
-      <div style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '0 auto', aspectRatio: `${cols} / ${rows}` }}>
+      {/* зразок: яку картинку складаємо */}
+      <img src={src} alt="Зразок" draggable={false} style={{ width: 'min(30%, 150px)', aspectRatio: '1', objectFit: 'fill', borderRadius: 14, margin: '0 auto 12px', display: 'block', flex: 'none' }} />
+      <div style={{ position: 'relative', width: '100%', maxWidth: '52vh', margin: '0 auto', aspectRatio: `${cols} / ${rows}`, flex: 'none' }}>
         {hint && !done && <div style={{ position: 'absolute', inset: 0, backgroundImage: `url(${src})`, backgroundSize: '100% 100%', opacity: 0.18, borderRadius: 14 }} />}
         <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
           {order.map((piece, pos) => (

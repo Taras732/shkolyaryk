@@ -2,7 +2,7 @@
  * Слова для «Звуки в слові» (11.10.2026). Розписано вручну: лише однозначні випадки для 1 класу.
  * Цілі «голосний/приголосний» — без я, ю, є, ї (два звуки) і без ь (звука не має).
  * «Твердий/мʼякий» — приголосний перед і, я, ю, є, ь (мʼякий) або перед а, о, у, е, и (твердий);
- * без шиплячих і губних перед і (напівпомʼякшені — не для 1 класу).
+ * без к, г, х, шиплячих і губних перед і (напівпомʼякшені — не для 1 класу).
  */
 
 export interface VcItem {
@@ -34,7 +34,6 @@ export interface HsItem {
 
 export const HS_WORDS: HsItem[] = [
   { word: 'лис', emoji: '🦊', at: 0, soft: false }, { word: 'ліс', emoji: '🌲', at: 0, soft: true },
-  { word: 'кит', emoji: '🐋', at: 0, soft: false }, { word: 'кіт', emoji: '🐱', at: 0, soft: true },
   { word: 'дим', emoji: '💨', at: 0, soft: false }, { word: 'дім', emoji: '🏠', at: 0, soft: true },
   { word: 'сом', emoji: '🐟', at: 0, soft: false }, { word: 'сіно', emoji: '🌾', at: 0, soft: true },
   { word: 'нора', emoji: '🕳️', at: 0, soft: false }, { word: 'ніс', emoji: '👃', at: 0, soft: true },

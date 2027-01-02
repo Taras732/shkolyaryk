@@ -1,7 +1,9 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PUZZLE_IMAGES, tileStyle } from '../shared/puzzle-images';
+import { fiveOf, useBoardProgress } from '../shared/preschool';
 import { LEVELS, isSolved, move, shuffleByMoves } from './core';
 
 interface Payload {
@@ -32,12 +34,17 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   const [moves, setMoves] = useState(0);
   const done = isSolved(board);
   const empty = n * n - 1;
+  const report = useBoardProgress();
+  const placed = board.filter((piece, pos) => piece === pos && piece !== empty).length;
+  useEffect(() => report(done ? 5 : Math.min(4, fiveOf(placed, n * n - 1))), [placed, done, n, report]);
 
   useEffect(() => {
     if (!done) return;
     const t = window.setTimeout(() => onAnswer(BOARD_DONE), 1600);
     return () => window.clearTimeout(t);
   }, [done, onAnswer]);
+
+  const say = useInstruction(done ? undefined : 'Торкнись шматочка біля порожнього місця — він посунеться');
 
   const tap = (pos: number) => {
     if (done) return;
@@ -51,10 +58,10 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
   return (
     <>
       <div className="g-card" style={{ marginBottom: 12 }}>
-        <div className="g-question">{done ? `Готово! ${name} 🎉` : 'Торкнись шматочка біля порожнього місця — він посунеться'}</div>
+        <div className="g-question" onClick={() => say?.()}>{done ? `Готово! ${name} 🎉` : 'Торкнись шматочка біля порожнього місця — він посунеться'}</div>
         <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--c-mut)' }}>Ходів: {moves}</div>
       </div>
-      <div style={{ width: '100%', maxWidth: 360, margin: '0 auto', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
+      <div style={{ width: '100%', maxWidth: 480, margin: '0 auto', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: done ? 0 : 4, transition: 'gap .4s' }}>
         {board.map((piece, pos) =>
           piece === empty && !done ? (
             <div key={pos} style={{ borderRadius: 10, background: 'var(--c-line)' }} />
@@ -79,7 +86,7 @@ function Component({ round, onAnswer }: GameComponentProps<Payload, Answer>) {
 
 const slidePuzzle: GameDefinition<Payload, Answer> = {
   id: 'slide-puzzle',
-  title: "П'ятнашки",
+  title: "Пʼятнашки",
   subject: 'puzzles',
   levels: ['L0', 'L3'],
   icon: '🔲',

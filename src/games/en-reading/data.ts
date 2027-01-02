@@ -15,14 +15,14 @@ export interface KeyWord {
 export const LETTERS: KeyWord[] = [
   { letter: 's', word: 'sun', emoji: '☀️' }, { letter: 'a', word: 'apple', emoji: '🍎' },
   { letter: 't', word: 'tree', emoji: '🌳' }, { letter: 'p', word: 'pig', emoji: '🐷' },
-  { letter: 'i', word: 'insect', emoji: '🐛' }, { letter: 'n', word: 'nest', emoji: '🪺' },
+  { letter: 'i', word: 'insect', emoji: '🐛' }, { letter: 'n', word: 'nose', emoji: '👃' },
   { letter: 'c', word: 'cat', emoji: '🐱' }, { letter: 'e', word: 'egg', emoji: '🥚' },
   { letter: 'h', word: 'hat', emoji: '🎩' }, { letter: 'r', word: 'rabbit', emoji: '🐰' },
   { letter: 'm', word: 'moon', emoji: '🌙' }, { letter: 'd', word: 'dog', emoji: '🐶' },
   { letter: 'g', word: 'goat', emoji: '🐐' }, { letter: 'o', word: 'octopus', emoji: '🐙' },
   { letter: 'u', word: 'umbrella', emoji: '☂️' }, { letter: 'l', word: 'lion', emoji: '🦁' },
   { letter: 'f', word: 'fish', emoji: '🐟' }, { letter: 'b', word: 'ball', emoji: '⚽' },
-  { letter: 'j', word: 'jellyfish', emoji: '🪼' }, { letter: 'z', word: 'zebra', emoji: '🦓' },
+  { letter: 'j', word: 'juice', emoji: '🧃' }, { letter: 'z', word: 'zebra', emoji: '🦓' },
   { letter: 'w', word: 'web', emoji: '🕸️' }, { letter: 'v', word: 'van', emoji: '🚐' },
   { letter: 'y', word: 'yo-yo', emoji: '🪀' }, { letter: 'k', word: 'kite', emoji: '🪁' },
   { letter: 'q', word: 'queen', emoji: '👸' },
@@ -37,7 +37,7 @@ export const CVC: { word: string; emoji: string }[] = [
   { word: 'leg', emoji: '🦵' }, { word: 'log', emoji: '🪵' }, { word: 'bug', emoji: '🐛' }, { word: 'hen', emoji: '🐔' },
   { word: 'rat', emoji: '🐀' }, { word: 'cap', emoji: '🧢' }, { word: 'bag', emoji: '👜' }, { word: 'pin', emoji: '📌' },
   { word: 'nut', emoji: '🥜' }, { word: 'jet', emoji: '✈️' }, { word: 'six', emoji: '6️⃣' }, { word: 'ten', emoji: '🔟' },
-  { word: 'red', emoji: '🔴' }, { word: 'hut', emoji: '🛖' },
+  { word: 'red', emoji: '🔴' },
 ];
 
 /**
@@ -48,7 +48,7 @@ export const CVC_EXTRA = [
   'cot', 'cut', 'hot', 'pot', 'pet', 'pit', 'pan', 'tin', 'tan', 'man', 'men', 'mop', 'top', 'tip', 'tap', 'tub', 'cub',
   'cab', 'can', 'cop', 'bad', 'bud', 'bid', 'big', 'beg', 'bog', 'dug', 'dig', 'lag', 'fat', 'fit', 'fin', 'fun', 'fan',
   'him', 'hum', 'hug', 'hog', 'jog', 'not', 'rot', 'rib', 'rub', 'sat', 'set', 'sit', 'vet', 'wet', 'win', 'yes', 'zip',
-  'rag', 'peg', 'gum', 'mud', 'kid', 'lid', 'lip', 'hop', 'dot',
+  'hut', 'rag', 'peg', 'gum', 'mud', 'kid', 'lid', 'lip', 'hop', 'dot',
 ];
 
 /** Фрази для «Складно»: число + колір + предмет — картинка однозначна. */

@@ -1,7 +1,7 @@
 import type { Difficulty } from '../types';
 
 /**
- * Переливайка: банки заданого об'єму, треба відміряти рівно `target` літрів у будь-якій.
+ * Переливайка: банки заданого обʼєму, треба відміряти рівно `target` літрів у будь-якій.
  * З краном (`tap: true`) банку можна наповнити й вилити; без крана — лише переливати
  * (класика: 8 л повна, 5 і 3 порожні → розділити навпіл).
  */
@@ -26,7 +26,7 @@ export const TASKS: Record<Difficulty, JugTask[]> = {
   3: [
     { caps: [8, 5, 3], start: [8, 0, 0], target: 4, tap: false },
     { caps: [10, 7, 3], start: [10, 0, 0], target: 5, tap: false },
-    { caps: [6, 4, 1], start: [6, 0, 0], target: 2, tap: false },
+    { caps: [10, 7, 4], start: [10, 0, 0], target: 5, tap: false },
   ],
 };
 
@@ -46,7 +46,7 @@ export function pour(t: JugTask, s: number[], from: number, to: number): number[
   return s.map((v, k) => (k === from ? v - amount : k === to ? v + amount : v));
 }
 
-/** Найменше ходів до розв'язку (BFS) — для тестів і для підказки «можна за N». */
+/** Найменше ходів до розвʼязку (BFS) — для тестів, для підпису «можна за N» і для «Не виходить?». */
 export function minMoves(t: JugTask): number {
   const key = (s: number[]) => s.join(',');
   const seen = new Set([key(t.start)]);

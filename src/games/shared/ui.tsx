@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AnswerState } from '../types';
-import { Balloons, PictureCard, TaskBubble, usePreschool } from './preschool';
+import { useInstruction } from './instructions';
+import { Balloons, PictureCard, TaskBubble, useKidsLook } from './preschool';
 
 /** Картка-завдання (canon): питання зверху + візуальний вміст. */
 export function PromptCard({
@@ -10,6 +11,7 @@ export function PromptCard({
   say,
   sayKey,
   plain,
+  peek = true,
 }: {
   question: string;
   answerState: AnswerState;
@@ -21,19 +23,22 @@ export function PromptCard({
   sayKey?: string | number;
   /** true — завжди звичайна картка, без сцени й звірятка (довгий текст умови не має ні з чим перекриватись). */
   plain?: boolean;
+  /** false — звірятко з кутка не показувати (велика картка з вмістом накладалась на нього). */
+  peek?: boolean;
 }) {
-  const preschool = usePreschool() && !plain;
+  const kids = useKidsLook() && !plain;
+  const spoken = useInstruction(question, say);
   useEffect(() => {
     say?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayKey]);
-  if (preschool) {
-    return <TaskBubble text={question} onSay={say ? () => say(true) : undefined}>{children ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
+  if (kids) {
+    return <TaskBubble peek={peek} text={question} onSay={spoken ? () => spoken(true) : undefined}>{Children.toArray(children).length ? <PictureCard>{children}</PictureCard> : undefined}</TaskBubble>;
   }
   return (
     <div className={`g-card${answerState === 'incorrect' ? ' shake' : ''}`} style={{ marginBottom: 18 }}>
       <div className="g-question">{question}</div>
-      {say && <SayButton onClick={() => say(true)} />}
+      {spoken && <SayButton onClick={() => spoken(true)} />}
       {children}
     </div>
   );
@@ -89,14 +94,14 @@ export function ChoiceGrid<T extends string | number>({
   onPick: (value: T) => void;
   columns?: number;
 }) {
-  const preschool = usePreschool();
+  const kids = useKidsLook();
   const [selected, setSelected] = useState<T | null>(null);
 
   useEffect(() => {
     if (answerState === 'idle') setSelected(null);
   }, [answerState]);
 
-  if (preschool) return <Balloons options={options} correct={correct} disabled={disabled} answerState={answerState} onPick={onPick} columns={columns} />;
+  if (kids) return <Balloons options={options} correct={correct} disabled={disabled} answerState={answerState} onPick={onPick} columns={columns} />;
 
   const cols = columns ?? (options.length === 3 ? 3 : 2);
   // довгі текстові варіанти не влазять у базові 22px на вузьких екранах
@@ -156,20 +161,18 @@ export function shuffle<T>(arr: T[]): T[] {
 }
 
 /** Побудувати варіанти-обманки навколо правильної числової відповіді. */
-export function numberDecoys(correct: number, count: number, spread: number, min = 0): number[] {
+export function numberDecoys(correct: number, count: number, spread: number, min = 0, max = Infinity): number[] {
   const pool = new Set<number>([correct]);
   let guard = 0;
   while (pool.size < count && guard < 200) {
     const off = (Math.random() > 0.5 ? 1 : -1) * randInt(1, spread);
     const d = correct + off;
-    if (d >= min && d !== correct) pool.add(d);
+    if (d >= min && d <= max) pool.add(d);
     guard++;
   }
   // добити послідовними, якщо не вистачило
-  let f = Math.max(min, correct - spread);
-  while (pool.size < count) {
-    if (f !== correct && f >= min) pool.add(f);
-    f++;
-  }
+  for (let f = Math.max(min, correct - spread); pool.size < count && f <= max; f++) pool.add(f);
+  // вперлись у верхню межу — решту беремо знизу
+  for (let f = correct - 1; pool.size < count && f >= min; f--) pool.add(f);
   return shuffle(Array.from(pool));
 }

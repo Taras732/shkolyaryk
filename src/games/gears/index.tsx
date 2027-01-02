@@ -25,6 +25,7 @@ import {
   type Direction,
   type LinkKind,
 } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -37,10 +38,10 @@ function bandFor(level: ProfileLevel, difficulty: Difficulty, classLevel?: Class
   return b === 'L0' ? 'L1' : (b as Band);
 }
 
-function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel): LevelData<Payload, string> {
+export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel, seed: number = freshSeed()): LevelData<Payload, string> {
   if (level === 'L0') return generateKids(difficulty) as unknown as LevelData<Payload, string>;
   const band = bandFor(level, difficulty, classLevel);
-  const rng = createRng(0x9ea7 ^ (difficulty * 7919) ^ band.charCodeAt(1) * 131);
+  const rng = createRng(seed ^ 0x9ea7 ^ (difficulty * 7919) ^ band.charCodeAt(1) * 131);
   const rounds: Round<Payload, string>[] = Array.from({ length: ROUNDS_PER_LEVEL }, (_, i) => {
     const chain = generateChain(band, rng);
     return { id: `r${i}`, payload: { chain }, answer: DIRECTION_LABEL[lastDirection(chain)] };
@@ -48,7 +49,7 @@ function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: Clas
   return { difficulty, rounds };
 }
 
-/** З'єднання між колесами. Пас видно — інакше правило виглядало б порушеним. */
+/** Зʼєднання між колесами. Пас видно — інакше правило виглядало б порушеним. */
 function Link({ kind }: { kind: LinkKind }) {
   const text = kind === 'gear' ? '' : kind === 'belt' ? '═══' : '═╳═';
   return (
@@ -87,7 +88,7 @@ function Wheel({ dir, ask = false }: { dir?: Direction; ask?: boolean }) {
   );
 }
 
-/** Ланцюг. `reveal` — показати напрямки всіх коліс (розв'язок після відповіді). */
+/** Ланцюг. `reveal` — показати напрямки всіх коліс (розвʼязок після відповіді). */
 function ChainView({ chain, reveal = false }: { chain: Chain; reveal?: boolean }) {
   const dirs = allDirections(chain);
   const last = wheelCount(chain) - 1;
@@ -106,11 +107,11 @@ function ChainView({ chain, reveal = false }: { chain: Chain; reveal?: boolean }
 /** Правило перед грою: спершу ЧОМУ, потім застосування. */
 function RulesIntro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto' }}>
-      <div style={{ fontSize: 34, marginBottom: 4 }}>⚙️</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Куди крутиться?</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
-        Коли дві шестерні зчеплені зубцями — вони крутяться в <b>різні боки</b>. Одна за годинниковою ↻, друга проти ↺.
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto' }}>
+      <div style={{ fontSize: 40, marginBottom: 4 }}>⚙️</div>
+      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Куди крутиться?</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
+        Зчеплені шестерні крутяться в <b>різні боки</b>: ↻ і ↺.
       </p>
 
       <ChainView chain={{ start: 'cw', links: ['gear', 'gear'] }} reveal />
@@ -124,16 +125,16 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
           textAlign: 'left',
         }}
       >
-        <div style={{ fontWeight: 900, fontSize: 12, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
+        <div style={{ fontWeight: 900, fontSize: 15, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
           Правило
         </div>
-        <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--c-ink)', lineHeight: 1.45 }}>
-          Кожна наступна шестерня крутиться навпаки. Тож через одну — знову так само, як перша.
+        <div style={{ fontWeight: 800, fontSize: 19, color: 'var(--c-ink)', lineHeight: 1.4 }}>
+          Кожна наступна — навпаки. Через одну — так само, як перша.
         </div>
       </div>
 
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.45, margin: '0 0 14px' }}>
-        Це не треба запам’ятовувати — це можна <b>простежити</b> 🎯
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
+        Не запамʼятовуй — <b>простеж</b> 🎯
       </p>
 
       <button type="button" className="g-btn primary" onClick={onStart}>
@@ -149,11 +150,11 @@ function Component(props: GameComponentProps<Payload, string>) {
   return <SchoolGears {...props} />;
 }
 
-function SchoolGears({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
+function SchoolGears({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { chain } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0);
 
-  // Розв'язок показуємо, коли дитина помилилась: видно ВЕСЬ ланцюг причин,
+  // Розвʼязок показуємо, коли дитина помилилась: видно ВЕСЬ ланцюг причин,
   // а не просто «невірно» — це і є різниця між уроком і тестом.
   const reveal = answerState === 'incorrect';
 

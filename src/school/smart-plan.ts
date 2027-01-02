@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import type { ClassLevel } from '@/games/types';
 import type { LogEntry } from './game-log';
 import { localDay } from './game-log';
@@ -128,7 +129,7 @@ export function todaySmartPlan(profileId: string, compute: () => PlannedStep[], 
   }
   const steps = compute();
   try {
-    localStorage.setItem(key, JSON.stringify({ day, steps }));
+    setChildItem(profileId, key, JSON.stringify({ day, steps }));
   } catch {
     // без кешу план може змінитись за день — не страшно
   }

@@ -135,13 +135,13 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
   return { difficulty, rounds: shuffle(items).map((r, i) => ({ ...r, id: `r${i}` })) };
 }
 
-function OrderBoard({ parts, answer, disabled, onDone }: { parts: string[]; answer: string; disabled: boolean; onDone: (v: string) => void }) {
+function OrderBoard({ parts, answer, disabled, onDone, onMistake }: { parts: string[]; answer: string; disabled: boolean; onDone: (v: string) => void; onMistake: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [shake, setShake] = useState<string | null>(null);
   const order = answer.split('|');
   const tap = (s: string) => {
     if (disabled || picked.includes(s)) return;
-    if (s !== order[picked.length]) { setShake(s); window.setTimeout(() => setShake(null), 400); return; }
+    if (s !== order[picked.length]) { onMistake(); setShake(s); window.setTimeout(() => setShake(null), 400); return; }
     const nx = [...picked, s];
     setPicked(nx);
     if (nx.length === parts.length) window.setTimeout(() => onDone(nx.join('|')), 300);
@@ -168,7 +168,7 @@ const PHRASES: Record<Mode, { key: string; text: string }> = {
   plan: { key: 'p_s3_plan', text: 'Склади план: що спочатку, що потім?' },
 };
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
+function Component({ round, disabled, answerState, onAnswer, onMistake }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
   const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
@@ -179,7 +179,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <PromptCard question={p.q} answerState={answerState} say={say} sayKey={round.id}>
           <div style={text}>{p.text}</div>
         </PromptCard>
-        <OrderBoard key={round.id} parts={p.parts} answer={round.answer} disabled={disabled} onDone={onAnswer} />
+        <OrderBoard key={round.id} parts={p.parts} answer={round.answer} disabled={disabled} onDone={onAnswer} onMistake={onMistake} />
       </>
     );
   }

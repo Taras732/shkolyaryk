@@ -44,7 +44,7 @@ export interface Trait {
 export const TRAITS: Trait[] = [
   { id: 'fly', plural: 'літають', yes: ['🐦', '✈️', '🦋', '🚁', '🦅', '🐝'], no: ['🚗', '🐢', '🐌', '🚂', '🐘'] },
   { id: 'swim', plural: 'плавають', yes: ['🦆', '🐬', '🛥️', '🦭', '🐧'], no: ['🐓', '🚕', '🦒', '🐿️'] },
-  { id: 'pets', plural: 'домашні тварини', yes: ['🐄', '🐖', '🐓', '🐐', '🐕', '🐈'], no: ['🦁', '🐺', '🦊', '🦓', '🐊'] },
+  { id: 'pets', plural: 'свійські тварини', yes: ['🐄', '🐖', '🐓', '🐐', '🐕', '🐈'], no: ['🦁', '🐺', '🦊', '🦓', '🐊'] },
   { id: 'cold', plural: 'холодне', yes: ['🍦', '🧊', '⛄', '🍧'], no: ['🔥', '☀️', '🍵', '🌶️'] },
 ];
 
@@ -76,6 +76,9 @@ function place(three: string[], oddItem: string, rng: Rng): { items: string[]; o
   return { items, odd };
 }
 
+/** Пари, де «зайва» насправді теж підходить: восьминіг — тварина, квітка — рослина. */
+const OVERLAP = ['animals+sea', 'sea+animals', 'plants+flowers', 'flowers+plants'];
+
 export function makeTask(step: 1 | 2 | 3, rng: Rng = Math.random): OddTask {
   if (step === 3) {
     const t = pick(TRAITS, rng);
@@ -84,7 +87,7 @@ export function makeTask(step: 1 | 2 | 3, rng: Rng = Math.random): OddTask {
   }
   const c = pick(CATEGORIES, rng);
   // 1 — зайва з іншої «сімʼї» (далеко); 2 — з тієї ж сімʼї, але іншої категорії (близько)
-  const others = CATEGORIES.filter((o) => o.id !== c.id && (step === 1 ? o.family !== c.family : o.family === c.family));
+  const others = CATEGORIES.filter((o) => o.id !== c.id && !OVERLAP.includes(`${c.id}+${o.id}`) && (step === 1 ? o.family !== c.family : o.family === c.family));
   const o = pick(others, rng);
   const { items, odd } = place(shuffle(c.items, rng).slice(0, 3), pick(o.items, rng), rng);
   return { items, odd, plural: c.plural, why: `odd_${c.id}` };

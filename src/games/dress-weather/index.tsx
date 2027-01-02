@@ -11,17 +11,16 @@ import { addToWardrobe } from '@/pets/wardrobe';
 
 /**
  * «Що вдягнути?» (10.10.2026, модель «результат живе»): анімована погода, друг надворі; дитина обирає річ —
- * вона з'являється на другові й лягає в його шафу (звідти — «Одягни друга» в Майстерні).
+ * вона зʼявляється на другові й лягає в його шафу (звідти — «Одягни друга» в Майстерні).
  * Вчить не лише назвати погоду, а й що з нею робити.
  */
 export const WEATHER = {
-  sunny: { say: 'Сонечко пече!', img: '/count/sea_sunny.webp', wear: ['wear_sunhat', 'wear_sunglasses'] },
-  rainy: { say: 'Іде дощик!', img: '/count/sea_rainy.webp', wear: ['as_umbrella', 'wear_boots'] },
-  snowy: { say: 'Падає сніг!', img: '/count/sea_snowy.webp', wear: ['wear_winterhat', 'wear_scarf'] },
-  windy: { say: 'Дме вітер!', img: '/count/sea_windy.webp', wear: ['wear_jacket'] },
+  sunny: { say: 'Сонечко пече!', img: '/count/sea_sunny.webp', wear: ['wear_sunhat', 'wear_sunglasses'], not: ['wear_winterhat', 'wear_scarf', 'wear_jacket', 'wear_boots'] },
+  rainy: { say: 'Іде дощик!', img: '/count/sea_rainy.webp', wear: ['as_umbrella', 'wear_boots', 'wear_jacket'], not: ['wear_sunhat', 'wear_sunglasses', 'wear_winterhat'] },
+  snowy: { say: 'Падає сніг!', img: '/count/sea_snowy.webp', wear: ['wear_winterhat', 'wear_scarf', 'wear_jacket', 'wear_boots'], not: ['wear_sunhat', 'wear_sunglasses', 'as_umbrella'] },
+  windy: { say: 'Дме вітер!', img: '/count/sea_windy.webp', wear: ['wear_jacket', 'wear_scarf'], not: ['wear_sunhat', 'wear_sunglasses', 'as_umbrella'] },
 } as const;
 type W = keyof typeof WEATHER;
-const ALL = Object.values(WEATHER).flatMap((w) => w.wear as readonly string[]);
 
 interface P { weather: W; options: string[] }
 
@@ -33,7 +32,8 @@ function generate(d: Difficulty): LevelData<P, string> {
     difficulty: d,
     rounds: order.slice(0, 5).map((w, i) => {
       const right = shuffle([...WEATHER[w].wear])[0];
-      const wrong = shuffle(ALL.filter((x) => !(WEATHER[w].wear as readonly string[]).includes(x))).slice(0, n - 1);
+      // дистрактори — лише явно недоречні речі (куртка в сніг чи дощ — не помилка)
+      const wrong = shuffle([...WEATHER[w].not]).slice(0, n - 1);
       return { id: `r${i}`, payload: { weather: w, options: shuffle([right, ...wrong]) }, answer: right };
     }),
   };
@@ -95,7 +95,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', justifyContent: 'center', gap: 10 }}>
           {options.map((id) => (
             <motion.button key={id} type="button" aria-label={id} disabled={disabled} whileTap={{ scale: 0.9 }} onClick={() => pick(id)}
-              style={{ width: 72, height: 72, border: 0, borderRadius: 20, background: '#fff', boxShadow: '0 5px 0 rgba(0,0,0,.15)', cursor: 'pointer', display: 'grid', placeItems: 'center', padding: 8 }}>
+              style={{ width: 72, height: 72, border: 0, borderRadius: 20, background: '#fff', boxShadow: '0 5px 0 rgba(0,0,0,.15)', cursor: 'pointer', display: 'grid', gridTemplateRows: '100%', placeItems: 'center', padding: 8 }}>
               <img src={`/count/${id}.webp`} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </motion.button>
           ))}

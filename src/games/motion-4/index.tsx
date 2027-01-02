@@ -18,10 +18,12 @@ function pick3(ans: number, cands: number[]): number[] {
   for (const k of [1, 2, 10, 5, 20]) for (const c of [ans + k, ans - k]) if (out.length < 3 && ok(c)) out.push(c);
   return out;
 }
-const withUnit = (ans: number, cands: number[], unit: string) => ({
-  options: shuffle([ans, ...pick3(ans, cands)].map((n) => `${fmt(n)} ${unit}`)),
-  answer: `${fmt(ans)} ${unit}`,
-});
+const trees = (n: number) =>
+  n % 10 === 1 && n % 100 !== 11 ? 'дерево' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дерева' : 'дерев';
+const withUnit = (ans: number, cands: number[], unit: string | ((n: number) => string)) => {
+  const label = (n: number) => `${fmt(n)} ${typeof unit === 'string' ? unit : unit(n)}`;
+  return { options: shuffle([ans, ...pick3(ans, cands)].map(label)), answer: label(ans) };
+};
 
 type Payload =
   | { mode: 'sp'; kind: 's' | 'v' | 't'; v: number; t: number; s: number; q: string; options: string[]; steps: string[] }
@@ -162,18 +164,18 @@ function workRound(type: 'cost2' | 'costUnit' | 'work' | 'crew' | 'snail'): Item
     const k = randInt(2, 4);
     const h = randInt(5, 9);
     nums = [rr, k, h];
-    q = `Одна бригада садить ${rr} дерев за годину. Скільки дерев посадять ${k} такі бригади за ${h} годин?`;
-    r = withUnit(rr * k * h, [rr * k, rr * h, rr + k + h, k * h * 10], 'дерев');
-    steps = [`За годину ${k} бригади садять ${rr} · ${k} = ${rr * k} дерев.`, `За ${h} годин: ${rr * k} · ${h} = ${rr * k * h} дерев.`];
+    q = `Одна бригада садить ${rr} ${trees(rr)} за годину. Скільки дерев посадять ${k} такі бригади за ${h} годин?`;
+    r = withUnit(rr * k * h, [rr * k, rr * h, rr + k + h, k * h * 10], trees);
+    steps = [`За годину ${k} бригади садять ${rr} · ${k} = ${rr * k} ${trees(rr * k)}.`, `За ${h} годин: ${rr * k} · ${h} = ${rr * k * h} ${trees(rr * k * h)}.`];
   } else if (type === 'crew') {
     const k = randInt(5, 9);
     const h = randInt(5, 9);
     const rr = randInt(3, 9);
     const total = rr * k * h;
     nums = [k, h, total];
-    q = `${k} робітників за ${h} годин посадили ${total} дерев. Скільки дерев посадив один робітник за 1 годину?`;
-    r = withUnit(rr, [total / k, total / h, total - k * h, rr + k], 'дерев');
-    steps = [`Усі разом за 1 годину: ${total} : ${h} = ${total / h} дерев.`, `Один робітник: ${total / h} : ${k} = ${rr} дерев.`];
+    q = `${k} робітників за ${h} годин посадили ${total} ${trees(total)}. Скільки дерев посадив один робітник за 1 годину?`;
+    r = withUnit(rr, [total / k, total / h, total - k * h, rr + k], trees);
+    steps = [`Усі разом за 1 годину: ${total} : ${h} = ${total / h} ${trees(total / h)}.`, `Один робітник: ${total / h} : ${k} = ${rr} ${trees(rr)}.`];
   } else {
     const h = randInt(5, 9);
     let h2 = randInt(5, 12);

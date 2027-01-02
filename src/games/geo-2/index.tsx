@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { PromptCard, ChoiceGrid, shuffle } from '../shared/ui';
 import { hasUkAudio, sayUkSeq } from '../shared/uk-audio';
@@ -22,6 +22,8 @@ const randInt = (a: number, b: number) => a + Math.floor(Math.random() * (b - a 
 const POLY: Record<number, string> = { 3: 'трикутник', 4: 'чотирикутник', 5: 'пʼятикутник', 6: 'шестикутник' };
 
 export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
+  // п'ять різних прямокутників: той самий двічі поспіль виглядав, ніби відповідь не зарахували
+  const sizes = shuffle([2, 3, 4, 5].flatMap((w) => [1, 2, 3, 4].map((h) => [w, h])));
   const rounds: Round<Payload, Answer>[] = Array.from({ length: ROUNDS }, (_, i) => {
     if (difficulty === 1) {
       if (i % 2 === 0) {
@@ -40,7 +42,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
       const opts = shuffle([...new Set([sum, lens[0] + lens[n - 1], sum + 1, sum - 1])].filter((x) => x > 0)).slice(0, 3);
       return { id: `r${i}`, payload: { mode: 'polyline', lens, options: opts.includes(sum) ? opts : [sum, ...opts.slice(0, 2)] }, answer: sum };
     }
-    const w = randInt(2, 5), h = randInt(1, 4);
+    const [w, h] = sizes[i];
     return { id: `r${i}`, payload: { mode: 'grid', w, h }, answer: `${w}x${h}` };
   });
   return { difficulty, rounds };
@@ -65,19 +67,21 @@ function Poly({ sides }: { sides: number }) {
   return <svg viewBox="0 0 80 80" width={120} height={120} aria-hidden><polygon points={pts} fill="#FDE68A" stroke={INK} strokeWidth={3} strokeLinejoin="round" /></svg>;
 }
 
+/** Вершини ламаної й підписи: підпис стоїть зліва від своєї ланки, тож не лягає на сусідню й не вилазить за край. */
+export function polylineGeometry(lens: number[]) {
+  const pts: [number, number][] = [[24, 70]];
+  lens.forEach((l, k) => { const [x, y] = pts[k]; pts.push([x + 28 + l * 4, k % 2 === 0 ? y - 44 : y + 44]); });
+  const labels = lens.map((l, k) => ({ text: `${l} см`, right: (pts[k][0] + pts[k + 1][0]) / 2 - 7, y: 52 }));
+  return { pts, labels, width: pts[pts.length - 1][0] + 12 };
+}
+
 function Polyline({ lens }: { lens: number[] }) {
-  // ламана зигзагом; підписи ланок посередині
-  const pts: [number, number][] = [[10, 70]];
-  lens.forEach((l, k) => { const [x, y] = pts[k]; pts.push([x + 14 + l * 4, k % 2 === 0 ? y - 40 : y + 40]); });
-  const W = pts[pts.length - 1][0] + 12;
+  const { pts, labels, width } = polylineGeometry(lens);
   return (
-    <svg viewBox={`0 0 ${W} 90`} style={{ width: '100%', maxWidth: 320 }} aria-hidden>
+    <svg viewBox={`0 0 ${width} 90`} style={{ width: '100%', maxWidth: 320 }} aria-hidden>
       <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
       {pts.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={3.5} fill={INK} />)}
-      {lens.map((l, k) => {
-        const [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
-        return <text key={k} x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 + 4} fontSize={12} fontWeight={800} fill="#2563EB">{l} см</text>;
-      })}
+      {labels.map((l, k) => <text key={k} x={l.right} y={l.y} textAnchor="end" fontSize={12} fontWeight={800} fill="#2563EB">{l.text}</text>)}
     </svg>
   );
 }
@@ -87,6 +91,10 @@ function GridBuild({ disabled, onDone }: { disabled: boolean; onDone: (v: string
   const C = 34, COLS = 7, ROWS = 5;
   const [a, setA] = useState<[number, number] | null>(null);
   const [b, setB] = useState<[number, number] | null>(null);
+  // після помилки поле знову порожнє — інакше раунд не пройти
+  useEffect(() => {
+    if (!disabled) { setA(null); setB(null); }
+  }, [disabled]);
   const tap = (p: [number, number]) => {
     if (disabled || b) return;
     if (!a) return setA(p);
@@ -122,7 +130,10 @@ const PHRASES = {
 function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, Answer>) {
   const p = round.payload;
   const phrase = PHRASES[p.mode];
-  const say = hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
+  // коло / круг: звучить саме ціль («круг» — файл фігур, «коло» — голосом пристрою)
+  const say = p.mode === 'circle'
+    ? () => sayUkSeq([{ key: 'p_find_sym', text: 'Знайди' }, p.target === 'круг' ? { key: 'shp_circle', text: 'круг' } : { key: 'w_kolo', text: 'коло' }])
+    : hasUkAudio(phrase.key) ? () => sayUkSeq([phrase]) : undefined;
   if (p.mode === 'circle') {
     return (
       <>
@@ -180,7 +191,7 @@ const geo2: GameDefinition<Payload, Answer> = {
     if (p.mode === 'circle') return { steps: ['Коло — це лише лінія, як обруч.', 'Круг — коло разом із серединкою, як тарілка.'] };
     if (p.mode === 'poly') return { steps: [`${p.sides} ${p.sides <= 4 ? 'кути' : 'кутів'} — ${POLY[p.sides]}.`, 'Назва многокутника — за кількістю кутів.'] };
     if (p.mode === 'polyline') return { steps: [`${p.lens.join(' + ')} = ${round.answer} см`, 'Довжина ламаної — сума довжин усіх ланок.'] };
-    return { steps: [`${p.w} клітинки вздовж і ${p.h} — вгору.`, 'Протилежні сторони прямокутника рівні.'] };
+    return { steps: [`${p.w} ${p.w < 5 ? 'клітинки' : 'клітинок'} вздовж і ${p.h} — вгору.`,'Протилежні сторони прямокутника рівні.'] };
   },
   generate,
   Component,

@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import type { ClassLevel } from '@/games/types';
 import { AFTER_SCHOOL_PLAN } from './after-school';
 
@@ -47,9 +48,9 @@ export function loadParentTable(profileId: string): number | null {
 
 export function savePlan(profileId: string, plan: FamilyPlan): void {
   try {
-    localStorage.setItem(keyFor(profileId), JSON.stringify(plan));
+    setChildItem(profileId, keyFor(profileId), JSON.stringify(plan));
   } catch {
-    // без пам'яті — лишиться типовий план
+    // без памʼяті — лишиться типовий план
   }
 }
 

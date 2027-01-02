@@ -8,6 +8,7 @@ import type {
   ProfileLevel,
 } from '../types';
 import { PromptCard, randInt } from '../shared/ui';
+import { sayUk } from '../shared/uk-audio';
 
 interface Payload {
   digits: string;
@@ -94,13 +95,14 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const [phase, setPhase] = useState<Phase>('show');
   const [entered, setEntered] = useState('');
 
-  // Показ ряду: через розрахований час переходимо до вводу.
+  // Показ ряду: через розрахований час переходимо до вводу (і після «Показати ще раз»).
   useEffect(() => {
-    const showMs = Math.max(MIN_SHOW_MS, digits.length * MS_PER_DIGIT);
+    if (phase !== 'show') return;
+    sayUk('p_remember', 'Запамʼятай!');
+    const showMs = Math.max(MIN_SHOW_MS, digits.length * MS_PER_DIGIT) + 1500;
     const timer = setTimeout(() => setPhase('input'), showMs);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [phase, digits.length]);
 
   // Скидаємо ввід, коли фідбек повертається в idle (повтор після помилки).
   useEffect(() => {
@@ -124,7 +126,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
 
   if (phase === 'show') {
     return (
-      <PromptCard question="Запам'ятай ряд!" answerState="idle">
+      <PromptCard question="Запамʼятай ряд!" answerState="idle">
         <div
           style={{
             textAlign: 'center',
@@ -137,6 +139,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         >
           {digits}
         </div>
+        <button className="g-btn primary" style={{ marginTop: 10 }} onClick={() => setPhase('input')}>
+          Запамʼятав ✓
+        </button>
       </PromptCard>
     );
   }
@@ -176,6 +181,10 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         onBackspace={handleBackspace}
         onSubmit={handleSubmit}
       />
+
+      <button className="g-btn ghost" style={{ marginTop: 10 }} disabled={disabled} onClick={() => { setEntered(''); setPhase('show'); }}>
+        👀 Показати ще раз
+      </button>
     </>
   );
 }
@@ -190,7 +199,7 @@ const reverseSequence: GameDefinition<Payload, string> = {
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default reverseSequence;

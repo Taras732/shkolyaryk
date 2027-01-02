@@ -14,10 +14,9 @@ import { loadDict } from '@/games/english-words/storage';
 import { counts as wordCounts } from '@/games/english-words/core';
 import { LETTERS } from '@/games/uk-letters/letters';
 import { isKnown as letterKnown, type LetterProgress } from '@/games/uk-letters/core';
-import { HOMEWORK_API, loadFamilyCode, saveFamilyCode } from '@/school/homework';
+import { HOMEWORK_API } from '@/school/homework';
 import { readSyncStatus } from '@/school/family-sync';
 import { fetchTodayReport, linkTelegram } from '@/school/report-sync';
-import { runFamilySync } from '@/school/family-sync-run';
 import { loadReading } from '@/games/uk-reading';
 import { readingSummary } from '@/games/uk-reading/core';
 import { claimGoal, goalProgress, loadRewards, saveRewards, setGoal, streak, type Rewards } from '@/school/rewards';
@@ -226,7 +225,7 @@ function PlanEditor({ child }: { child: ChildProfile }) {
   );
 }
 
-/** Нагорода, яку ставлять батьки: «N днів «Після школи» — …». Дні не обов'язково поспіль. */
+/** Нагорода, яку ставлять батьки: «N днів «Після школи» — …». Дні не обовʼязково поспіль. */
 function RewardEditor({ child }: { child: ChildProfile }) {
   const [r, setR] = useState<Rewards>(() => loadRewards(child.id));
   const [text, setText] = useState(r.goal?.text ?? '');
@@ -277,8 +276,8 @@ function RewardEditor({ child }: { child: ChildProfile }) {
 }
 
 /**
- * Звіт у Telegram і сімейний код ЦЬОГО пристрою. Код треба ввести на кожному
- * пристрої дитини один раз — без нього ігри не надсилають подій для звіту.
+ * Звіт у Telegram і спільний прогрес сімʼї. Працює за входом в акаунт: без входу
+ * ігри не надсилають подій для звіту.
  */
 /** Остання синхронізація: коли й чи вдалась — збій не має бути мовчазним. */
 function SyncLine() {
@@ -293,27 +292,23 @@ function SyncLine() {
 }
 
 function ReportPanel() {
-  const signedIn = useAuthStore((st) => !!st.session && !st.session.user?.is_anonymous);
-  const [code, setCode] = useState(loadFamilyCode);
-  const [draft, setDraft] = useState('');
+  const signedIn = useAuthStore((st) => !!st.session);
   const [preview, setPreview] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   if (!HOMEWORK_API) return null;
   const LINK_TEXT = {
-    ok: "✅ Telegram під'єднано — пробний звіт уже в чаті.",
+    ok: "✅ Telegram підʼєднано — пробний звіт уже в чаті.",
     no_start: 'Спершу напишіть боту /start у Telegram, потім натисніть ще раз.',
     no_token: 'Бот ще не налаштований на сервері.',
-    telegram_off: 'Звіт у Telegram для вашої сім\'ї поки не ввімкнений.',
+    telegram_off: 'Звіт у Telegram для вашої сімʼї поки не ввімкнений.',
     error: 'Не вдалося. Спробуйте пізніше.',
   } as const;
   return (
     <div className="g-card" style={{ textAlign: 'left', marginBottom: 14 }}>
       <div style={{ ...h, marginTop: 0 }}>Вечірній звіт у Telegram</div>
-      {!signedIn ? (
-        <div style={small}>Увійдіть в акаунт, щоб прогрес дітей був спільним на всіх пристроях сім'ї. Кожна сім'я бачить лише своїх дітей.</div>
-      ) : code ? (
+      {signedIn ? (
         <>
-          <div style={small}>✅ Цей пристрій у сім'ї: прогрес дітей спільний з іншими пристроями, події йдуть у вечірній звіт о 20:00.</div>
+          <div style={small}>✅ Цей пристрій у сімʼї: прогрес дітей спільний з іншими пристроями, події збираються для звіту дня.</div>
           <SyncLine />
           <button
             className="g-btn soft"
@@ -329,26 +324,12 @@ function ReportPanel() {
             </div>
           )}
           <button className="g-btn soft" style={{ marginTop: 8, padding: 10, fontSize: 14 }} onClick={async () => setLink(LINK_TEXT[await linkTelegram()])}>
-            Під'єднати Telegram
+            Підʼєднати Telegram
           </button>
           {link && <div style={{ ...small, marginTop: 6, color: 'var(--c-ink)' }}>{link}</div>}
-          <button className="g-btn ghost" style={{ marginTop: 8, padding: 8, fontSize: 12 }} onClick={() => { saveFamilyCode(''); setCode(''); }}>
-            Забути код на цьому пристрої
-          </button>
         </>
       ) : (
-        <>
-          <div style={{ ...small, marginBottom: 8 }}>
-            Введіть сімейний код на цьому пристрої — тоді прогрес дітей стане спільним з іншими пристроями сім'ї, а ігри потраплять у вечірній звіт.
-            На всіх пристроях входьте в той самий акаунт: діти з'являться самі.
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input type="password" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: 'var(--c-r-sm)', border: '1.5px solid var(--c-line)', fontSize: 18, textAlign: 'center' }} />
-            <button className="g-btn primary" style={{ width: 'auto', padding: '10px 16px' }} disabled={!draft.trim()} onClick={() => { saveFamilyCode(draft.trim()); setCode(draft.trim()); setDraft(''); void runFamilySync(); }}>
-              Зберегти
-            </button>
-          </div>
-        </>
+        <div style={small}>Увійдіть в акаунт, щоб прогрес дітей був спільним на всіх пристроях сімʼї, а ігри потрапляли у вечірній звіт.</div>
       )}
     </div>
   );
@@ -393,6 +374,7 @@ export default function Family() {
           <div style={{ flex: 1, fontWeight: 900, fontFamily: 'var(--font-round)', color: 'var(--c-ink)' }}>Для батьків</div>
         </div>
         <div className="g-scroll">
+         <div className="tab-zoom">
           <ReportPanel />
           {profiles.length === 0 && <div className="g-card" style={small}>Профілів дітей ще немає.</div>}
           {profiles.map((child) => (
@@ -404,15 +386,15 @@ export default function Family() {
                     aria-label="Клас"
                     value={profileClass(child)}
                     onChange={(e) => setProfileClass(child.id, e.target.value as ClassLevel, user?.id)}
-                    style={{ ...small, border: '1px solid var(--c-line)', borderRadius: 8, padding: '2px 6px', background: '#fff', fontFamily: 'inherit' }}
+                    style={{ ...small, border: '1px solid var(--c-line)', borderRadius: 8, padding: '2px 6px', minHeight: 44, background: '#fff', fontFamily: 'inherit' }}
                   >
                     {CLASS_LEVELS.map((c) => <option key={c} value={c}>{CLASS_META[c].title}</option>)}
                   </select>
                 </span>
-                <button className="g-btn ghost" style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }} onClick={() => navigate(`/sheet/${child.id}`)}>
+                <button className="g-btn ghost" style={{ width: 'auto', minHeight: 44, padding: '8px 12px', fontSize: 13 }} onClick={() => navigate(`/sheet/${child.id}`)}>
                   🖨️ Аркуш
                 </button>
-                <button className="g-btn soft" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => setOpen(open === child.id ? null : child.id)}>
+                <button className="g-btn soft" style={{ width: 'auto', minHeight: 44, padding: '8px 14px', fontSize: 13 }} onClick={() => setOpen(open === child.id ? null : child.id)}>
                   {open === child.id ? 'Згорнути' : '⚙️ План'}
                 </button>
               </div>
@@ -425,6 +407,7 @@ export default function Family() {
               <Week child={child} />
             </div>
           ))}
+         </div>
         </div>
       </div>
     </div>

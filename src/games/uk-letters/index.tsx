@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useCallback, useEffect, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
@@ -10,6 +11,7 @@ import {
   GROUPS, QUICK_PASS, QUIZ_LEN, buildCheck, buildQuiz, currentGroup, isFresh, newLetters, open, passGroup, record, statusOf,
   type LetterProgress, type Question, type Status,
 } from './core';
+import { sessionStars } from '../english-words/core';
 
 interface BoardPayload {
   difficulty: Difficulty;
@@ -30,9 +32,9 @@ function load(id: string): LetterProgress {
 
 function save(id: string, p: LetterProgress) {
   try {
-    localStorage.setItem(keyFor(id), JSON.stringify(p));
+    setChildItem(id, keyFor(id), JSON.stringify(p));
   } catch {
-    // без пам'яті — не біда
+    // без памʼяті — не біда
   }
 }
 
@@ -83,6 +85,7 @@ function Quiz({
   onDone: () => void;
 }) {
   const [queue, setQueue] = useState(initial);
+  const firstLen = initial.length;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const q = queue[idx];
@@ -111,9 +114,9 @@ function Quiz({
     return () => window.clearTimeout(t);
   }, [picked, correct, next]);
 
-  // морквинки в шапці — як у всіх ігор
+  // морквинки в шапці — як у всіх ігор; від стартової довжини черги, тож повтори після помилок їх не зменшують
   const report = useBoardProgress();
-  useEffect(() => report(Math.round((idx / queue.length) * 5)), [idx, queue.length, report]);
+  useEffect(() => report(sessionStars(idx, firstLen)), [idx, firstLen, report]);
 
   if (!q) return null;
 

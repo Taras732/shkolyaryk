@@ -13,6 +13,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // в APK файли й так локальні, а кеш SW віддавав стару версію після оновлення
+      selfDestroying: !!process.env.CAP,
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
         name: 'Школярик — Навчальний ігровий простір',

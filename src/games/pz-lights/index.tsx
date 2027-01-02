@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import type { GameDefinition, GameComponentProps, Difficulty } from '../types';
-import { Task, boardLevel, useFinish, type Answer } from '../puzzles/shared';
-import { allOff, generate, press } from './core';
+import { useEffect, useState } from 'react';
+import type { GameDefinition, GameComponentProps, GameLevel } from '../types';
+import { StuckHelp, Task, TipFinger, boardLevel, useFinish, type Answer } from '../puzzles/shared';
+import { allOff, cross, generate, hint, play } from './core';
+
+/** Підпис гри: під завданням і в плані дня. */
+const CAPTION = 'Натисни лампу — зміняться вона і сусідки';
 
 interface P {
   n: number;
@@ -9,50 +12,72 @@ interface P {
   presses: number;
 }
 
+/** Скільки видно рамку навколо змінених ламп, мс. Стільки ж триває `lamp-ring` в index.css. */
+const RING_MS = 500;
+
 function Component({ round, onAnswer }: GameComponentProps<P, Answer>) {
   const { n, board: start, presses } = round.payload;
-  const [b, setB] = useState(start);
-  const [moves, setMoves] = useState(0);
+  const [moves, setMoves] = useState<number[]>([]);
+  // id новий на кожен хід: рамка починається спочатку, навіть коли натискають швидко
+  const [ring, setRing] = useState<{ cells: number[]; id: number } | null>(null);
+  // лампа, на яку показує «Підказка»; будь-який хід її прибирає
+  const [tip, setTip] = useState<number | null>(null);
+  const b = play(start, moves, n);
   const done = allOff(b);
   useFinish(done, onAnswer);
+  useEffect(() => {
+    if (!ring) return;
+    const t = window.setTimeout(() => setRing(null), RING_MS);
+    return () => window.clearTimeout(t);
+  }, [ring]);
+
+  const show = (i: number) => {
+    setTip(null);
+    setRing((r) => ({ cells: cross(i, n), id: (r?.id ?? 0) + 1 }));
+  };
   const tap = (i: number) => {
     if (done) return;
-    setB(press(b, i, n));
-    setMoves(moves + 1);
+    setMoves([...moves, i]);
+    show(i);
   };
+  const back = () => {
+    setMoves(moves.slice(0, -1));
+    show(moves[moves.length - 1]);
+  };
+  const noBack = done || !moves.length;
+  const btn = { flex: 1, width: 'auto', padding: 10, fontSize: 14 } as const;
   return (
     <>
       <Task
         text="Вимкни всі лампи"
-        sub={`Натискання перемикає лампу й сусідів хрестиком. Можна за ${presses}. Натискань: ${moves}`}
+        sub={<>{CAPTION}<br />Можна за {presses}. Натискань: {moves.length}</>}
         done={done}
-        doneText={`Темно! Усі вимкнено за ${moves} 🎉`}
+        doneText={`Темно! Усі вимкнено за ${moves.length} 🎉`}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, maxWidth: 80 * n, margin: '0 auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 8, padding: 6, width: '100%', maxWidth: 480, margin: '0 auto' }}>
         {b.map((on, i) => (
           <button
             key={i}
             type="button"
+            className={on ? 'lamp on' : 'lamp'}
             aria-label={on ? 'Лампа світить' : 'Лампа вимкнена'}
             onClick={() => tap(i)}
-            style={{
-              aspectRatio: '1',
-              borderRadius: 16,
-              border: 'none',
-              fontSize: 34,
-              cursor: 'pointer',
-              background: on ? '#FDE68A' : '#334155',
-              boxShadow: on ? '0 0 18px #FACC15' : 'none',
-              transition: 'background .2s, box-shadow .2s',
-            }}
           >
-            {on ? '💡' : ''}
+            <span className="lamp-bulb">💡</span>
+            {ring?.cells.includes(i) && <span key={ring.id} className="lamp-ring" />}
+            {tip === i && <TipFinger bottom={2} size="clamp(40px, 11vw, 60px)" down={false} />}
           </button>
         ))}
       </div>
-      <button className="g-btn ghost" style={{ marginTop: 16, padding: 10, fontSize: 14 }} onClick={() => { setB(start); setMoves(0); }}>
-        ↺ Почати спочатку
-      </button>
+      <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+        <button type="button" className="g-btn ghost" disabled={noBack} style={{ ...btn, opacity: noBack ? 0.4 : 1 }} onClick={back}>
+          ↶ Крок назад
+        </button>
+        <button type="button" className="g-btn ghost" style={btn} onClick={() => { setMoves([]); setRing(null); setTip(null); }}>
+          ↺ Почати спочатку
+        </button>
+      </div>
+      <StuckHelp done={done} moves={moves.length} need={presses} onHint={() => setTip(hint(b, n))} />
     </>
   );
 }
@@ -62,10 +87,11 @@ const pzLights: GameDefinition<P, Answer> = {
   title: 'Вимкни всі лампи',
   subject: 'puzzles',
   levels: ['L3'],
+  topLevel: 4,
   icon: '💡',
-  description: 'Кожне натискання перемикає лампу і сусідні. Вимкни всі!',
+  description: CAPTION,
   accent: '#FEF9C3',
-  generate: (d: Difficulty) => boardLevel(d, generate(d)),
+  generate: (d: GameLevel) => boardLevel(d, generate(d)),
   Component,
 };
 

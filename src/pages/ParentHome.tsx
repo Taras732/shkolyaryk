@@ -88,9 +88,9 @@ export default function ParentHome() {
 
   return (
     <div style={{ width: '100%', minHeight: '100dvh', background: SKY }}>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '14px 16px 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="tab-zoom" style={{ maxWidth: 520, margin: '0 auto', padding: '14px 16px 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/hub')} aria-label="Назад" style={{ ...big, border: 0, background: 'none', fontSize: 22, color: 'var(--c-mut)', cursor: 'pointer' }}>←</button>
+          <button onClick={() => navigate('/hub')} aria-label="Назад" style={{ ...big, minWidth: 44, minHeight: 44, border: 0, background: 'none', fontSize: 22, color: 'var(--c-mut)', cursor: 'pointer' }}>←</button>
           <div style={{ ...big, fontSize: 24, color: 'var(--c-ink)', flex: 1 }}>Батькам</div>
         </div>
 
@@ -99,7 +99,7 @@ export default function ParentHome() {
           <motion.button whileTap={{ scale: 0.97 }} onClick={() => navigate('/?add=1')}
             animate={{ boxShadow: ['0 0 0 0 rgba(124,58,237,.45)', '0 0 0 12px rgba(124,58,237,0)'] }} transition={{ duration: 1.6, repeat: Infinity }}
             style={{ ...big, border: 0, borderRadius: 24, background: 'var(--c-primary)', color: '#fff', padding: '22px 16px', fontSize: 20, cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 34 }}>＋</span>
+            <span style={{ fontSize: 34 }}>+</span>
             <span>Додай дитину<br /><span style={{ fontSize: 13, opacity: 0.85 }}>імʼя, садок чи клас, друг — і готово</span></span>
           </motion.button>
         )}
@@ -111,7 +111,7 @@ export default function ParentHome() {
               <img src={AVATAR[child.avatar_id] ?? AVATAR.rabbit} alt="" style={{ width: 52, height: 52, objectFit: 'contain' }} />
               {profiles.length > 1 ? (
                 <select value={child.id} onChange={(e) => { setChildId(e.target.value); setCode(null); }}
-                  style={{ ...big, flex: 1, fontSize: 20, border: 0, background: 'transparent', color: 'var(--c-ink)', cursor: 'pointer', outline: 'none' }}>
+                  style={{ ...big, flex: 1, minHeight: 44, fontSize: 20, border: 0, background: 'transparent', color: 'var(--c-ink)', cursor: 'pointer', outline: 'none' }}>
                   {profiles.map((p) => <option key={p.id} value={p.id}>{p.nickname}</option>)}
                 </select>
               ) : (

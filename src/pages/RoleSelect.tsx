@@ -11,7 +11,7 @@ const ROLES = [
   },
   {
     id: 'parent',
-    emoji: '👨‍👩‍👧',
+    emoji: '👪',
     title: 'Батьки',
     sub: 'Бачити прогрес дитини й керувати профілями.',
     to: '/parent',

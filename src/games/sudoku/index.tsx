@@ -1,8 +1,10 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, Difficulty, LevelData, Round } from '../types';
 import { BOARD_DONE } from '../types';
 import { shuffle } from '../shared/ui';
 
+import { filledStars, useBoardProgress } from '../shared/preschool';
 import { boxDims, buildUniquePuzzle, type Cell, type Size } from './core';
 
 interface Payload {
@@ -13,7 +15,7 @@ interface Payload {
 
 type Answer = typeof BOARD_DONE;
 
-/** Розв'язана дошка через рандомізований backtracking (мала дошка — швидко). */
+/** Розвʼязана дошка через рандомізований backtracking (мала дошка — швидко). */
 function generateSolvedGrid(size: Size): number[][] {
   const { br, bc } = boxDims(size);
   const grid: number[][] = Array.from({ length: size }, () => Array(size).fill(0));
@@ -51,7 +53,7 @@ function generateSolvedGrid(size: Size): number[][] {
   return grid;
 }
 
-/** Прибрати випадкові клітинки, лишивши ~givenCount підказок і єдиний розв'язок. */
+/** Прибрати випадкові клітинки, лишивши ~givenCount підказок і єдиний розвʼязок. */
 function buildPuzzle(solution: number[][], size: Size, givenCount: number): Cell[][] {
   const positions: [number, number][] = [];
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) positions.push([r, c]);
@@ -83,11 +85,16 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
   const [wrongCell, setWrongCell] = useState<{ r: number; c: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wrongDigit, setWrongDigit] = useState<number | null>(null);
+  const say = useInstruction('sudoku');
   const doneRef = useRef(false);
+  const report = useBoardProgress();
+  const stars = filledStars(puzzle, grid);
+  useEffect(() => report(stars), [stars, report]);
 
   const isGiven = (r: number, c: number) => puzzle[r][c] !== null;
 
-  // Усі клітинки заповнено (заповнюємо лише правильними цифрами) — поле розв'язано.
+  // Усі клітинки заповнено (заповнюємо лише правильними цифрами) — поле розвʼязано.
   useEffect(() => {
     if (doneRef.current) return;
     const filled = grid.every((row) => row.every((v) => v !== null));
@@ -115,23 +122,27 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
       return;
     }
     onMistake();
+    setWrongDigit(n);
     setBusy(true);
     setWrongCell({ r, c });
     window.setTimeout(() => {
       setWrongCell(null);
+      setWrongDigit(null);
       setBusy(false);
     }, 700);
   }
 
-  const cellPx = size === 4 ? 62 : 46;
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, width: '100%' }}>
+      <div onClick={() => say?.()} style={{ textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 800, fontSize: 18, color: 'var(--c-ink)' }}>
+        У кожному рядку, стовпчику й квадраті цифри 1–{size} не повторюються. Торкнись клітинки, потім цифри.
+      </div>
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${size}, ${cellPx}px)`,
-          gridTemplateRows: `repeat(${size}, ${cellPx}px)`,
+          gridTemplateColumns: `repeat(${size}, 1fr)`,
+          width: '100%',
+          maxWidth: 480,
           border: '2px solid var(--c-ink)',
           borderRadius: 'var(--c-r-sm)',
           overflow: 'hidden',
@@ -143,6 +154,11 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
             const given = isGiven(r, c);
             const isSel = selected?.r === r && selected?.c === c;
             const isWrong = wrongCell?.r === r && wrongCell?.c === c;
+            // після помилки підсвічуємо, де така цифра вже стоїть
+            const isConflict =
+              !!wrongCell && v !== null && v === wrongDigit &&
+              (r === wrongCell.r || c === wrongCell.c ||
+                (Math.floor(r / br) === Math.floor(wrongCell.r / br) && Math.floor(c / bc) === Math.floor(wrongCell.c / bc)));
             const thickRight = (c + 1) % bc === 0 && c !== size - 1;
             const thickBottom = (r + 1) % br === 0 && r !== size - 1;
             return (
@@ -153,12 +169,12 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
                 onClick={() => selectCell(r, c)}
                 disabled={disabled || given}
                 style={{
-                  width: cellPx,
-                  height: cellPx,
+                  width: '100%',
+                  aspectRatio: '1',
                   border: '1px solid var(--c-line)',
                   borderRight: thickRight ? '2px solid var(--c-ink)' : undefined,
                   borderBottom: thickBottom ? '2px solid var(--c-ink)' : undefined,
-                  background: isWrong
+                  background: isWrong || isConflict
                     ? '#FFE2E2'
                     : given
                       ? '#F3F4FA'
@@ -167,7 +183,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
                         : 'var(--c-card)',
                   color: isWrong ? 'var(--c-err-ink)' : given ? 'var(--c-ink)' : 'var(--c-primary)',
                   fontFamily: 'var(--font-round)',
-                  fontSize: size === 4 ? 26 : 20,
+                  fontSize: size === 4 ? 44 : 32,
                   fontWeight: 800,
                   cursor: given || disabled ? 'default' : 'pointer',
                   padding: 0,
@@ -180,7 +196,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 320 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 480 }}>
         {Array.from({ length: size }, (_, i) => i + 1).map((n) => (
           <button
             key={n}
@@ -188,8 +204,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
             onClick={() => pickDigit(n)}
             disabled={disabled || busy || !selected}
             style={{
-              width: 44,
-              height: 44,
+              width: 64,
+              height: 64,
               borderRadius: 'var(--c-r-sm)',
               border: '1.5px solid var(--c-line)',
               background: 'var(--c-card)',
@@ -215,7 +231,7 @@ const sudoku: GameDefinition<Payload, Answer> = {
   subject: 'logic',
   levels: ['L3'],
   icon: '🔢',
-  description: 'Судоку для дітей.',
+  description: 'Заповни клітинки так, щоб цифри не повторювались.',
   accent: '#EDE9FE',
   generate,
   Component,

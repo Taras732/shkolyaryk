@@ -56,3 +56,27 @@ test('compare: 5 предметів лежать на килимку', async ({ 
     expect(bad.out, 'предметів за краєм килимка').toBe(0);
   }
 });
+
+// Ніч 5: у alpha-hyphen і column-arithmetic (2 клас) звірятко з кутка накладалось на картку з підказкою.
+for (const id of ['alpha-hyphen', 'column-arithmetic']) {
+  test(`${id}: звірятко не накладається на картку`, async ({ page }, info) => {
+    await asChild(page, 'grade2');
+    await page.goto(`/game/${id}`);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `docs/night/shots/${id}-pet-${info.project.name}-after.png` });
+    const { hits, cards, pets } = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('.pk-card')].map((c) => c.getBoundingClientRect());
+      const pets = [...document.querySelectorAll('img.pk-anim')];
+      const hits = pets.filter((p) => {
+        const b = p.getBoundingClientRect();
+        return cards.some((c) => b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top);
+      }).length;
+      return { hits, cards: cards.length, pets: pets.length };
+    });
+    // Без цього перевірка порожня: на старому коді картка була, але накладання на першому екрані не траплялось (залежить від висоти екрана).
+    expect(cards, 'картка є на екрані').toBeGreaterThan(0);
+    expect(hits, 'звірят на картці').toBe(0);
+    // Гра задає peek={false}: кутового звірятка в полі немає взагалі (старий код малював його в кутку сцени).
+    expect(pets, 'кутових звірят у полі').toBe(0);
+  });
+}

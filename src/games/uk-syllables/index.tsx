@@ -1,4 +1,6 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useCallback, useEffect, useState } from 'react';
+import { Pic } from '../shared/pic';
 import type { GameDefinition, GameComponentProps, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
@@ -58,7 +60,7 @@ function load(id: string): SylProgress {
 }
 function save(id: string, p: SylProgress) {
   try {
-    localStorage.setItem(keyFor(id), JSON.stringify(p));
+    setChildItem(id, keyFor(id), JSON.stringify(p));
   } catch {
     // без памʼяті — не біда
   }
@@ -184,7 +186,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
           <TaskBubble text="Що це за слово?" onSay={hear} sceneTop={strip}>
             <PictureCard><span style={{ ...BIG, fontSize: 56, color: 'var(--c-ink)', letterSpacing: 2 }}>{step.item.word}</span></PictureCard>
           </TaskBubble>
-          <Balloons options={step.options.map((o) => ({ value: o.word, node: <span style={{ fontSize: 46 }}>{o.emoji}</span> }))} correct={step.item.word} disabled={!!picked} answerState={state} onPick={pickIt} />
+          <Balloons options={step.options.map((o) => ({ value: o.word, node: <Pic e={o.emoji} size={46} /> }))} correct={step.item.word} disabled={!!picked} answerState={state} onPick={pickIt} />
         </>
       ) : (
         <>

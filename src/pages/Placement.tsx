@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProfileStore } from '@/stores/useProfileStore';
-import { storage } from '@/utils/storage';
+import { setChildItem } from '@/utils/child-storage';
 import { applyPlacement } from '@/school/placement';
 import {
   BANDS,
@@ -38,8 +38,17 @@ type Phase = 'intro' | 'test' | 'done';
 
 export default function Placement() {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
-  const { activeProfile } = useProfileStore();
+  const { user, loading: authLoading } = useAuthStore();
+  const { activeProfile, loadProfiles } = useProfileStore();
+  // Пряме відкриття /placement: профілі ще не завантажені — спершу дочекатися
+  // сесії, потім завантажити для цього акаунта (ключ — id користувача або гість).
+  const who = user?.id ?? 'guest';
+  const [triedFor, setTriedFor] = useState<string | null>(null);
+  const tried = triedFor === who;
+  useEffect(() => {
+    if (activeProfile || authLoading || tried) return;
+    loadProfiles(user?.id).finally(() => setTriedFor(who));
+  }, [activeProfile, authLoading, tried, who, user, loadProfiles]);
   const profileId = activeProfile?.id ?? '';
 
   const [phase, setPhase] = useState<Phase>('intro');
@@ -67,7 +76,7 @@ export default function Placement() {
 
   const finish = (final: Partial<Record<PlacementStrand, GradeBand>>) => {
     setResults(final);
-    if (profileId) storage.set(placementDoneKey(profileId), '1');
+    try { if (profileId) setChildItem(profileId, placementDoneKey(profileId), '1'); } catch { /* без памʼяті підказка на головній лишиться */ }
     setPhase('done');
     // Синхронізовані профілі — записати стартові mastery. Гість пропускає
     // (немає рядка profiles у БД). Fire-and-forget: не блокує екран результату.
@@ -105,6 +114,10 @@ export default function Placement() {
     }, 240);
   };
 
+  if (!activeProfile && !tried) {
+    return <div className="g-screen" />;
+  }
+
   // Немає активного профілю — направити на онбординг.
   if (!activeProfile) {
     return (
@@ -124,7 +137,8 @@ export default function Placement() {
   if (phase === 'intro') {
     return (
       <div className="g-screen">
-        <div className="play-col" style={{ justifyContent: 'center', alignItems: 'center', gap: 20, padding: 24, textAlign: 'center' }}>
+        <div className="play-col" style={{ justifyContent: 'center', alignItems: 'center', padding: 24, textAlign: 'center' }}>
+          <div className="tab-zoom" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
           <div style={{ fontSize: 64, animation: 'starPop .5s ease both' }}>🎯</div>
           <h2 className="g-title" style={{ fontSize: 24 }}>Визначимо твій рівень!</h2>
           <p style={{ color: 'var(--c-mut)', fontWeight: 700, fontSize: 15, maxWidth: 380, lineHeight: 1.5 }}>
@@ -140,6 +154,7 @@ export default function Placement() {
             <button className="g-btn primary" onClick={begin}>Почати 🚀</button>
             <button className="g-btn ghost" onClick={goDay}>Пропустити</button>
           </div>
+          </div>
         </div>
       </div>
     );
@@ -149,7 +164,8 @@ export default function Placement() {
   if (phase === 'done') {
     return (
       <div className="g-screen">
-        <div className="play-col" style={{ justifyContent: 'center', gap: 18, padding: 24 }}>
+        <div className="play-col" style={{ justifyContent: 'center', padding: 24 }}>
+          <div className="tab-zoom" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 60, animation: 'starPop .5s ease both' }}>🌟</div>
             <h2 className="g-title" style={{ fontSize: 23, marginTop: 8 }}>Готово!</h2>
@@ -177,6 +193,7 @@ export default function Placement() {
           <button className="g-btn primary" style={{ maxWidth: 320, margin: '0 auto', width: '100%' }} onClick={goDay}>
             До навчання 🚀
           </button>
+          </div>
         </div>
       </div>
     );
@@ -199,6 +216,7 @@ export default function Placement() {
         </div>
 
         <div className="g-scroll" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div className="tab-zoom">
           <div style={{ textAlign: 'center', color: 'var(--c-mut)', fontWeight: 800, fontSize: 12.5, marginBottom: 14 }}>
             Запитання {questionNo + 1}
           </div>
@@ -212,6 +230,7 @@ export default function Placement() {
                 </button>
               ))}
             </div>
+          </div>
           </div>
         </div>
       </div>

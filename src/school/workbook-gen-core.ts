@@ -20,7 +20,7 @@ export interface WorkbookProblem {
 
 export interface GenerateWorkbookInput {
   gradeBand: GradeBand;
-  /** Скільки задач згенерувати (від'ємне/дробове нормалізується до 0). */
+  /** Скільки задач згенерувати (відʼємне/дробове нормалізується до 0). */
   count: number;
   /** Сід детермінізму — той самий seed+input завжди дає той самий результат. */
   seed: number;
@@ -128,7 +128,7 @@ const GENERATORS: Record<WorkbookProblemKind, (rng: Rng, band: GradeBand) => Wor
 /**
  * Згенерувати `count` детермінованих задач під gradeBand. Мікс типів — round-robin
  * по `kinds` (або дефолтному набору band), тому склад задач передбачуваний і рівномірний.
- * Порожній/від'ємний count → [].
+ * Порожній/відʼємний count → [].
  */
 export function generateWorkbook(input: GenerateWorkbookInput): WorkbookProblem[] {
   const { gradeBand, seed } = input;

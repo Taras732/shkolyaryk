@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type { GameComponentProps } from '../types';
-import { useFinish, type Answer } from '../puzzles/shared';
+import { StuckHelp, useFinish, type Answer } from '../puzzles/shared';
 import { sayUk } from '../shared/uk-audio';
 import { TaskBubble } from '../shared/preschool';
-import { E, N, S, W, step, type Dir } from './core';
+import { E, N, S, W, pathLength, step, type Dir } from './core';
 
 /** Дошкільний лабіринт: намальовані герой і смаколик (public/count). */
 export const KID_PAIRS = [
@@ -26,13 +26,15 @@ const HEDGE = '#7BBF6A';
 const HEDGE_DARK = '#5E9F50';
 
 /**
- * Дошкілля (10.10.2026): на телефоні героя ведуть пальцем (кнопок немає), на комп'ютері — кнопки й стрілки.
+ * Дошкілля (10.10.2026): на телефоні героя ведуть пальцем (кнопок немає), на компʼютері — кнопки й стрілки.
  * Палець «тягне» героя: з кожною клітинкою під пальцем герой робить крок у її бік, якщо не заважає живопліт.
  */
 export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) {
   const { n, walls, hero, goal } = round.payload;
   const [pos, setPos] = useState(0);
   const [trail, setTrail] = useState<number[]>([0]);
+  const [moves, setMoves] = useState(0);
+  const need = useMemo(() => pathLength(walls, n), [walls, n]);
   const done = pos === n * n - 1;
   useFinish(done, onAnswer, 900);
   const board = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
     if (next === posRef.current) return;
     posRef.current = next;
     setPos(next);
+    setMoves((k) => k + 1);
     setTrail((t) => (t.includes(next) ? t : [...t, next]));
   };
   const go = (d: Dir) => !done && moveTo(step(walls, n, posRef.current, d));
@@ -97,7 +100,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
           onPointerMove={(e) => dragging.current && pull(e.clientX, e.clientY)}
           onPointerUp={() => { dragging.current = false; }}
           onPointerCancel={() => { dragging.current = false; }}
-          style={{ position: 'relative', width: 'min(100%, 340px)', aspectRatio: '1', background: '#FFF6E6', borderRadius: 18, outline: `6px solid ${HEDGE_DARK}`,
+          style={{ position: 'relative', width: 'min(100%, 480px)', aspectRatio: '1', background: '#FFF6E6', borderRadius: 18, outline: `6px solid ${HEDGE_DARK}`,
             touchAction: 'none', userSelect: 'none', cursor: 'pointer', display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)` }}>
           {walls.map((w, i) => (
             <div key={i} style={{ borderTop: line(w & N), borderRight: line(w & E), borderBottom: line(w & S), borderLeft: line(w & W), margin: -3, borderRadius: 4,
@@ -128,6 +131,7 @@ export function KidsMaze({ round, onAnswer }: GameComponentProps<KidP, Answer>) 
           </div>
         )}
       </div>
+      <StuckHelp done={done} moves={moves} need={need} />
     </TaskBubble>
   );
 }

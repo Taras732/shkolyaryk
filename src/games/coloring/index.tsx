@@ -1,9 +1,11 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { coloringStars } from './core';
 import { useProfileStore } from '@/stores/useProfileStore';
 
 /**
@@ -64,6 +66,8 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
   const pic = PICTURES.find((p) => p.id === picId)!;
   const [fill, setFill] = useState<Record<string, string>>({});
   const [color, setColor] = useState(PALETTE[0]);
+  const report = useBoardProgress();
+  useEffect(() => report(coloringStars(fill, pic.regions.map((r) => r.id))), [fill, pic, report]);
   useEffect(() => {
     try { setFill(JSON.parse(localStorage.getItem(key(profileId, picId)) ?? '{}')); } catch { setFill({}); }
   }, [profileId, picId]);
@@ -74,7 +78,7 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
   const paint = (rid: string) => {
     const next = { ...fill, [rid]: color };
     setFill(next);
-    try { localStorage.setItem(key(profileId, picId), JSON.stringify(next)); } catch { /* до перезавантаження */ }
+    try { setChildItem(profileId, key(profileId, picId), JSON.stringify(next)); } catch { /* до перезавантаження */ }
   };
   return (
     <TaskBubble text="Розмальовка" onSay={() => sayUk('color.hello', 'Обери фарбу й торкнись малюнка!')} peek={false} sceneBg="#FFF7FB">
@@ -92,10 +96,10 @@ function Component({ round, onAnswer }: GameComponentProps<P, typeof BOARD_DONE>
             <path key={r.id} d={r.d} fill={fill[r.id] ?? '#FFFFFF'} stroke="#3a2a35" strokeWidth={3} strokeLinejoin="round" onClick={() => paint(r.id)} style={{ cursor: 'pointer' }} />
           ))}
         </svg>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', maxWidth: 330 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 360 }}>
           {PALETTE.map((c) => (
             <motion.button key={c} type="button" aria-label={`Колір ${c}`} whileTap={{ scale: 0.88 }} onClick={() => setColor(c)}
-              style={{ width: 40, height: 40, borderRadius: '50%', border: c === '#FFFFFF' ? '2px solid #E5D7C3' : 0, background: c, cursor: 'pointer',
+              style={{ width: 52, height: 52, borderRadius: '50%', border: c === '#FFFFFF' ? '2px solid #E5D7C3' : 0, background: c, cursor: 'pointer',
                 boxShadow: color === c ? `0 0 0 4px #fff, 0 0 0 7px ${c === '#FFFFFF' ? '#B9A88F' : c}` : '0 3px 0 rgba(0,0,0,.15)' }} />
           ))}
         </div>

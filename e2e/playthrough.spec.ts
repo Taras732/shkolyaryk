@@ -1,8 +1,13 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { asChild, expect, test, type ClassLevel } from './app';
+import { playLevel } from './play-state';
 
 // Проходження ігор до екрана фінішу. Не входить у `npm run check` (довго):
 //   PLAY_CLASS=preschool npm run e2e:play   (окремі ігри: PLAY_ONLY='id1|id2')
+//   PLAY_LEVEL=2 — рівень складності (перемикач на localhost). Тоді бот дивиться не на морквинки, а на
+//   стан раунду в самій грі (e2e/play-state.ts): швидше й без хибних «не встиг». PLAY_ALL=1 — усі ігри класу,
+//   разом із тими, що вже були в молодших;
+//   PLAY_SKIP='id1|id2' — пропустити.
 // Грає лише ігри класу PLAY_CLASS, яких немає в попередніх класах (список із реєстру).
 // «Бот» тисне кнопки по черзі; клік, після якого морквинка не додалась, рахується неправильною відповіддю.
 
@@ -14,9 +19,11 @@ const LIST: [string, ClassLevel][] = JSON.parse(
 const earlier = new Set(
   LIST.filter(([, cl]) => CLASS && ORDER.indexOf(cl) < ORDER.indexOf(CLASS)).map(([id]) => id),
 );
+const LEVEL = Number(process.env.PLAY_LEVEL) || 0;
 const ONLY = process.env.PLAY_ONLY ? new RegExp(`^(${process.env.PLAY_ONLY})$`) : null; // повторний запуск окремих ігор
+const SKIP = process.env.PLAY_SKIP ? new RegExp(`^(${process.env.PLAY_SKIP})$`) : null;
 const GAMES = CLASS
-  ? LIST.filter(([id, cl]) => cl === CLASS && !earlier.has(id) && (!ONLY || ONLY.test(id)))
+  ? LIST.filter(([id, cl]) => cl === CLASS && (process.env.PLAY_ALL || !earlier.has(id)) && (!ONLY || ONLY.test(id)) && !SKIP?.test(id))
   : [];
 const OUT = new URL('../test-results/playthrough.jsonl', import.meta.url);
 const SHOTS = new URL('../docs/night/shots/', import.meta.url);
@@ -24,7 +31,7 @@ const SHOTS = new URL('../docs/night/shots/', import.meta.url);
 test.describe.configure({ timeout: 120_000 });
 test.skip(!CLASS, 'задайте PLAY_CLASS');
 
-for (const [id, cl] of GAMES) {
+if (!LEVEL) for (const [id, cl] of GAMES) {
   test(`пройти гру: ${id}, ${cl}`, async ({ page }, info) => {
     // Ліміт за часом, а не за кліками; рахуємо від самого початку, щоб знімок і рядок звіту
     // встигли записатися (у finally) до таймауту тесту, навіть якщо гра не відкрилась.
@@ -78,5 +85,31 @@ for (const [id, cl] of GAMES) {
     }
     expect(error, 'бот упав посеред гри').toBe('');
     expect(done, 'гра не дійшла до екрана фінішу').toBe(true);
+  });
+}
+
+if (LEVEL) for (const [id, cl] of GAMES) {
+  test(`пройти гру: ${id}, ${cl}, рівень ${LEVEL}`, async ({ page }, info) => {
+    const name = `${id}-${cl}-L${LEVEL}-${info.project.name}.png`;
+    const shots = new URL('../test-results-play/', import.meta.url);
+    mkdirSync(shots, { recursive: true });
+    const shot = (kind: 'start' | 'end') => page.screenshot({ path: new URL(`${kind}-${name}`, shots).pathname }).then(() => undefined, () => undefined);
+    await asChild(page, cl);
+    await page.goto(`/game/${id}`);
+    await expect(page.getByRole('button').nth(1)).toBeVisible();
+    const button = page.getByTitle(`Рівень ${LEVEL}`);
+    const hasLevel = (await button.count()) > 0;
+    let r = { done: false, clicks: 0, wrong: 0, round: 0, total: 0, outside: [] as string[], cut: [] as string[], error: '' };
+    if (hasLevel) {
+      await button.click();
+      r = await playLevel(page, 95_000, () => shot('start'));
+    }
+    await shot('end');
+    appendFileSync(new URL('play.jsonl', shots), JSON.stringify({ id, cl, level: LEVEL, width: info.project.name, hasLevel, ...r }) + '\n');
+    test.skip(!hasLevel, 'такого рівня в грі немає');
+    expect(r.error).toBe('');
+    expect(r.outside, 'кнопки за краєм екрана').toEqual([]);
+    expect(r.cut, 'завдання обрізане').toEqual([]);
+    expect(r.done, `зупинився на завданні ${r.round + 1} з ${r.total}`).toBe(true);
   });
 }

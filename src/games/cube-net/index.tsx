@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   GameDefinition,
   GameComponentProps,
@@ -20,6 +20,7 @@ import {
   type CubeNet,
   type FaceId,
 } from './core';
+import { freshSeed } from '../seed';
 
 const ROUNDS_PER_LEVEL = 5;
 
@@ -35,10 +36,10 @@ function bandFor(level: ProfileLevel, difficulty: Difficulty, classLevel?: Class
   return b === 'L4' ? 'L4' : 'L3';
 }
 
-function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel): LevelData<Payload, string> {
+export function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: ClassLevel, seed: number = freshSeed()): LevelData<Payload, string> {
   const band = bandFor(level, difficulty, classLevel);
-  // seed з рівня+складності: детерміновано в межах спроби, без Math.random у рендері
-  const rng = createRng(0x9e37 ^ (difficulty * 7919) ^ (band === 'L4' ? 104729 : 15485863));
+  // seed новий на кожну спробу (freshSeed), але тест може передати свій
+  const rng = createRng(seed ^ 0x9e37 ^ (difficulty * 7919) ^ (band === 'L4' ? 104729 : 15485863));
   const faces = shuffleWith(askableFaces(band), rng);
 
   const rounds: Round<Payload, string>[] = Array.from({ length: ROUNDS_PER_LEVEL }, (_, i) => {
@@ -56,18 +57,23 @@ function generate(difficulty: Difficulty, level: ProfileLevel, classLevel?: Clas
   return { difficulty, rounds };
 }
 
+/** Сторона клітинки: на вузькому телефоні менша — гра ще збільшується zoom-ом 1.25 (index.css), 4 клітинки мають влізти.
+ *  У грі розгортка ще й у картці питання (.pk-card, zoom 1.45), разом ≈1.8 — тому там клітинка менша. */
+const CELL_INTRO = 'min(68px, 13.5vw)';
+const CELL_PLAY = 'min(68px, 8.5vw)';
+
 /** Клітинка розгортки. Питана грань підсвічена, решта — звичайні. */
-function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boolean; dim?: boolean }) {
-  if (!mark) return <span style={{ width: 46, height: 46 }} />;
+function Cell({ mark, size, asked = false, dim = false }: { mark?: string; size: string; asked?: boolean; dim?: boolean }) {
+  if (!mark) return <span style={{ width: size, height: size }} />;
   return (
     <span
       style={{
-        width: 46,
-        height: 46,
+        width: size,
+        height: size,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 24,
+        fontSize: `calc(${size} * 0.53)`, // 36 px при клітинці 68 px; на телефоні менше разом із клітинкою
         borderRadius: 8,
         border: asked ? '3px solid var(--c-primary)' : '2px solid var(--c-line)',
         background: asked ? 'var(--c-primary-soft)' : 'var(--c-card)',
@@ -80,11 +86,11 @@ function Cell({ mark, asked = false, dim = false }: { mark?: string; asked?: boo
 }
 
 /** Хрестоподібна розгортка: смуга a-b-c-d, top над b, bottom під b. */
-function NetView({ net, askFace }: { net: CubeNet; askFace?: FaceId }) {
+function NetView({ net, askFace, size = CELL_INTRO }: { net: CubeNet; askFace?: FaceId; size?: string }) {
   const row = (cells: (FaceId | null)[]) => (
     <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
       {cells.map((id, i) => (
-        <Cell key={i} mark={id ? net[id] : undefined} asked={!!id && id === askFace} />
+        <Cell key={i} mark={id ? net[id] : undefined} size={size} asked={!!id && id === askFace} />
       ))}
     </div>
   );
@@ -105,11 +111,11 @@ function NetView({ net, askFace }: { net: CubeNet; askFace?: FaceId }) {
 function RulesIntro({ onStart }: { onStart: () => void }) {
   const demo: CubeNet = { a: '🔴', b: '🔵', c: '🟢', d: '🟡', top: '🟣', bottom: '🟠' };
   return (
-    <div className="g-card" style={{ maxWidth: 360, margin: '0 auto' }}>
-      <div style={{ fontSize: 36, marginBottom: 4 }}>🎲</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Склади куб подумки</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
-        Це розгортка куба. Якщо її скласти — вийде кубик, і кожна грань стане навпроти якоїсь іншої.
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto', boxSizing: 'border-box' }}>
+      <div style={{ fontSize: 40, marginBottom: 4 }}>🎲</div>
+      <h2 className="g-title" style={{ fontSize: 24, margin: '0 0 8px' }}>Склади куб подумки</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 4px' }}>
+        Це розгортка куба. Склади її — і кожна грань стане навпроти іншої.
       </p>
 
       <NetView net={demo} />
@@ -123,18 +129,18 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
           textAlign: 'left',
         }}
       >
-        <div style={{ fontWeight: 900, fontSize: 12, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
+        <div style={{ fontWeight: 900, fontSize: 15, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--c-primary)', marginBottom: 6 }}>
           Правило
         </div>
-        <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--c-ink)', lineHeight: 1.45 }}>
-          У довгому рядку грані стоять навпроти <b>через одну</b>: 🔴 навпроти 🟢, а 🔵 навпроти 🟡.
+        <div style={{ fontWeight: 800, fontSize: 19, color: 'var(--c-ink)', lineHeight: 1.4 }}>
+          У рядку навпроти — <b>через одну</b>: 🔴↔🟢, 🔵↔🟡.
           <br />
-          А верхня 🟣 — навпроти нижньої 🟠.
+          Верхня 🟣 ↔ нижня 🟠.
         </div>
       </div>
 
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', margin: '0 0 14px' }}>
-        Сусідні грані навпроти не бувають — вони торкаються боками 🎯
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', margin: '0 0 14px' }}>
+        Сусіди навпроти не бувають 🎯
       </p>
 
       <button type="button" className="g-btn primary" onClick={onStart}>
@@ -144,16 +150,20 @@ function RulesIntro({ onStart }: { onStart: () => void }) {
   );
 }
 
-function Component({ round, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
+function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameComponentProps<Payload, string>) {
   const { net, askFace, options } = round.payload;
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(roundIndex === 0);
+  // кнопка «Спробувати» стоїть унизу вступу: поле гри лишалось прокрученим, і питання ховалось під верхньою панеллю
+  useEffect(() => {
+    if (!showIntro) document.querySelector('.g-body')?.scrollTo?.(0, 0);
+  }, [showIntro]);
 
   if (showIntro) return <RulesIntro onStart={() => setShowIntro(false)} />;
 
   return (
     <>
       <PromptCard question={`Що буде навпроти ${net[askFace]}, якщо скласти куб?`} answerState={answerState}>
-        <NetView net={net} askFace={askFace} />
+        <NetView net={net} askFace={askFace} size={CELL_PLAY} />
       </PromptCard>
       <ChoiceGrid
         options={options.map((o) => ({ value: o, node: <span style={{ fontSize: 30 }}>{o}</span> }))}

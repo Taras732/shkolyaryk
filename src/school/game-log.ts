@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 /**
  * Журнал завершених ігор — для тижневого звіту батькам. Прогрес у сторі зберігає
  * лише останню спробу гри, а батькам треба бачити тиждень: скільки днів займались,
@@ -32,9 +34,9 @@ export function logGame(profileId: string, entry: LogEntry): void {
   arr.push(entry);
   if (arr.length > MAX) arr.splice(0, arr.length - MAX);
   try {
-    localStorage.setItem(keyFor(profileId), JSON.stringify(arr));
+    setChildItem(profileId, keyFor(profileId), JSON.stringify(arr));
   } catch {
-    // без пам'яті — звіт буде неповним, гра не страждає
+    // без памʼяті — звіт буде неповним, гра не страждає
   }
 }
 

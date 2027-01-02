@@ -27,7 +27,7 @@ export const INSTRUCTIONS: Instruction[] = [
   { en: 'Colour', ua: 'Розфарбуй', emoji: '🎨', tier: 1 },
   { en: 'Draw', ua: 'Намалюй', emoji: '🖍️', tier: 1 },
   { en: 'Circle', ua: 'Обведи в кружечок', emoji: '⭕', tier: 1 },
-  { en: 'Match', ua: "З'єднай", emoji: '🔗', tier: 1 },
+  { en: 'Match', ua: "Зʼєднай", emoji: '🔗', tier: 1 },
   { en: 'Count', ua: 'Порахуй', emoji: '🧮', tier: 1 },
   { en: 'Play', ua: 'Пограй', emoji: '🎲', tier: 1 },
   { en: 'Read', ua: 'Прочитай', emoji: '📖', tier: 2 },
@@ -55,7 +55,7 @@ export const INSTRUCTIONS: Instruction[] = [
   { en: 'Put in order', ua: 'Розстав по порядку', emoji: '📶', tier: 3 },
   { en: 'Spell', ua: 'Назви по буквах', emoji: '🔤', tier: 3 },
   { en: 'Talk about', ua: 'Розкажи про', emoji: '🗨️', tier: 3 },
-  { en: 'Read and match', ua: "Прочитай і з'єднай", emoji: '📚', tier: 3 },
+  { en: 'Read and match', ua: "Прочитай і зʼєднай", emoji: '📚', tier: 3 },
   { en: 'Listen and number', ua: 'Послухай і пронумеруй', emoji: '🎧', tier: 3 },
   { en: 'Write the words', ua: 'Напиши слова', emoji: '🖊️', tier: 3 },
 ];
@@ -93,7 +93,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         >
           🔊
         </button>
-        {/* англійський текст — лише ПІСЛЯ відповіді, щоб зв'язати звук і запис */}
+        {/* англійський текст — лише ПІСЛЯ відповіді, щоб звʼязати звук і запис */}
         {answerState !== 'idle' && (
           <div style={{ textAlign: 'center', fontFamily: 'var(--font-round)', fontWeight: 900, fontSize: 24, color: 'var(--c-primary)' }}>
             {item.emoji} {item.en}

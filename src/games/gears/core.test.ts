@@ -63,7 +63,7 @@ describe('правило: зчеплені шестерні крутяться �
 });
 
 describe('ланцюг', () => {
-  it('коліс завжди на одне більше, ніж з’єднань', () => {
+  it('коліс завжди на одне більше, ніж зʼєднань', () => {
     for (const band of BANDS) {
       const chain = generateChain(band, createRng(1));
       expect(wheelCount(chain)).toBe(chain.links.length + 1);
@@ -76,7 +76,7 @@ describe('ланцюг', () => {
     for (let i = 1; i < counts.length; i++) {
       expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
     }
-    // паси з'являються лише на найвищому рівні: спершу правило про зубці
+    // паси зʼявляються лише на найвищому рівні: спершу правило про зубці
     expect(configFor('L1').belts).toBe(false);
     expect(configFor('L3').belts).toBe(false);
     expect(configFor('L4').belts).toBe(true);
@@ -100,7 +100,7 @@ describe('ланцюг', () => {
     expect(starts.size).toBe(2);
   });
 
-  it('allDirections дає напрямок для КОЖНОГО колеса (для показу розв’язку)', () => {
+  it('allDirections дає напрямок для КОЖНОГО колеса (для показу розвʼязку)', () => {
     for (const band of BANDS) {
       const chain = generateChain(band, createRng(5));
       expect(allDirections(chain)).toHaveLength(wheelCount(chain));

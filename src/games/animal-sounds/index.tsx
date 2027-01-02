@@ -3,10 +3,11 @@ import type { Difficulty, GameComponentProps, GameDefinition, LevelData } from '
 import { shuffle } from '../shared/ui';
 import { sayUk, sayUkSeq } from '../shared/uk-audio';
 import { SceneTask } from '../shared/count-ui';
+import { pickOptions } from './core';
 
 /**
  * Музична Поляна (10.10.2026, варіант А): «Хто так співає?» — звучить «Му-у-у!», дитина обирає намальоване звірятко.
- * Фраза — раз на гру; далі щораунду лише звук. Рівні: 3 → 4 варіанти; 3 — схожі звуки поруч (котик і мишка).
+ * Фраза — раз на гру; далі щораунду лише звук. Рівні: 1 — 3 варіанти; 2 — 4; 3 — 4, і схожий за звуком сусід (котик і мишка) обовʼязково серед них.
  */
 export const SINGERS = [
   { id: 'cow', name: 'корівка', sound: 'Му-у-у!' },
@@ -23,10 +24,9 @@ interface P { target: string; options: string[] }
 
 function generate(d: Difficulty): LevelData<P, string> {
   const targets = shuffle(SINGERS).slice(0, 5);
-  const n = d === 1 ? 3 : 4;
   return {
     difficulty: d,
-    rounds: targets.map((t, i) => ({ id: `r${i}`, payload: { target: t.id, options: shuffle([t.id, ...shuffle(SINGERS.filter((x) => x.id !== t.id)).slice(0, n - 1).map((x) => x.id)]) }, answer: t.id })),
+    rounds: targets.map((t, i) => ({ id: `r${i}`, payload: { target: t.id, options: shuffle(pickOptions(t.id, shuffle(SINGERS.map((x) => x.id)), d)) }, answer: t.id })),
   };
 }
 

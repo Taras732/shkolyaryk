@@ -78,7 +78,7 @@ interface ClassBandConfig extends BandConfig {
  * main:src/games/math-expressions/index.ts`, `paramsFor`: grade1→20,
  * grade2→100, grade3→1000, grade4→1000). Стара гра мала лише +/−; у поточній
  * math-examples вже є ×/÷ (успадковано з D5 TRACK_BY_LEVEL) — набір дій за
- * класом підібраний за програмою НУШ (множення з'являється в 2 класі),
+ * класом підібраний за програмою НУШ (множення зʼявляється в 2 класі),
  * difficulty в межах класу вводить дії поступово (мікропрогресія).
  *
  * grade4 «складніші» (той самий max=1000, що й grade3, орієнтир з ТЗ):
@@ -95,7 +95,7 @@ interface ClassBandConfig extends BandConfig {
  * (MULT_MIN_FACTOR=2, як у сусідній times-tables/generate.ts), (б) `tableMax`
  * зростає з класом/difficulty за тією ж шкалою, що й `MAX_BY_CLASS` у
  * times-tables (навмисно ті самі числа — узгодженість між іграми одного
- * класу), (в) `min` прив'язує +/− до розрядності класу (grade2 ⇒ завжди
+ * класу), (в) `min` привʼязує +/− до розрядності класу (grade2 ⇒ завжди
  * 2-значні 10-99, grade3/grade4 ⇒ завжди 3-значні 100-999), тож жодна дія
  * всередині одного band не випадає ані в "трivial", ані в "надскладне" на тлі
  * сусідніх раундів.

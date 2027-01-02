@@ -1,12 +1,14 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4173;
+// PW_PORT — ще один прогін поруч: свій порт і своя збірка (напр. solve на 4174, поки йде e2e на 4173).
+const PORT = Number(process.env.PW_PORT) || 4173;
+const DIST = PORT === 4173 ? 'dist-e2e' : `dist-e2e-${PORT}`;
 
 // Перевіряємо зібраний застосунок, а не dev-сервер: саме його бачать діти.
 export default defineConfig({
   testDir: 'e2e',
   testIgnore: ['solve/**'], // сценарії розв'язувачів: `npm run e2e:solve`
-  outputDir: 'test-results',
+  outputDir: PORT === 4173 ? 'test-results' : `test-results-${PORT}`,
   timeout: 30_000,
   workers: 3,
   reporter: [['list']],
@@ -16,7 +18,7 @@ export default defineConfig({
     { name: 'tablet', use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
   ],
   webServer: {
-    command: `npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    command: `npx vite build --outDir ${DIST} && npx vite preview --outDir ${DIST} --port ${PORT} --strictPort`,
     port: PORT,
     timeout: 120_000,
     env: {

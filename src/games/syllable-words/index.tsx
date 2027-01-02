@@ -22,8 +22,8 @@ function generate(difficulty: Difficulty): LevelData<BoardPayload, Answer> {
   return { difficulty, rounds: Array.from({ length: SLIDES + FINDS }, () => round) };
 }
 
-function Component({ onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
-  const [steps] = useState<Step[]>(() => buildSession());
+function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPayload, Answer>) {
+  const [steps] = useState<Step[]>(() => buildSession(round.payload.difficulty));
   const [idx, setIdx] = useState(0);
   const [merged, setMerged] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);

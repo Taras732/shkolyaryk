@@ -1,7 +1,7 @@
 # «Що в завданні?» — проксі до Claude для сторінки /homework застосунку Школярик.
 # Секрети (не в цьому файлі!):
 #   wrangler secret put DEEPSEEK_API_KEY   — ⚠️ ТИМЧАСОВО ключ Штурмана (07.10.2026); перед продажем — власний ключ Школярика
-#   wrangler secret put FAMILY_CODE        — сімейний код для помічника «Що в завданні?» (до даних дітей не пускає)
+#   FAMILY_CODE — ЗАСТАРІЛО (ніч 4): більше не читається, доступ лише за токеном акаунта. Можна прибрати: wrangler secret delete FAMILY_CODE
 name = "shkolyaryk-homework"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
@@ -12,10 +12,13 @@ compatibility_flags = ["nodejs_compat"]
 LEGACY_FAMILY_ACCOUNT = ""
 # sub акаунта, якому йде вечірній звіт у Telegram і дозволений /telegram/link. Порожнє — звіти вимкнені для всіх.
 TG_REPORT_ACCOUNT = ""
+# https://localhost — застосунок на Android (Capacitor), без нього там не працює ні синхронізація, ні видалення
+ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179,https://localhost"
+REPORT_HOUR = "20"
+# Ліміт ІІ-помічника: запитів на батьківський акаунт за добу (за Києвом). Не задано — 10.
+DAILY_LIMIT = "10"
 # Токен акаунта перевіряється відкритими ключами проєкту (ES256, JWKS) — секрет не потрібен.
 SUPABASE_URL = "https://xropufnqojutfhswpftc.supabase.co"
-ALLOWED_ORIGINS = "https://shkolyaryk-dev.kuznya.studio,https://shkolyaryk.kuznya.studio,http://localhost:5179"
-REPORT_HOUR = "20"
 
 # Вечірній звіт батькам у Telegram: події ігор з пристроїв дітей → KV → щогодинний cron,
 # що надсилає підсумок о REPORT_HOUR за Києвом (так перехід на зимовий час не зсуває звіт).

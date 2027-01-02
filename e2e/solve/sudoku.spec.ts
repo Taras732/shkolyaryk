@@ -1,5 +1,5 @@
 import { expect, test } from '../app';
-import { digitButton, finishButton, midShot, note, openGame, readCells } from './helpers';
+import { digitButton, finishButton, midShot, note, openGame, progress, readCells } from './helpers';
 
 /** Судоку 4×4 (блоки 2×2): усі розв'язки перебором, до `limit`. */
 function solutions(g: number[][], limit = 2): number[][][] {
@@ -45,6 +45,11 @@ test('sudoku (grade1): рівень 1, заповнити поле до фіні
     if (k < empties.length - 1) await expect(cell(e.r, e.c), `цифра ${sol[e.r][e.c]} в ${e.r + 1},${e.c + 1} не прийнята (розв'язків: ${sols.length})`)
       .toHaveAttribute('aria-label', new RegExp(`: ${sol[e.r][e.c]}$`));
     if (k === 0) await midShot(page, 'sudoku', info.project.name);
+    // за один хід до кінця — 4 зірки, а не 5
+    if (k === empties.length - 2) {
+      await expect.poll(() => progress(page).then((p) => p.split('|')[0])).toBe('4');
+      await midShot(page, 'sudoku-last', info.project.name);
+    }
   }
   await expect(finishButton(page)).toBeVisible({ timeout: 8000 });
   note('sudoku', info.project.name, { done: true, wrongChecked: true, solutions: sols.length });

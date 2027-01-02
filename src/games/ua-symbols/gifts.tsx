@@ -1,9 +1,11 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Difficulty, GameComponentProps, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { sayUk } from '../shared/uk-audio';
-import { TaskBubble } from '../shared/preschool';
+import { TaskBubble, useBoardProgress } from '../shared/preschool';
+import { giftsStars } from './stars';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { readLog, localDay } from '@/school/game-log';
 import { addSticker } from '@/pets/album';
@@ -30,6 +32,9 @@ export function GiftsBoard({ onAnswer }: GameComponentProps<GiftsP, typeof BOARD
   const eggs = useMemo(() => getPysanky(pid), [pid]);
   const [placed, setPlaced] = useState<string[]>(() => getHut(pid).filter((x) => x !== 'pysanka'));
   const earned = [...GIFT_DAYS.filter(([, d]) => days >= d).map(([id]) => id)];
+  const report = useBoardProgress();
+  const stars = giftsStars(placed.length, earned.length);
+  useEffect(() => report(stars), [stars, report]);
   const next = earned.find((id) => !placed.includes(id)) ?? null;
   const [stage, setStage] = useState<'box' | 'show' | 'place' | 'idle'>(next ? 'box' : 'idle');
   const nextDay = GIFT_DAYS.find(([id]) => !earned.includes(id));
@@ -47,7 +52,7 @@ export function GiftsBoard({ onAnswer }: GameComponentProps<GiftsP, typeof BOARD
     if (stage === 'place' && id === next) {
       const np = [...placed, id];
       setPlaced(np);
-      try { localStorage.setItem(key(pid), JSON.stringify(np)); } catch { /* до перезавантаження */ }
+      try { setChildItem(pid, key(pid), JSON.stringify(np)); } catch { /* до перезавантаження */ }
       addSticker(pid, 'symbols', id);
       sayUk('gift.placed', 'Як гарно стало!');
       setStage(np.length < earned.length ? 'box' : 'idle');

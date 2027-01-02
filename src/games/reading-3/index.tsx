@@ -104,7 +104,7 @@ function d3(): Item[] {
   }));
   const pause = pick(PAUSE, 1).map((x): Item => ({
     payload: { mode: 'pause', q: 'Після якого слова коротка пауза (там, де кома)?', big: x.s, options: shuffle([x.w, ...pick(x.others, 2)]), cols: 1,
-      why: [x.s.replace(`${x.w},`, `${x.w}, |`), 'На комі робимо коротку паузу, на крапці — довшу.'] },
+      why: [`Пауза після слова «${x.w}».`, 'На комі робимо коротку паузу, на крапці — довшу.'] },
     answer: x.w,
   }));
   const stress = pick(STRESS, 2).map((x): Item => {

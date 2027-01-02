@@ -182,7 +182,7 @@ export function genCompare(pool: ObjectFact[], categories: MeasureCategory[]): C
  * зростанню `inBase` в межах кожної категорії): для 5 мл коректний дистрактор —
  * «л», а не щось довільне з 5 одиниць довжини.
  *
- * Якщо в категорії замало одиниць для 2 дистракторів (об'єм має лише 2
+ * Якщо в категорії замало одиниць для 2 дистракторів (обʼєм має лише 2
  * одиниці — буде 1 дистрактор; температура має лише 1 — спершу пробуємо
  * підібрати інший обʼєкт з пулу, а якщо не вдалось — краще менше варіантів,
  * ніж абсурдний дистрактор з іншої величини).
@@ -258,7 +258,9 @@ export function generate(
     const categoriesInPool = BASE_CATEGORIES.filter((cat) => pool.some((o) => o.category === cat));
     const categories = categoriesInPool.length > 0 ? categoriesInPool : BASE_CATEGORIES;
     const mode = modeForClass(difficulty, unitKeys);
-    const pairs = CONVERT_PAIRS_HARD.filter((p) => unitKeys.includes(p.big) && unitKeys.includes(p.small));
+    // 1 клас: лише сусідні одиниці (дм → см), щоб числа лишались у межах 100
+    const pairs = CONVERT_PAIRS_HARD.filter((p) => unitKeys.includes(p.big) && unitKeys.includes(p.small))
+      .filter((p) => classLevel !== 'grade1' || unitByKey(p.big).inBase / unitByKey(p.small).inBase <= 10);
 
     const rounds: Round<Payload, string>[] = Array.from({ length: 5 }, (_, i) => {
       let payload: Payload;

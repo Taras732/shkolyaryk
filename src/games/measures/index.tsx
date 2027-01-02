@@ -17,7 +17,7 @@ const CATEGORY_QUESTION: Record<MeasureCategory, string> = {
   temp: 'Що тепліше?',
 };
 
-function ObjectCard({ obj }: { obj: ObjectFact }) {
+function ObjectCard({ obj, hideValue }: { obj: ObjectFact; hideValue?: boolean }) {
   return (
     <div
       style={{
@@ -34,9 +34,11 @@ function ObjectCard({ obj }: { obj: ObjectFact }) {
     >
       <span style={{ fontSize: 40 }}>{obj.emoji}</span>
       <span style={{ fontWeight: 800, fontSize: 13, color: 'var(--c-ink)', textAlign: 'center' }}>{obj.name}</span>
-      <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--c-primary)', fontFamily: 'var(--font-round)' }}>
-        {obj.value} {unitByKey(obj.unitKey).label}
-      </span>
+      {!hideValue && (
+        <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--c-primary)', fontFamily: 'var(--font-round)' }}>
+          {obj.value} {unitByKey(obj.unitKey).label}
+        </span>
+      )}
     </div>
   );
 }
@@ -63,7 +65,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
       <>
         <PromptCard question="Чим це виміряти?" answerState={answerState}>
           <div style={{ display: 'flex', justifyContent: 'center', margin: '8px auto' }}>
-            <ObjectCard obj={obj} />
+            <ObjectCard obj={obj} hideValue />
           </div>
         </PromptCard>
         <ChoiceGrid
@@ -188,8 +190,8 @@ const measures: GameDefinition<Payload, string> = {
   icon: '📏',
   description: 'Виміри та величини.',
   accent: '#E0F2FE',
-  // Гра тренує довжину/масу/об'єм (ml/l) + перетворення одиниць та температуру (Hard);
-  // seed skill-graph нема окремого skill для об'єму/температури — ці раунди лишаються
+  // Гра тренує довжину/масу/обʼєм (ml/l) + перетворення одиниць та температуру (Hard);
+  // seed skill-graph нема окремого skill для обʼєму/температури — ці раунди лишаються
   // непокритими в skillIds (успадковано з A3, не розширюємо тут).
   skillIds: {
     1: ['math.measure.l1.length-units', 'math.measure.l1.mass-units'],

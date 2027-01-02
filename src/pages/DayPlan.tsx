@@ -63,7 +63,7 @@ function ScreenStepCard({ item, onPlay }: { item: DailyPlanItem; onPlay: (gameId
         {game && (
           <button
             className={`g-btn ${isDone ? 'soft' : 'primary'}`}
-            style={{ width: 'auto', flexShrink: 0, padding: '10px 18px' }}
+            style={{ width: 'auto', flexShrink: 0, padding: '10px 18px', minWidth: 44, minHeight: 44 }}
             onClick={() => onPlay(game.id)}
           >
             {isDone ? 'Ще раз ▶' : '▶'}
@@ -213,7 +213,7 @@ export default function DayPlan() {
   return (
     <div className="hub">
       <main className="hub-main">
-        <div className="hub-wrap" style={{ maxWidth: 720 }}>
+        <div className="hub-wrap tab-zoom" style={{ maxWidth: 560 }}>
           <div className="hub-top">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
               <button className="g-iconbtn" aria-label="Назад у Хаб" onClick={() => navigate('/hub')}>

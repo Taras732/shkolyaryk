@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameDefinition, GameComponentProps, GameExplain, Round, Difficulty, LevelData } from '../types';
 import { BOARD_DONE } from '../types';
 import { PromptCard } from '../shared/ui';
+import { useBoardProgress } from '../shared/preschool';
 import Keypad from '../math-examples/Keypad';
 import { useProfileStore } from '@/stores/useProfileStore';
 import type { Payload } from './generate';
@@ -25,7 +26,7 @@ import { loadParentTable } from '@/school/family-plan';
 
 /**
  * EP1 — чому саме так (контракт збережено для тестів і сумісності).
- * Множення як ПОВТОРЮВАНЕ ДОДАВАННЯ, для великих множників — «від п'ятірки».
+ * Множення як ПОВТОРЮВАНЕ ДОДАВАННЯ, для великих множників — «від пʼятірки».
  */
 export function explainMultiplication(round: Round<Payload, number>, answer: number): GameExplain | null {
   return explainMultiply(round.payload.a, round.payload.b, answer);
@@ -138,6 +139,9 @@ function Drill({
   const [explain, setExplain] = useState<GameExplain | null>(null);
 
   const q = queue[idx];
+  // пʼять відміток угорі оболонки
+  const report = useBoardProgress();
+  useEffect(() => report(Math.floor(((idx + (phase === 'correct' ? 1 : 0)) / queue.length) * 5)), [idx, phase, queue.length, report]);
 
   useEffect(() => {
     if (phase !== 'correct') return;
@@ -257,7 +261,7 @@ const timesTables: GameDefinition<BoardPayload, Answer> = {
   subject: 'math',
   levels: ['L3'],
   icon: '✖️',
-  description: 'Обери таблицю і тренуй, поки не запам’ятаєш.',
+  description: 'Обери таблицю і тренуй, поки не запамʼятаєш.',
   accent: '#FFEDD5',
   // Таблицю обирає дитина, тож skill за складністю приблизний: обидві половини таблиці,
   // на «Складно» — ще й табличне ділення.

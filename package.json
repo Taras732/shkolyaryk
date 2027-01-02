@@ -6,16 +6,22 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:android": "tsc && CAP=1 VITE_APP_VERSION=$(git rev-parse --short HEAD) vite build && cap sync android",
     "lint": "eslint src e2e",
     "test": "vitest run",
     "e2e": "vitest run --config vitest.e2e-list.config.ts && playwright test",
-    "e2e:worker": "PW_HOMEWORK_API=https://w.invalid/explain playwright test e2e/family-isolation.spec.ts",
+    "e2e:worker": "PW_HOMEWORK_API=https://w.invalid/explain playwright test e2e/homework.spec.ts e2e/family-isolation.spec.ts e2e/erase-sync.spec.ts",
     "e2e:solve": "vitest run --config vitest.e2e-list.config.ts && playwright test --config playwright.solve.config.ts",
     "e2e:play": "vitest run --config vitest.e2e-list.config.ts && playwright test e2e/playthrough.spec.ts",
-    "check": "tsc --noEmit && npm run lint && npm run test && npm --prefix worker/homework test && npm run e2e && npm run e2e:worker",
-    "preview": "vite preview"
+    "check": "tsc --noEmit && npm run lint && npm run test && npm run test:worker && npm run e2e && npm run e2e:worker",
+    "preview": "vite preview",
+    "pretest:worker": "npm --prefix worker/homework ci --no-audit --no-fund --silent",
+    "test:worker": "npm --prefix worker/homework test"
   },
   "dependencies": {
+    "@capacitor/app": "9.0.3",
+    "@capacitor/browser": "9.0.3",
+    "@capacitor/core": "9.2.1",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@supabase/supabase-js": "^2.43.4",
@@ -29,6 +35,9 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "1.65.2",
     "@types/canvas-confetti": "^1.6.4",
     "@types/react": "^18.3.3",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CLEAN_TO_LEVEL_UP, LETTER_WORDS, ROUNDS, SYL_WORDS, WORDS_BY_LEN, buildByLength, buildTasks, nextLength } from './core';
+import { CLEAN_TO_LEVEL_UP, LETTER_WORDS, ROUNDS, SYL_WORDS, WORDS_BY_LEN, buildByLength, buildTasks, lengthFor, nextLength } from './core';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -40,5 +40,13 @@ describe('syllable-build: склади слово', () => {
     expect(nextLength(3, CLEAN_TO_LEVEL_UP - 1)).toBe(3);
     expect(nextLength(3, CLEAN_TO_LEVEL_UP)).toBe(4);
     expect(nextLength(5, 99)).toBe(5);
+  });
+});
+
+describe('syllable-build: складність задає довжину слів', () => {
+  it('1 — за прогресом, 2 — від 4 букв, 3 — 5 букв; прогрес не знижується', () => {
+    expect([3, 4, 5].map((l) => lengthFor(1, l as 3 | 4 | 5))).toEqual([3, 4, 5]);
+    expect([3, 4, 5].map((l) => lengthFor(2, l as 3 | 4 | 5))).toEqual([4, 4, 5]);
+    expect([3, 4, 5].map((l) => lengthFor(3, l as 3 | 4 | 5))).toEqual([5, 5, 5]);
   });
 });

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { TASKS as JUGS, minMoves as jugMoves, pour as jugPour } from '../pz-jugs/core';
-import { CAP, LEVELS as SORT, generate as sortGen, isSolvable, isSolved as sortSolved, pour as sortPour } from '../pz-sort/core';
+import { CAP, LEVELS as SORT, canPour, fingerAt, generate as sortGen, hint as sortHint, isSolvable, isSolved as sortSolved, pour as sortPour, solve as sortSolve, tipSpans, type Tubes } from '../pz-sort/core';
 import { balance, makeTasks as scaleTasks, reachable } from '../pz-scales/core';
 import { isFair, makeTasks as shareTasks } from '../pz-share/core';
-import { canMove, isSolved as hanoiSolved, move as hanoiMove, start as hanoiStart } from '../pz-hanoi/core';
-import { allOff, generate as lightsGen, press } from '../pz-lights/core';
+import { DISKS, canMove, hint as hanoiHint, isSolved as hanoiSolved, minMoves as hanoiMin, move as hanoiMove, solve as hanoiSolve, start as hanoiStart, type Pegs } from '../pz-hanoi/core';
+import { LEVELS as LIGHTS, allOff, cross as lampCross, generate as lightsGen, hint as lampHint, play, press, solve as lampSolve } from '../pz-lights/core';
 import { SIZE as MAZE, generate as mazeGen, pathLength } from '../pz-maze/core';
 import { makeRound as heavierRound } from '../pz-heavier/generate';
 import { canAdd, generate as pathGen, neighbours } from '../pz-path/core';
@@ -40,6 +40,65 @@ describe('Сортуй кольори', () => {
   it('лити можна лише на такий самий колір або в порожню', () => {
     expect(sortPour([[0, 1], [0]], 0, 1)).toEqual([[0, 1], [0]]);
     expect(sortPour([[0, 1], [1]], 0, 1)).toEqual([[0], [1, 1]]);
+  });
+
+  /** Поле після випадкових ходів: з такого дитина й просить підказку. */
+  const wander = (t: Tubes, steps: number) => {
+    for (let k = 0; k < steps && !sortSolved(t); k++) {
+      const moves = t.flatMap((_, a) => t.flatMap((__, b) => (canPour(t, a, b) ? [[a, b]] : [])));
+      if (!moves.length) break;
+      const [a, b] = moves[Math.floor(Math.random() * moves.length)];
+      t = sortPour(t, a, b);
+    }
+    return t;
+  };
+  it.each(D)('рівень %i: за самими підказками з будь-якого місця — до фіналу, щоразу на хід ближче', (d) => {
+    let finished = 0;
+    for (let k = 0; k < 40; k++) {
+      let t = wander(sortGen(d), k);
+      // глухий кут — рівно тоді, коли його бачить і незалежний перебір
+      if (!isSolvable(t)) { expect(sortHint(t), JSON.stringify(t)).toBeNull(); continue; }
+      for (let left = sortSolve(t)!.length; left > 0; left--) {
+        const [a, b] = sortHint(t)!;
+        expect(canPour(t, a, b)).toBe(true);
+        t = sortPour(t, a, b);
+        expect(sortSolve(t)).toHaveLength(left - 1);
+      }
+      expect(sortSolved(t)).toBe(true);
+      expect(sortHint(t)).toBeNull();
+      finished++;
+    }
+    expect(finished).toBeGreaterThan(0);
+  });
+  it('solve: коротшого розвʼязку нема (звірка з простим перебором ушир)', () => {
+    for (let k = 0; k < 15; k++) {
+      const t = sortGen(1);
+      let layer = [t];
+      const seen = new Set([JSON.stringify(t)]);
+      let steps = 0;
+      while (!layer.some((s) => sortSolved(s))) {
+        steps++;
+        layer = layer.flatMap((s) => s.flatMap((_, a) => s.map((__, b) => sortPour(s, a, b)))).filter((s) => {
+          const key = JSON.stringify(s);
+          return !seen.has(key) && seen.add(key);
+        });
+      }
+      expect(sortSolve(t)).toHaveLength(steps);
+    }
+  });
+  it('глухий кут: ходи ще є, але підказки вже немає', () => {
+    const dead: Tubes = [[0, 3, 1, 3], [0, 2], [0, 2, 2, 2], [3, 1, 1, 1], [0], [3]];
+    expect(dead.some((_, a) => dead.some((__, b) => canPour(dead, a, b)))).toBe(true);
+    expect(isSolvable(dead)).toBe(false);
+    expect(sortSolve(dead)).toBeNull();
+    expect(sortHint(dead)).toBeNull();
+  });
+  it('що малює підказка: скільки шарів переїде й куди; палець не закриває те, на що показує', () => {
+    // два зелених згори, але місця в сусідній — на один
+    expect(tipSpans([[0, 2, 2], [1, 1, 2]], [0, 1])).toEqual({ color: 2, lift: [2, 3], land: [3, 4] });
+    expect(tipSpans([[0, 2, 2], []], [0, 1])).toEqual({ color: 2, lift: [1, 3], land: [0, 2] });
+    expect(fingerAt([1, 3])).toEqual({ slot: 3, down: true });
+    expect(fingerAt([2, 4])).toEqual({ slot: 1, down: false });
   });
 });
 
@@ -91,6 +150,26 @@ describe('Ханойська вежа', () => {
       expect(moves.length).toBe(2 ** n - 1);
     }
   });
+  it.each(D)('рівень %i: з кожного досяжного стану підказки ведуть до фіналу, щоразу на хід ближче', (d) => {
+    const n = DISKS[d];
+    const states = new Map<string, Pegs>();
+    const queue = [hanoiStart(n)];
+    while (queue.length) {
+      const p = queue.pop()!;
+      if (states.has(JSON.stringify(p))) continue;
+      states.set(JSON.stringify(p), p);
+      for (const a of [0, 1, 2]) for (const b of [0, 1, 2]) if (canMove(p, a, b)) queue.push(hanoiMove(p, a, b));
+    }
+    expect(states.size).toBe(3 ** n);
+    expect(hanoiSolve(hanoiStart(n))).toHaveLength(hanoiMin(n));
+    for (const p of states.values()) {
+      const left = hanoiSolve(p).length;
+      const tip = hanoiHint(p);
+      if (hanoiSolved(p, n)) { expect(tip).toBeNull(); continue; }
+      expect(canMove(p, ...tip!)).toBe(true);
+      expect(hanoiSolve(hanoiMove(p, ...tip!)), JSON.stringify(p)).toHaveLength(left - 1);
+    }
+  });
   it('велике на мале — не можна', () => {
     const p = hanoiMove(hanoiStart(3), 0, 1);
     expect(canMove(p, 0, 1)).toBe(false);
@@ -98,18 +177,112 @@ describe('Ханойська вежа', () => {
 });
 
 describe('Вимкни всі лампи', () => {
-  it('поле розв\'язне тими самими натисканнями (натискання — своє обернене)', () => {
-    for (const d of D) {
-      const g = lightsGen(d);
-      expect(allOff(g.board)).toBe(false);
-      const presses: number[] = [];
-      for (let i = 0; i < g.n * g.n; i++) presses.push(i);
-      // перебір усіх підмножин для 3×3 (512) — доводить розв'язність
-      if (g.n === 3) {
-        const ok = Array.from({ length: 512 }).some((_, mask) => allOff(presses.filter((i) => mask & (1 << i)).reduce((b, i) => press(b, i, 3), g.board)));
-        expect(ok).toBe(true);
+  /** Повний перебір наборів натискань 3×3 (512): найменша кількість, що гасить поле. */
+  const fewest = (board: boolean[]) => {
+    let best = Infinity;
+    for (let mask = 0; mask < 512; mask++) {
+      const set = board.map((_, i) => i).filter((i) => mask & (1 << i));
+      if (set.length < best && allOff(set.reduce((b, i) => press(b, i, 3), board))) best = set.length;
+    }
+    return best;
+  };
+
+  it('вхід мʼякий: перші три рівні 3×3, натискань 1 → 2 → 4; четвертий — 4×4', () => {
+    expect(LIGHTS).toEqual({ 1: { n: 3, presses: 1 }, 2: { n: 3, presses: 2 }, 3: { n: 3, presses: 4 }, 4: { n: 4, presses: 6 } });
+  });
+  it('рівень 4: поле 4×4 гаситься за обіцяні натискання, підказка щоразу на крок ближче', () => {
+    for (let k = 0; k < 40; k++) {
+      const { n, board, presses } = lightsGen(4);
+      expect(board).toHaveLength(16);
+      expect(allOff(board)).toBe(false);
+      let left = lampSolve(board, n)!.length;
+      expect(left).toBeLessThanOrEqual(presses);
+      for (let b = board; left > 0; left--) {
+        b = press(b, lampHint(b, n)!, n);
+        expect(lampSolve(b, n)).toHaveLength(left - 1);
       }
     }
+  });
+  it.each(D)('рівень %i: кожне можливе поле не порожнє й гаситься не більше ніж за обіцяні натискання', (d) => {
+    const { presses } = LIGHTS[d];
+    // усі набори з `presses` різних ламп: генератор отримує їх по черзі замість випадку
+    const sets = Array.from({ length: 512 }, (_, mask) => Array.from({ length: 9 }, (_, i) => i).filter((i) => mask & (1 << i))).filter((set) => set.length === presses);
+    for (const set of sets) {
+      const queue = [...set];
+      const g = lightsGen(d, () => (queue.shift()! + 0.5) / 9);
+      expect(g.board).toHaveLength(9);
+      expect(g.presses).toBe(presses);
+      expect(allOff(g.board)).toBe(false);
+      expect(fewest(g.board), `натискання ${set}`).toBeLessThanOrEqual(presses);
+    }
+  });
+
+  /** Поле рівня після кількох випадкових ходів дитини: з такого вона й просить підказку. */
+  const midGame = (d: 1 | 2 | 3) => {
+    const { n, board } = lightsGen(d);
+    const moves = Array.from({ length: Math.floor(Math.random() * 7) }, () => Math.floor(Math.random() * n * n));
+    return { n, start: board, board: play(board, moves, n) };
+  };
+  it.each(D)('рівень %i: solve гасить випадкове поле, і коротшого набору нема', (d) => {
+    for (let k = 0; k < 40; k++) {
+      const { n, start, board } = midGame(d);
+      for (const b of [start, board]) {
+        const set = lampSolve(b, n)!;
+        expect(allOff(play(b, set, n)), `поле ${b}`).toBe(true);
+        expect(set, `поле ${b}`).toHaveLength(fewest(b));
+      }
+      expect(lampSolve(start, n)!.length).toBeLessThanOrEqual(LIGHTS[d].presses);
+    }
+  });
+  it('solve: темне поле — нічого не тиснути; нерозвʼязне 4×4 — null; з кількох розвʼязків бере найкоротший', () => {
+    expect(lampSolve(Array(9).fill(false), 3)).toEqual([]);
+    const dark = Array(16).fill(false) as boolean[];
+    expect(lampSolve(press(dark, 5, 4), 4)).toEqual([5]);
+    // на 4×4 різні набори дають те саме поле: усі 16 ламп можна замінити щонайбільше сімома
+    const all = play(dark, dark.map((_, i) => i), 4);
+    const set = lampSolve(all, 4)!;
+    expect(allOff(play(all, set, 4))).toBe(true);
+    expect(set.length).toBeLessThanOrEqual(7);
+    expect(lampSolve(dark.map((_, i) => i === 0), 4)).toBeNull();
+  });
+  it.each(D)('рівень %i: підказка рахує від поточного поля, і кожна на крок ближче до темряви', (d) => {
+    for (let k = 0; k < 40; k++) {
+      const { n, board } = midGame(d);
+      let b = board;
+      for (let left = fewest(board); left > 0; left--) {
+        b = press(b, lampHint(b, n)!, n);
+        expect(fewest(b), `поле ${board}`).toBe(left - 1);
+      }
+      expect(allOff(b)).toBe(true);
+      expect(lampHint(b, n)).toBeNull();
+    }
+  });
+});
+
+describe('Вимкни всі лампи: зміна й крок назад', () => {
+  const sorted = (xs: number[]) => [...xs].sort((a, b) => a - b);
+  it('хрестик: центр — 5 ламп, край — 4, кут — 3', () => {
+    expect(sorted(lampCross(4, 3))).toEqual([1, 3, 4, 5, 7]);
+    expect(sorted(lampCross(1, 3))).toEqual([0, 1, 2, 4]);
+    expect(sorted(lampCross(2, 3))).toEqual([1, 2, 5]);
+  });
+  it('натискання міняє саме лампи хрестика: і ті, що світили, і ті, що ні', () => {
+    for (const d of D) {
+      const { n, board } = lightsGen(d);
+      board.forEach((_, i) => {
+        const after = press(board, i, n);
+        expect(board.map((_, k) => k).filter((k) => after[k] !== board[k])).toEqual(sorted(lampCross(i, n)));
+      });
+    }
+  });
+  it('без останнього ходу поле таке, як було до нього; без ходів — стартове', () => {
+    const { n, board } = lightsGen(3);
+    const moves = [4, 0, 4, 8, 1];
+    for (let k = moves.length; k > 0; k--) {
+      const before = play(board, moves.slice(0, k - 1), n);
+      expect(play(board, moves.slice(0, k), n)).toEqual(press(before, moves[k - 1], n));
+    }
+    expect(play(board, [], n)).toEqual(board);
   });
 });
 

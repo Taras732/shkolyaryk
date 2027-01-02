@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { useInstruction } from './instructions';
 import { usePet } from '@/pets/pets';
 
 /**
@@ -9,20 +10,30 @@ import { usePet } from '@/pets/pets';
  * Ігри не переписуємо: PromptCard стає завданням + сценою, ChoiceGrid — кружечками,
  * коли гра грає всередині <PreschoolProvider>.
  */
+/** Яскравий вигляд — усі класи (26.12, рішення Тараса: один вигляд для всіх). */
+const LookCtx = createContext(false);
+export const useKidsLook = () => useContext(LookCtx);
+/** Зміст для наймолодших (дошкілля, 1 клас): ігри, що спрощують самі завдання, дивляться сюди. */
 const PreschoolCtx = createContext(false);
 export const usePreschool = () => useContext(PreschoolCtx);
-/** Ігри-дошки (самі ведуть раунди) повідомляють шапці прогрес 0..5 — морквинки завжди в шапці. */
+/** Ігри-дошки (самі ведуть раунди) повідомляють шапці прогрес 0..5. */
 const BoardProgressCtx = createContext<(filled: number) => void>(() => {});
-/** 1 клас у дошкільній рамці (11.10): варіанти бувають ширші за кулю — фішка з підписом, набір монет. */
+/** Старші за дошкілля: варіанти бувають ширші за кулю, завдання — довші за екран. */
 const SchoolCtx = createContext(false);
+/** Друга помилка поспіль — показуємо правильну відповідь (драбина підказок). */
+const RevealCtx = createContext(true);
 export const useBoardProgress = () => useContext(BoardProgressCtx);
-export function PreschoolProvider({ children, onBoardProgress, school = false }: { children: ReactNode; onBoardProgress?: (filled: number) => void; school?: boolean }) {
+export function PreschoolProvider({ children, onBoardProgress, school = false, young = true, reveal = true }: { children: ReactNode; onBoardProgress?: (filled: number) => void; school?: boolean; young?: boolean; reveal?: boolean }) {
   return (
-    <PreschoolCtx.Provider value>
-      <SchoolCtx.Provider value={school}>
-        <BoardProgressCtx.Provider value={onBoardProgress ?? (() => {})}>{children}</BoardProgressCtx.Provider>
-      </SchoolCtx.Provider>
-    </PreschoolCtx.Provider>
+    <LookCtx.Provider value>
+      <PreschoolCtx.Provider value={young}>
+        <SchoolCtx.Provider value={school}>
+          <RevealCtx.Provider value={reveal}>
+            <BoardProgressCtx.Provider value={onBoardProgress ?? (() => {})}>{children}</BoardProgressCtx.Provider>
+          </RevealCtx.Provider>
+        </SchoolCtx.Provider>
+      </PreschoolCtx.Provider>
+    </LookCtx.Provider>
   );
 }
 
@@ -50,7 +61,7 @@ export function SkyScene() {
 function Speaker({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label="Послухати ще раз"
-      style={{ flex: 'none', width: 48, height: 48, borderRadius: '50%', border: 0, background: '#FFE7CF', fontSize: 21, cursor: 'pointer' }}>
+      style={{ flex: 'none', width: 60, height: 60, borderRadius: '50%', border: 0, background: '#FFE7CF', fontSize: 26, cursor: 'pointer' }}>
       🔊
     </button>
   );
@@ -60,20 +71,23 @@ function Speaker({ onClick }: { onClick: () => void }) {
  * Завдання + сцена: біла бульбашка з 🔊, під нею бліда сцена місця на всю вільну висоту
  * з картинкою (children); зайчик визирає з кутка. Без картинки — зайчик по центру «слухає».
  */
-export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTop, peek = true }: { text: string; onSay?: () => void; children?: ReactNode; sceneBg?: string; sceneTop?: ReactNode; /** false — у сцені вже є свої герої, зайчик з кутка зайвий */ peek?: boolean }) {
+export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTop, peek = true, tall = false }: { text: string; onSay?: () => void; children?: ReactNode; sceneBg?: string; sceneTop?: ReactNode; /** false — у сцені вже є свої герої, зайчик з кутка зайвий */ peek?: boolean; /** У сцені є кнопки гри: на низькому екрані вона росте й прокручується, а не ріже їх */ tall?: boolean }) {
   const pet = usePet(); // у кутку визирає друг дитини, не завжди зайчик
+  const school = useContext(SchoolCtx);
+  const say = useInstruction(text, onSay);
+  const flex = school || tall ? '1 0 auto' : 1;
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 19, lineHeight: 1.2, color: 'var(--c-ink)' }}>{text}</div>
-        {onSay && <Speaker onClick={onSay} />}
+        <div style={{ ...BIG, flex: 1, background: '#fff', borderRadius: 20, padding: '12px 16px', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 21, lineHeight: 1.25, color: 'var(--c-ink)' }}>{text}</div>
+        {say && <Speaker onClick={() => say()} />}
       </div>
-      <div style={{ flex: 1, minHeight: 150, borderRadius: 34, background: sceneBg, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+      <div style={{ flex, minHeight: school ? 220 : 150, borderRadius: 34, background: children ? sceneBg : 'transparent', position: 'relative', isolation: 'isolate', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
         {sceneTop && <div style={{ position: 'absolute', top: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>{sceneTop}</div>}
         {children ?? <img src={pet.img} alt="" style={{ height: '70%', maxHeight: 200, objectFit: 'contain' }} />}
         {children && peek && (
           <img src={pet.img} alt="" className="pk-anim"
-            style={{ position: 'absolute', right: -14, bottom: -18, width: 104, animation: 'pk-peek 3.5s ease-in-out infinite' }} />
+            style={{ position: 'absolute', right: -14, bottom: -18, width: 104, zIndex: -1, pointerEvents: 'none', animation: 'pk-peek 3.5s ease-in-out infinite' }} />
         )}
       </div>
     </div>
@@ -83,7 +97,7 @@ export function TaskBubble({ text, onSay, children, sceneBg = '#FFE9D2', sceneTo
 /** Біла картка під картинку в сцені. */
 export function PictureCard({ children }: { children: ReactNode }) {
   return (
-    <div style={{ background: '#fff', borderRadius: 40, boxShadow: `0 8px 0 ${EDGE}`, padding: '14px 26px', display: 'grid', placeItems: 'center', minWidth: 150, minHeight: 150 }}>
+    <div className="pk-card" style={{ background: '#fff', borderRadius: 40, boxShadow: `0 8px 0 ${EDGE}`, padding: '14px 26px', display: 'grid', placeItems: 'center', minWidth: 150, minHeight: 150 }}>
       {children}
     </div>
   );
@@ -104,6 +118,7 @@ export function Balloons<T extends string | number>({
   columns?: number;
 }) {
   const school = useContext(SchoolCtx);
+  const reveal = useContext(RevealCtx);
   const [sel, setSel] = useState<T | null>(null);
   // новий раунд чи повтор після помилки — кружечки знову цілі
   useEffect(() => {
@@ -113,22 +128,30 @@ export function Balloons<T extends string | number>({
   const n = options.length;
   const grid = n > 5 || (columns !== undefined && columns < n);
   const cols = columns ?? (n > 9 ? 4 : 3);
-  const d = grid ? (cols >= 4 ? 70 : 84) : n <= 3 ? 90 : n === 4 ? 74 : 60;
+  // планшет: кулі крупніші (26.12)
+  const d = grid ? (cols >= 4 ? 96 : 110) : n <= 3 ? 118 : n === 4 ? 104 : 82;
   const text = options.some((o) => (typeof o.node === 'string' || o.node === undefined) && String(o.node ?? o.value).length > 2);
   // 1 клас: варіант-розмітка (фішка з підписом, монети, вираз) — «пігулка» за вмістом, з переносом рядка
   const pill = school && options.some((o) => o.node !== undefined && typeof o.node !== 'string' && typeof o.node !== 'number');
+  // довжину міряємо по значенню: вузол часто обгорнутий у <span>, а текст у ньому — те саме значення
+  const long = options.some((o) => String(o.value).length > 6);
+  // один ряд кружечків не ширший за екран: на 390 px п'ять по 82 px (і чотири по 104) вилазили за край
+  const gap = n <= 3 ? 14 : 8;
+  const side = !grid && !long && !pill ? `min(${d}px, calc((100vw - 32px - ${gap * (n - 1)}px) / ${n}))` : `${d}px`;
   return (
-    <div style={grid
-      ? { display: 'grid', gridTemplateColumns: pill ? `repeat(${cols}, auto)` : `repeat(${cols}, ${d}px)`, justifyContent: 'center', gap: 10, padding: '4px 0 10px' }
-      : { display: 'flex', flexWrap: pill ? 'wrap' : 'nowrap', justifyContent: 'center', gap: n <= 3 ? 14 : 8, padding: '4px 0 10px' }}>
+    <div className={long ? 'pk-long' : undefined} style={long
+      ? { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, padding: '4px 0 10px', flex: 'none' }
+      : grid
+      ? { display: 'grid', gridTemplateColumns: pill ? `repeat(${cols}, auto)` : `repeat(${cols}, ${d}px)`, justifyContent: 'center', gap: 10, padding: '4px 0 10px', flex: 'none' }
+      : { display: 'flex', flexWrap: pill ? 'wrap' : 'nowrap', justifyContent: 'center', gap, padding: '4px 0 10px', flex: 'none' }}>
       {options.map((o, i) => {
         const picked = sel === o.value;
         const ok = picked && answerState === 'correct';
         const wrong = picked && answerState === 'incorrect';
         const dim = answerState === 'correct' && !picked;
-        const hint = answerState === 'incorrect' && o.value === correct;
+        const hint = reveal && answerState === 'incorrect' && o.value === correct;
         return (
-          <div key={i} style={{ position: 'relative' }}>
+          <div key={i} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: long ? 'stretch' : 'center' }}>
             <motion.button
               type="button"
               disabled={disabled}
@@ -136,15 +159,15 @@ export function Balloons<T extends string | number>({
               onClick={() => { if (disabled) return; setSel(o.value); onPick(o.value); }}
               style={{
                 ...BIG,
-                minWidth: d,
-                height: pill ? 'auto' : d,
-                minHeight: d,
-                padding: pill ? '10px 16px' : text ? '0 16px' : 0,
+                minWidth: side,
+                height: pill || long ? 'auto' : side,
+                minHeight: long ? 62 : side,
+                padding: pill || long ? '10px 16px' : text ? (n === 4 && !grid ? '0 min(16px, 2vw)' : '0 16px') : 0,
                 border: 0,
-                borderRadius: pill ? 32 : d,
+                borderRadius: long ? 24 : pill ? 32 : d,
                 background: ok ? '#22C55E' : '#fff',
                 color: ok ? '#fff' : INK[i % INK.length],
-                fontSize: text ? 20 : Math.round(d * 0.56),
+                fontSize: text ? (n === 4 && !grid ? 'min(20px, 4.2vw)' : 20) : !grid && !long && !pill ? `min(${Math.round(d * 0.56)}px, calc((100vw - 32px - ${gap * (n - 1)}px) / ${n} * 0.52))` : Math.round(d * 0.56),
                 boxShadow: `0 6px 0 ${ok ? '#15803d' : '#EED9BF'}${hint ? ', 0 0 0 4px #22C55E' : ''}`,
                 cursor: 'pointer',
                 display: 'grid',
@@ -166,12 +189,12 @@ export function Balloons<T extends string | number>({
   );
 }
 
-/** 5 морквинок прогресу (угорі гри й на екрані кінця — однаково). */
-export function FiveStars({ filled, size = 22 }: { filled: number; size?: number }) {
+/** 5 відміток прогресу (угорі гри й на екрані кінця — однаково): морквинки малим, зірки старшим. */
+export function FiveStars({ filled, size = 22, icon = '🥕' }: { filled: number; size?: number; icon?: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'center', gap: 4, fontSize: size }}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <span key={i} style={{ filter: i < filled ? 'none' : 'grayscale(1)', opacity: i < filled ? 1 : 0.3, transition: 'all .3s' }}>🥕</span>
+        <span key={i} style={{ filter: i < filled ? 'none' : 'grayscale(1)', opacity: i < filled ? 1 : 0.3, transform: i < filled ? 'scale(1.1)' : 'none', transition: 'all .3s' }}>{icon}</span>
       ))}
     </div>
   );
@@ -181,6 +204,29 @@ export function FiveStars({ filled, size = 22 }: { filled: number; size?: number
 export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick} aria-label="Назад"
-      style={{ width: 42, height: 42, borderRadius: 14, border: 0, background: '#fff', boxShadow: `0 3px 0 ${EDGE}`, fontSize: 18, color: '#B07A3C', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+      style={{ width: 52, height: 52, borderRadius: 18, border: 0, background: '#fff', boxShadow: `0 4px 0 ${EDGE}`, fontSize: 22, color: '#B07A3C', cursor: 'pointer', fontWeight: 900 }}>✕</button>
   );
+}
+
+/** Скільки з 5 зірок прогресу заповнити, коли зроблено `part` із `total` (0…5, ціле). */
+export function fiveOf(part: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(5, Math.round((part / total) * 5)));
+}
+
+/** Як `fiveOf`, але для поля, яке доводять до кінця: п'ята зірка лише коли зроблено все (17 з 18 — ще 4). */
+export function boardStars(part: number, total: number): number {
+  return total > 0 && part >= total ? 5 : Math.min(4, fiveOf(part, total));
+}
+
+/** Зірки сітки-головоломки: скільки порожніх клітинок `puzzle` уже заповнено в `grid`. */
+export function filledStars(puzzle: (number | null)[][], grid: (number | null)[][]): number {
+  let empty = 0;
+  let filled = 0;
+  puzzle.forEach((row, r) => row.forEach((v, c) => {
+    if (v !== null) return;
+    empty++;
+    if (grid[r][c] !== null) filled++;
+  }));
+  return boardStars(filled, empty);
 }

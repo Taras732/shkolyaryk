@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CVC, LETTERS } from './data';
 import { SESSION, buildSession, oneLetterOff, record } from './core';
+import { sessionStars } from '../english-words/core';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -54,5 +55,13 @@ describe('en-reading: сесія', () => {
   it('помилка скидає серію', () => {
     const p = record(record({}, 'w:cat', true, 0), 'w:cat', false, 1);
     expect(p['w:cat']).toEqual({ streak: 0, bad: 1, last: 1 });
+  });
+});
+
+describe('en-reading: зірки прогресу сесії', () => {
+  it('росте з питаннями, п’ята зірка лише на фініші', () => {
+    expect(sessionStars(0, 8)).toBe(0);
+    expect(sessionStars(4, 8)).toBe(3);
+    expect(sessionStars(8, 8)).toBe(4);
   });
 });

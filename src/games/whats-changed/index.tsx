@@ -21,7 +21,8 @@ const EMOJI_POOL = [
   '🚗', '🚌', '🚀', '✈️', '⭐', '🌸', '🌈', '🎈',
 ];
 
-const MEMORIZE_MS = 2500;
+/** Час на запамʼятовування: росте з кількістю картинок; дитина може перейти раніше кнопкою. */
+const memorizeMs = (cells: number) => Math.max(5000, cells * 1200);
 const ROUNDS_PER_LEVEL = 5;
 
 /** Розмір сітки (к-сть клітинок) за рівнем профілю і складністю. */
@@ -79,26 +80,34 @@ function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameC
   const { initial, changed } = round.payload;
   const [phase, setPhase] = useState<Phase>('memorize');
 
+  const memorize = memorizeMs(initial.length);
+
   useEffect(() => {
-    if (roundIndex === 0) sayUk('p_remember', 'Запамʼятай!');
-    const t1 = window.setTimeout(() => setPhase('flip'), MEMORIZE_MS);
-    const t2 = window.setTimeout(() => {
-      setPhase('answer');
-      if (roundIndex === 0) sayUk('p_changed', 'Що змінилось?');
-    }, MEMORIZE_MS + FLIP_MS);
-    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (phase === 'memorize') {
+      if (roundIndex === 0) sayUk('p_remember', 'Запамʼятай!');
+      const t = window.setTimeout(() => setPhase('flip'), memorize);
+      return () => window.clearTimeout(t);
+    }
+    if (phase === 'flip') {
+      const t = window.setTimeout(() => {
+        setPhase('answer');
+        if (roundIndex === 0) sayUk('p_changed', 'Що змінилось?');
+      }, FLIP_MS);
+      return () => window.clearTimeout(t);
+    }
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cells = phase === 'answer' ? changed : initial;
   const cols = columnsFor(cells.length);
-  const size = cols === 2 ? 110 : 86;
+  const size = Math.floor(Math.min(cols === 2 ? 110 : 86, (window.innerWidth - 56 - 12 * (cols - 1)) / cols)); // на телефоні чотири в ряд
 
   return (
-    <TaskBubble text={phase === 'answer' ? 'Що змінилось? Натисни!' : 'Запамʼятай!'}>
+    <TaskBubble text={phase === 'answer' ? 'Що змінилось? Натисни!' : 'Запамʼятай!'}
+      onSay={() => (phase === 'answer' ? sayUk('p_changed', 'Що змінилось?') : sayUk('p_remember', 'Запамʼятай!'))}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         {/* таймер запамʼятовування — смужка, що зменшується */}
-        <div style={{ width: 180, height: 10, borderRadius: 10, background: 'rgba(255,255,255,.7)', overflow: 'hidden', visibility: phase === 'memorize' ? 'visible' : 'hidden' }}>
-          <div style={{ height: '100%', background: '#F08A24', borderRadius: 10, animation: `wc-shrink ${MEMORIZE_MS}ms linear forwards` }} />
+        <div key={phase} style={{ width: 180, height: 10, borderRadius: 10, background: 'rgba(255,255,255,.7)', overflow: 'hidden', visibility: phase === 'memorize' ? 'visible' : 'hidden' }}>
+          <div style={{ height: '100%', background: '#F08A24', borderRadius: 10, animation: `wc-shrink ${memorize}ms linear forwards` }} />
         </div>
         <style>{'@keyframes wc-shrink { from { width: 100% } to { width: 0% } }'}</style>
         <div className={answerState === 'incorrect' ? 'shake' : ''} style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${size}px)`, gap: 12 }}>
@@ -118,6 +127,13 @@ function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameC
             );
           })}
         </div>
+        {phase !== 'flip' && (
+          <button type="button" className={`g-btn ${phase === 'memorize' ? 'primary' : 'ghost'}`} disabled={disabled}
+            style={{ position: 'relative', zIndex: 1, padding: '10px 22px' }}
+            onClick={() => setPhase(phase === 'memorize' ? 'flip' : 'memorize')}>
+            {phase === 'memorize' ? 'Запамʼятав ✓' : '👀 Показати ще раз'}
+          </button>
+        )}
       </div>
     </TaskBubble>
   );
@@ -129,11 +145,11 @@ const whatsChanged: GameDefinition<Payload, string> = {
   subject: 'memory',
   levels: ['L0', 'L3'],
   icon: '🔎',
-  description: "Запам'ятай і знайди, що змінилось.",
+  description: "Запамʼятай і знайди, що змінилось.",
   accent: '#FCE7F3',
   generate,
   Component,
-  // TODO(A2-память): skills після seed skill-graph пам'яті
+  // TODO(A2-память): skills після seed skill-graph памʼяті
 };
 
 export default whatsChanged;

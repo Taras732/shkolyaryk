@@ -1,3 +1,4 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -18,16 +19,16 @@ function read(profileId: string): PetChoice {
     const v = JSON.parse(localStorage.getItem(key(profileId)) ?? 'null');
     if (v && typeof v.petId === 'string') return { petId: v.petId, awake: !!v.awake };
   } catch {
-    // нема пам'яті — друг ще не обраний
+    // нема памʼяті — друг ще не обраний
   }
   return { petId: null, awake: false };
 }
 
 function write(profileId: string, c: PetChoice) {
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(c));
+    setChildItem(profileId, key(profileId), JSON.stringify(c));
   } catch {
-    // без пам'яті вибір живе до перезавантаження
+    // без памʼяті вибір живе до перезавантаження
   }
   cache.delete(profileId);
   window.dispatchEvent(new Event(EVT));

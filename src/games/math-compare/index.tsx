@@ -6,7 +6,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const { left, right, leftDisplay, rightDisplay } = round.payload;
   const leftText = leftDisplay ?? String(left);
   const rightText = rightDisplay ?? String(right);
-  const sideFontSize = (text: string) => (text.length > 3 ? 32 : 56);
+  // вирази вужчають разом з екраном: на телефоні праве число ховалось за край картки
+  const chars = leftText.length + rightText.length;
+  const sideFontSize = (text: string) => `min(${text.length > 3 ? 32 : 56}px, calc(((100vw - 56px) / var(--pk-zoom, 1.45) - 156px) / ${(chars * 0.66).toFixed(2)}))`;
   const options = (['<', '=', '>'] as Sign[]).map((s) => ({
     value: s,
     node: <span style={{ fontSize: 36 }}>{s}</span>,
@@ -20,7 +22,8 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 18,
+            gap: 'min(18px, 2.5vw)',
+            whiteSpace: 'nowrap',
             margin: '10px 0',
           }}
         >
@@ -39,8 +42,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: 60,
-              height: 60,
+              flex: 'none',
+              width: 'min(60px, 12vw)',
+              height: 'min(60px, 12vw)',
               borderRadius: 14,
               border: '2px dashed var(--c-primary)',
               color: 'var(--c-primary)',

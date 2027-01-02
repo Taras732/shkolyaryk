@@ -7,6 +7,7 @@ import {
   REVIEW_MAX,
   allWords,
   buildQuiz,
+  sessionStars,
   counts,
   dueWords,
   newWords,
@@ -18,6 +19,7 @@ import {
 } from './core';
 import { loadDict, saveDict } from './storage';
 import { canSpeak, speak } from './speech';
+import { useBoardProgress } from '../shared/preschool';
 
 interface BoardPayload {
   difficulty: Difficulty;
@@ -120,7 +122,7 @@ function Dictionary({ dict, onBack }: { dict: Dict; onBack: () => void }) {
       </button>
       {seen.length === 0 && (
         <div className="g-card" style={{ color: 'var(--c-mut)', fontWeight: 700 }}>
-          Тут з'являться слова, які ти вчиш. Почни з будь-якої теми!
+          Тут зʼявляться слова, які ти вчиш. Почни з будь-якої теми!
         </div>
       )}
       {groups.map((g) => {
@@ -194,6 +196,8 @@ function QuizRun({
   const [picked, setPicked] = useState<string | null>(null);
   const q = queue[idx];
   const correct = picked === q?.word.en;
+  const report = useBoardProgress();
+  useEffect(() => report(sessionStars(idx, initial.length)), [idx, initial.length, report]);
 
   useEffect(() => {
     if (q?.mode === 'listen') speak(q.word.en);
@@ -223,7 +227,7 @@ function QuizRun({
     if (ok) speak(q.word.en);
     else {
       onMistake();
-      // повернеться в кінці сесії іншим режимом — щоб не відповідала з пам'яті про позицію
+      // повернеться в кінці сесії іншим режимом — щоб не відповідала з памʼяті про позицію
       setQueue([...queue, { ...q, mode: q.mode === 'listen' ? 'read' : 'listen', options: [...q.options].reverse() }]);
     }
   };
@@ -290,7 +294,7 @@ function Component({ round, onAnswer, onMistake }: GameComponentProps<BoardPaylo
 
   // голоси в Chrome підвантажуються асинхронно — «будимо» список заздалегідь
   useEffect(() => {
-    if (canSpeak()) window.speechSynthesis.getVoices();
+    window.speechSynthesis?.getVoices();
   }, []);
 
   const onRecord = (en: string, firstTry: boolean) =>
@@ -320,7 +324,7 @@ const englishWords: GameDefinition<BoardPayload, Answer> = {
   id: 'english-words',
   title: 'Мої слова',
   subject: 'english',
-  levels: ['L0', 'L3'],
+  levels: ['L3'],
   icon: '🔤',
   description: 'Вчи англійські слова з озвучкою і повторюй, щоб не забути.',
   accent: '#E0F2FE',

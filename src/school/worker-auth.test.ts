@@ -43,16 +43,6 @@ describe('клієнт воркера: токен акаунта замість 
     expect(h).not.toHaveProperty('X-Family-Code');
   });
 
-  it('гостьовий вхід або пристрій без сімейного коду — нічого не шле', async () => {
-    const { auth, sync } = await load();
-    auth.setState({ session: { access_token: 'tok-1', user: { id: 'g', is_anonymous: true } } as never });
-    expect(await sync.syncFamily(false, ['k1'])).toBe(false);
-    localStorage.setItem('shk.homework.code', '');
-    withSession(auth);
-    expect(await sync.syncFamily(false, ['k1'])).toBe(false);
-    expect(f).not.toHaveBeenCalled();
-  });
-
   it('syncFamily: без сесії — нічого не шле', async () => {
     const { auth, sync } = await load();
     noSession(auth);

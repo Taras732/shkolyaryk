@@ -11,7 +11,7 @@
 // або з іншою — вона відсіюється, і береться наступна змістовна. Завдання в блоці
 // набираються через uniqueTasks — тож перше й третє не вийдуть однакові.
 //
-// Прив'язка до реальних вузлів skill-graph (A2), не до вигаданих id.
+// Привʼязка до реальних вузлів skill-graph (A2), не до вигаданих id.
 
 import type { GradeBand } from '@/games/types';
 import { dedupeDistractors, uniqueTasks } from './rule-core';
@@ -131,7 +131,7 @@ function twoMultTask(id: string, a: number, b: number, c: number, d: number): Ru
   };
 }
 
-/** (a + b) × c — дужки б'ють множення. */
+/** (a + b) × c — дужки бʼють множення. */
 function bracketTask(id: string, a: number, b: number, c: number): RuleTask {
   const correct = (a + b) * c;
   const ignoredBrackets = a + b * c;
@@ -368,12 +368,12 @@ const THROUGH_TEN: RuleLessonDef = {
   build: (band, rng) => {
     const n = taskCount(band);
 
-    /** a+b обов'язково через десяток: a 6–9, сума 11–18. */
+    /** a+b обовʼязково через десяток: a 6–9, сума 11–18. */
     const addPair = (): [number, number] => {
       const a = ri(rng, 6, 9);
       return [a, ri(rng, 11 - a, Math.min(9, 18 - a))];
     };
-    /** m−n обов'язково через десяток: m 11–18, різниця < 10. */
+    /** m−n обовʼязково через десяток: m 11–18, різниця < 10. */
     const subPair = (): [number, number] => {
       const m = ri(rng, 11, 18);
       return [m, ri(rng, m - 9, 9)];

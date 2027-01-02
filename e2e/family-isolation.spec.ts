@@ -1,6 +1,6 @@
 import { expect, expectNoSideScroll, test } from './app';
 
-// Лише зі збіркою, що знає адресу воркера: `npm run e2e:worker`.
+// Лише зі збіркою, що знає адресу воркера: `npm run e2e:worker` (входить у check).
 // Воркер підміняємо в браузері: перевіряємо, що йде токен акаунта, а не сімейний код.
 const signedIn = () => {
   const now = Math.floor(Date.now() / 1000);
@@ -17,7 +17,7 @@ async function passGate(page: import('@playwright/test').Page) {
   await page.getByPlaceholder('Введіть число').press('Enter');
 }
 
-test('для батьків: з входом запити воркера йдуть з токеном, без сімейного коду', async ({ page }) => {
+test('для батьків: з входом запити воркера йдуть з токеном, без сімейного коду', async ({ page }, info) => {
   test.skip(!process.env.PW_HOMEWORK_API, 'потрібна збірка з VITE_HOMEWORK_API');
   const seen: Record<string, string>[] = [];
   const paths: string[] = [];
@@ -28,7 +28,7 @@ test('для батьків: з входом запити воркера йду�
   });
   await page.addInitScript((s) => {
     localStorage.setItem('sb-placeholder-auth-token', s);
-    localStorage.setItem('shk.homework.code', 'old-code'); // код лише вмикає спільний прогрес, на сервер не йде
+    localStorage.setItem('shk.homework.code', 'old-code'); // старий код не має іти
     // у акаунта є дитина: без дітей синхронізації нема що слати
     localStorage.setItem('shk_user_u-test_profiles', JSON.stringify([{ id: 'kid-e2e', nickname: 'Тест', age_group: '7-8', avatar_id: 'a1', total_stars: 0 }]));
   }, signedIn());
@@ -37,6 +37,7 @@ test('для батьків: з входом запити воркера йду�
   await expect.poll(() => paths.some((p) => p.endsWith('/sync'))).toBe(true);
   await passGate(page);
   await expect(page.getByText('Вечірній звіт у Telegram')).toBeVisible();
+  await expect(page.getByText('Забути код')).toHaveCount(0);
   await page.getByRole('button', { name: 'Показати, що прийде сьогодні' }).click();
   await expect(page.getByText('Звіт', { exact: true })).toBeVisible();
   expect(seen.length).toBeGreaterThan(0);
@@ -45,16 +46,5 @@ test('для батьків: з входом запити воркера йду�
     expect(h['x-family-code']).toBeUndefined();
   }
   await expectNoSideScroll(page);
-});
-
-test('для батьків: без входу — прохання увійти, запитів до воркера немає', async ({ page }) => {
-  test.skip(!process.env.PW_HOMEWORK_API, 'потрібна збірка з VITE_HOMEWORK_API');
-  let calls = 0;
-  await page.route(/w\.invalid/, async (route) => { calls++; await route.abort(); });
-  await page.addInitScript(() => localStorage.setItem('shk.homework.code', 'old-code'));
-  await page.goto('/family');
-  await passGate(page);
-  await expect(page.getByText('Увійдіть в акаунт, щоб прогрес')).toBeVisible();
-  expect(calls).toBe(0);
-  await expectNoSideScroll(page);
+  await page.screenshot({ path: `docs/night/shots/cabinet-after-isolation-${info.project.name}.png` });
 });

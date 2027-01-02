@@ -92,7 +92,7 @@ import logicSequences from './logic-sequences';
 import sortingGame from './sorting-game';
 import sudoku from './sudoku';
 import magicSquare from './magic-square';
-// --- Пам'ять ---
+// --- Памʼять ---
 import memoryPairs from './memory-pairs';
 import whatsChanged from './whats-changed';
 import digitSpan from './digit-span';
@@ -132,11 +132,15 @@ import pzMaze from './pz-maze';
 import pzHeavier from './pz-heavier';
 import pzPath from './pz-path';
 import pzRiver from './pz-river';
+import mirror from './mirror';
+import shopCoins from './shop-coins';
+import traffic from './traffic';
+import clockSet from './clock-set';
 
 export const GAMES: GameDefinition[] = [
   // Математика
   counting, addition, compare, pzShare, pourKids, pzScales, pzPath, mathExamples, timesTables, mathCompare,
-  geoLines, numberParts, numberLine, geoShapes, tensOnes, pictograms, spaceTime, writeDigits, makeProblem, multMeaning, windowOps, geo2, alphaHyphen, words2, text2, reading2, numbers1000, remainderEq, shopTime, circle3, parts3, sentence3, words3, reading3, fractionStrip, dataCharts, wordParts, bigNumbers, writtenOps, equations4, motion4, geometry4, cases4, verbs4, text4, words4, columnArithmetic, fractionsCompare, clockTime, moneyBasics, recognizeDigit, measures, numberTiles, wordProblems, perimeterArea, cubeNet,
+  geoLines, numberParts, numberLine, geoShapes, tensOnes, pictograms, spaceTime, writeDigits, makeProblem, multMeaning, windowOps, geo2, alphaHyphen, words2, text2, reading2, numbers1000, remainderEq, shopTime, circle3, parts3, sentence3, words3, reading3, fractionStrip, dataCharts, wordParts, bigNumbers, writtenOps, equations4, motion4, geometry4, cases4, verbs4, text4, words4, columnArithmetic, fractionsCompare, clockTime, moneyBasics, recognizeDigit, measures, numberTiles, wordProblems, perimeterArea, cubeNet, shopCoins, clockSet,
   // Мова
   ukLetters, ukSyllables, syllableWords, ukReading, ukSpelling, ukSounds, ukSentences, ukWords, lettersFind, syllableBuild, readingSpeed, grammarParts,
   // Англійська
@@ -144,8 +148,8 @@ export const GAMES: GameDefinition[] = [
   // Наука
   colorsFind, shapes, dressWeather, animalSounds, dressFriend, xylophoneRepeat, coloring, pysanka, waterStates, sinkFloat, animalsHabitat, plantGrow, seasonsWeather, gears,
   // Логіка
-  picPuzzle, slidePuzzle, pzJugs, pzSort, pzHanoi, pzLights, pzMaze, pzHeavier, heavyKids, pzRiver, logicSequences, sortingGame, sudoku, magicSquare, commandMachine,
-  // Пам'ять
+  picPuzzle, slidePuzzle, pzJugs, pzSort, pzHanoi, pzLights, pzMaze, pzHeavier, heavyKids, pzRiver, traffic, mirror, logicSequences, sortingGame, sudoku, magicSquare, commandMachine,
+  // Памʼять
   memoryPairs, whatsChanged, digitSpan, reverseSequence, memoryAssociations,
   // Світ
   worldFlags, continentsOceans, uaSymbols,
@@ -212,7 +216,7 @@ export function getGame(id: string): GameDefinition | undefined {
 /**
  * Навчальний клас профілю (G1): явний `class_level`, якщо заданий (онбординг G5 /
  * діагностика G4), інакше — тимчасовий вивід із віку. Віку вистачає лише до 2 класу;
- * 3–4 клас вимагають явного class_level (тому онбординг вибору класу — обов'язковий крок G5).
+ * 3–4 клас вимагають явного class_level (тому онбординг вибору класу — обовʼязковий крок G5).
  */
 export function profileClass(profile: Pick<ChildProfile, 'age_group' | 'class_level'>): ClassLevel {
   if (profile.class_level) return profile.class_level;
@@ -342,7 +346,7 @@ export const SUBJECT_META: Record<Subject, { title: string; emoji: string }> = {
   science: { title: 'Наука', emoji: '🔬' },
   logic: { title: 'Логіка', emoji: '🧠' },
   puzzles: { title: 'Головоломки', emoji: '🧩' },
-  memory: { title: "Пам'ять", emoji: '🧠' },
+  memory: { title: "Памʼять", emoji: '🧠' },
   world: { title: 'Світ', emoji: '🌍' },
   life: { title: 'Життя', emoji: '💛' },
   attention: { title: 'Увага', emoji: '🎯' },

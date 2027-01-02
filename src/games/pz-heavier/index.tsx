@@ -1,4 +1,5 @@
 import type { GameDefinition, GameComponentProps, GameExplain, Round } from '../types';
+import { StuckHelp } from '../puzzles/shared';
 import { PromptCard, ChoiceGrid } from '../shared/ui';
 import { generate, type Payload } from './generate';
 
@@ -21,7 +22,11 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   const { weighings, ask, options } = round.payload;
   return (
     <>
-      <PromptCard question={ask === 'heaviest' ? 'Хто найважчий?' : 'Хто найлегший?'} answerState={answerState}>
+      <PromptCard question={
+        options.some((o) => ['🐱', '🐶', '🐰', '🦊'].includes(o))
+          ? ask === 'heaviest' ? 'Хто найважчий?' : 'Хто найлегший?'
+          : ask === 'heaviest' ? 'Що найважче?' : 'Що найлегше?'
+      } answerState={answerState}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 6 }}>
           {weighings.map((w, i) => (
             <Weighing key={i} {...w} />
@@ -36,6 +41,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         onPick={onAnswer}
         columns={options.length === 4 ? 2 : 3}
       />
+      <StuckHelp done={answerState === 'correct'} />
     </>
   );
 }

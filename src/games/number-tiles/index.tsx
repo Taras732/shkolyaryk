@@ -1,3 +1,4 @@
+import { useInstruction } from '../shared/instructions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameDefinition, GameComponentProps, ClassLevel, Difficulty, LevelData, ProfileLevel, Round } from '../types';
 import { BOARD_DONE } from '../types';
@@ -11,6 +12,8 @@ import {
   reshuffleStuck,
   fuzzCheck,
 } from './generate';
+import { useBoardProgress } from '../shared/preschool';
+import { tilesStars } from './stars';
 
 interface Payload {
   rows: number;
@@ -40,8 +43,8 @@ function ExampleTile({ num, blocked }: { num: number | null; blocked?: boolean }
   return (
     <span
       style={{
-        width: 32,
-        height: 32,
+        width: 40,
+        height: 40,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -50,7 +53,7 @@ function ExampleTile({ num, blocked }: { num: number | null; blocked?: boolean }
         background: blocked ? '#FFE2E2' : num === null ? 'transparent' : 'var(--c-card)',
         fontFamily: 'var(--font-round)',
         fontWeight: 800,
-        fontSize: 14,
+        fontSize: 20,
         color: blocked ? 'var(--c-err-ink)' : 'var(--c-ink)',
       }}
     >
@@ -72,33 +75,30 @@ function ExampleRow({ cells, ok, label }: { cells: (number | null)[]; ok: boolea
           {ok ? '✅' : '❌'}
         </span>
       </div>
-      <div style={{ fontSize: 11.5, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
+      <div style={{ fontSize: 17, fontWeight: 700, color: ok ? 'var(--c-mut)' : 'var(--c-err-ink)', marginTop: 3 }}>{label}</div>
     </div>
   );
 }
 
 /** Екран правил ПЕРЕД грою (гра-урок, не тест-загадка): проговорює мету і
- *  найнеочевиднішу частину механіки — "з'єднати" працює лише вздовж рядка/
+ *  найнеочевиднішу частину механіки — "зʼєднати" працює лише вздовж рядка/
  *  стовпця й ламається, якщо між плитками стоїть ще одна (не порожньо). */
 function RulesIntro({ onStart }: { onStart: () => void }) {
+  const say = useInstruction('Прибери всі плитки!');
   return (
-    <div className="g-card" style={{ maxWidth: 340, margin: '0 auto' }}>
+    <div className="g-card" style={{ maxWidth: 460, margin: '0 auto' }}>
       <div style={{ fontSize: 38, marginBottom: 4 }}>🔟</div>
-      <h2 className="g-title" style={{ fontSize: 19, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
-        Торкнись двох плиток. Якщо числа <b>однакові</b> або разом дають <b>10</b> — вони зникнуть.
+      <h2 className="g-title" onClick={() => say?.()} style={{ fontSize: 24, margin: '0 0 8px' }}>Прибери всі плитки!</h2>
+      <p style={{ fontSize: 19, fontWeight: 700, color: 'var(--c-ink)', lineHeight: 1.5, margin: '0 0 6px' }}>
+        Торкнись двох плиток: <b>однакові</b> або разом <b>10</b> — зникнуть.
       </p>
-      <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
-        Це працює лише в одному рядку чи стовпчику — і тільки якщо між ними нічого немає.
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-mut)', lineHeight: 1.4, margin: '0 0 14px' }}>
+        Лише в рядку чи стовпчику, і між ними — порожньо.
       </p>
 
-      <ExampleRow cells={[4, 6]} ok label="4 і 6 разом дають 10 — можна!" />
-      <ExampleRow cells={[5, null, 5]} ok label="Між ними порожньо — теж можна!" />
-      <ExampleRow cells={[4, 7, 6]} ok={false} label="А тут заважає плитка між ними — ні" />
-
-      <p style={{ fontSize: 12.5, color: 'var(--c-mut)', fontWeight: 800, margin: '4px 0 16px' }}>
-        Мета: прибрати геть усі плитки з поля 🎯
-      </p>
+      <ExampleRow cells={[4, 6]} ok label="4 і 6 — це 10: можна" />
+      <ExampleRow cells={[5, null, 5]} ok label="Між ними порожньо: можна" />
+      <ExampleRow cells={[4, 7, 6]} ok={false} label="Заважає плитка: ні" />
 
       <button type="button" className="g-btn primary" onClick={onStart}>
         Почати гру 🎮
@@ -124,6 +124,9 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   );
   const remaining = useMemo(() => grid.reduce((n, row) => n + row.filter((v) => v !== null).length, 0), [grid]);
 
+  const report = useBoardProgress();
+  useEffect(() => report(tilesStars(total, remaining)), [total, remaining, report]);
+
   // Поле чисте — гру пройдено.
   useEffect(() => {
     if (doneRef.current || remaining > 0) return;
@@ -131,7 +134,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     onAnswer(BOARD_DONE);
   }, [remaining, onAnswer]);
 
-  // "Глухий кут": плитки лишились, але жодну пару зараз не з'єднати (гравець
+  // "Глухий кут": плитки лишились, але жодну пару зараз не зʼєднати (гравець
   // забрав пари не в тому порядку/складі, що задумав генератор — canConnect
   // звужує геометрію суворіше, ніж дитина здогадується). Живий фаззер-тест
   // підтвердив: це реально трапляється (у частини партій лишається 2-6
@@ -205,8 +208,9 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
     }, MISTAKE_DELAY_MS);
   }
 
-  const cellPx = cols <= 4 ? 66 : cols === 5 ? 56 : 46;
-  const fontPx = cols <= 4 ? 24 : cols === 5 ? 21 : 18;
+  // поле збільшене zoom-ом 1.25 (index.css), тож ширину екрана ділимо на 1.25, інакше крайні стовпці за краєм телефона
+  const cellPx = `min(88px, calc((min(100vw / 1.25, 520px) - ${32 + (cols - 1) * 6}px) / ${cols}))`;
+  const fontPx = cols <= 4 ? 34 : cols === 5 ? 30 : 26;
 
   if (showIntro) {
     return <RulesIntro onStart={() => setShowIntro(false)} />;
@@ -237,8 +241,8 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${cols}, ${cellPx}px)`,
-          gridTemplateRows: `repeat(${rows}, ${cellPx}px)`,
+          gridTemplateColumns: `repeat(${cols}, ${cellPx})`,
+          gridTemplateRows: `repeat(${rows}, ${cellPx})`,
           gap: 6,
           animation: wrongPair ? 'shake 0.45s' : stuckBanner ? 'pulse 0.6s ease-in-out infinite alternate' : 'none',
         }}
@@ -292,7 +296,7 @@ function Component({ round, disabled, onAnswer, onMistake }: GameComponentProps<
   );
 }
 
-// Перевірка, що генерація полів гарантовано розв'язна (виконується раз при завантаженні в dev).
+// Перевірка, що генерація полів гарантовано розвʼязна (виконується раз при завантаженні в dev).
 if (import.meta.env.DEV) {
   fuzzCheck();
 }

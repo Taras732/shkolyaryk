@@ -1,10 +1,13 @@
+import { setChildItem } from '@/utils/child-storage';
 import { useEffect, useState } from 'react';
 import BottomNav from './BottomNav';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { getGame } from '@/games/registry';
 import { sayUk } from '@/games/shared/uk-audio';
-import { getPlace } from './places';
+import { useProfileStore } from '@/stores/useProfileStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { placesFor } from './placesFor';
 
 /**
  * Місце дошкілля: ігри великими картинками, по 6 на сторінці зі свайпом (без скролу).
@@ -15,11 +18,14 @@ const PER_PAGE = 6;
 export default function PlacePage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const place = getPlace(id);
+  const { activeProfile, loadProfiles } = useProfileStore();
+  const { user } = useAuthStore();
+  useEffect(() => { if (!activeProfile) loadProfiles(user?.id); }, [activeProfile, user, loadProfiles]);
+  const place = activeProfile ? placesFor(activeProfile).find((p) => p.id === id) : undefined;
   const [page, setPage] = useState(0);
   const [x0, setX0] = useState<number | null>(null);
 
-  useEffect(() => { if (place) sayUk(`pre.hello.${place.id}`, place.hello); }, [place]);
+  useEffect(() => { if (place) sayUk(`pre.hello.${place.id}`, place.hello); }, [place?.id]);
   // мова стежки (лише там, де є англійська): ?lang=en або останній вибір
   const [lang, setLang] = useState<'uk' | 'en'>(() => {
     if (new URLSearchParams(window.location.search).get('lang') === 'en') return 'en';
@@ -28,7 +34,7 @@ export default function PlacePage() {
   const pickLang = (l: 'uk' | 'en') => {
     setLang(l);
     setPage(0);
-    try { localStorage.setItem(`shk.lang.${id}`, l); } catch { /* не запамʼятали — не біда */ }
+    try { setChildItem(id, `shk.lang.${id}`, l); } catch { /* не запамʼятали — не біда */ }
   };
   if (!place) return null;
 
@@ -45,7 +51,7 @@ export default function PlacePage() {
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#FFF8EE', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 6px', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 6px', maxWidth: 640, width: '100%', margin: '0 auto' }}>
         <motion.button whileTap={{ scale: 0.9 }} onClick={() => navigate('/hub')} aria-label="Додому"
           style={{ width: 46, height: 46, borderRadius: 14, border: 0, background: '#fff', fontSize: 22, boxShadow: '0 5px 0 #F1E3CF', cursor: 'pointer' }}>🏠</motion.button>
         <div style={{ ...big, flex: 1, fontSize: 20, color: 'var(--c-ink)' }}>{place.title}</div>
@@ -54,7 +60,7 @@ export default function PlacePage() {
 
       {/* мова стежки — лише на місцях з англійською (Острів Слів) */}
       {place.en && (
-        <div style={{ maxWidth: 520, width: '100%', margin: '0 auto', padding: '2px 16px 6px' }}>
+        <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', padding: '2px 16px 6px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#fff', borderRadius: 18, padding: 4, boxShadow: '0 4px 0 #F1E3CF' }}>
             {([['uk', 'Українська'], ['en', 'English']] as const).map(([l, t]) => (
               <button key={l} onClick={() => pickLang(l)}
@@ -72,7 +78,7 @@ export default function PlacePage() {
         </div>
       ) : (
         <div
-          style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '8px 0', maxWidth: 520, width: '100%', margin: '0 auto', touchAction: 'pan-y' }}
+          style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '8px 0', maxWidth: 640, width: '100%', margin: '0 auto', touchAction: 'pan-y' }}
           onPointerDown={(e) => setX0(e.clientX)}
           onPointerUp={(e) => {
             if (x0 === null) return;
@@ -89,8 +95,8 @@ export default function PlacePage() {
                     style={{ border: 0, borderRadius: 26, background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer', boxShadow: '0 5px 0 #F1E3CF', minHeight: 0 }}>
                     {g.image
                       ? <img src={g.image} alt="" draggable={false} style={{ width: '78%', flex: 1, minHeight: 0, objectFit: 'contain', mixBlendMode: 'multiply' }} />
-                      : <span style={{ fontSize: 52, lineHeight: 1 }}>{g.icon}</span>}
-                    <span style={{ ...big, fontSize: 13, color: 'var(--c-ink)', opacity: 0.6, textAlign: 'center', padding: '0 6px' }}>{g.title}</span>
+                      : <span style={{ fontSize: 76, lineHeight: 1 }}>{g.icon}</span>}
+                    <span style={{ ...big, fontSize: 17, color: 'var(--c-ink)', textAlign: 'center', lineHeight: 1.15, padding: '0 6px' }}>{g.title}</span>
                   </motion.button>
                 ))}
               </div>

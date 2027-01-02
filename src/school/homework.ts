@@ -1,5 +1,6 @@
 import type { Dict, Status } from '@/games/english-words/core';
 import { allWords, statusOf } from '@/games/english-words/core';
+import { photoAiAllowed } from '@/stores/consent-core';
 
 /**
  * «Що в завданні?» — клієнтська частина. Фото стискається тут (менше трафіку
@@ -28,24 +29,6 @@ export interface HomeworkExplanation {
 /** Адреса воркера. Не задана — сторінка каже, що сервіс ще не підключено. */
 export const HOMEWORK_API: string | undefined = import.meta.env.VITE_HOMEWORK_API;
 
-const CODE_KEY = 'shk.homework.code';
-
-export function loadFamilyCode(): string {
-  try {
-    return localStorage.getItem(CODE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function saveFamilyCode(code: string): void {
-  try {
-    localStorage.setItem(CODE_KEY, code);
-  } catch {
-    // без пам'яті — код доведеться ввести ще раз
-  }
-}
-
 /** Статус слова зі сторінки щодо словника дитини: нове / вчу / знаю. */
 export function wordStatus(dict: Dict, en: string): Status {
   const key = en.trim().toLowerCase();
@@ -69,33 +52,53 @@ export async function compressPhoto(file: File, maxSide = 1600, quality = 0.82):
   return canvas.toDataURL('image/jpeg', quality).replace(/^data:image\/jpeg;base64,/, '');
 }
 
-export type HomeworkError = 'code' | 'image' | 'busy' | 'no_answer' | 'network' | 'server';
+export type HomeworkError = 'auth' | 'consent' | 'limit' | 'image' | 'busy' | 'no_answer' | 'network' | 'server';
 
-export async function explainPhoto(image: string, code: string): Promise<HomeworkExplanation> {
+/** Чи можна показувати помічника: потрібен вхід і окрема згода на фото (без неї він вимкнений для родини). */
+export function homeworkAccess(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): 'ok' | 'no_login' | 'no_consent' {
+  return !user ? 'no_login' : photoAiAllowed(user) ? 'ok' : 'no_consent';
+}
+
+/** Код помилки з відповіді воркера (статус + поле error). Чиста функція, щоб тестувати без мережі. */
+export function errorFromResponse(status: number, body: { error?: string } | null): HomeworkError {
+  if (status === 401) return 'auth';
+  if (status === 403) return 'consent';
+  if (status === 413 || status === 400) return 'image';
+  if (status === 429) return body?.error === 'limit' ? 'limit' : 'busy';
+  if (status === 422) return 'no_answer';
+  return 'server';
+}
+
+export async function explainPhoto(image: string, accessToken: string): Promise<HomeworkExplanation> {
   if (!HOMEWORK_API) throw 'server' as HomeworkError;
   let res: Response;
   try {
     res = await fetch(HOMEWORK_API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Family-Code': code },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ image }),
     });
   } catch {
     throw 'network' as HomeworkError;
   }
-  if (res.ok) return (await res.json()) as HomeworkExplanation;
-  if (res.status === 401) throw 'code' as HomeworkError;
-  if (res.status === 413 || res.status === 400) throw 'image' as HomeworkError;
-  if (res.status === 429) throw 'busy' as HomeworkError;
-  if (res.status === 422) throw 'no_answer' as HomeworkError;
-  throw 'server' as HomeworkError;
+  if (res.ok) {
+    try {
+      return (await res.json()) as HomeworkExplanation;
+    } catch {
+      throw 'server' as HomeworkError;
+    }
+  }
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw errorFromResponse(res.status, body);
 }
 
 export const ERROR_TEXT: Record<HomeworkError, string> = {
-  code: 'Сімейний код не підійшов. Попроси батьків ввести його ще раз.',
+  auth: 'Потрібно увійти в акаунт ще раз. Попроси батьків.',
+  consent: 'Помічник вимкнений: батьки не дозволили надсилати фото завдань.',
+  limit: 'На сьогодні запитів до помічника вже досить. Завтра знову можна!',
   image: 'Фото завелике або пошкоджене. Спробуй сфотографувати ще раз.',
   busy: 'Помічник зараз зайнятий. Спробуй за хвилинку.',
   no_answer: 'Не вдалося пояснити це фото. Сфотографуй лише завдання, ближче й рівніше.',
-  network: 'Немає інтернету. Перевір з’єднання.',
+  network: 'Немає інтернету. Перевір зʼєднання.',
   server: 'Помічник тимчасово не працює.',
 };

@@ -8,9 +8,12 @@
 Запуск: python scripts/gen-uk-audio.py   (потрібен pip install edge-tts)
 """
 import asyncio
+import json
+import os
 import re
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 import edge_tts
@@ -451,6 +454,17 @@ def trim_tail(path: Path) -> None:
     tmp.replace(path)
 
 
+def kateryna(text: str, rate: str, path: Path) -> None:
+    """Українська — голосом «Катерина Потапенко» (StyleTTS2 на ASUS ROG, той самий, що основний у NES;
+    вибір Тараса 27.12). Походження голосу невідоме: лише для своєї родини, не для продажу."""
+    body = json.dumps({"model": "multi", "input": text, "voice": "Катерина Потапенко",
+                       "response_format": "mp3", "speed": 0.8 if rate == RATE_NAME else 0.9}).encode()
+    url = os.environ.get("ROG_TTS_URL", "http://100.125.33.52:8890") + "/v1/audio/speech"
+    req = urllib.request.Request(url, data=body, headers={"content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        path.write_bytes(r.read())
+
+
 async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for key, (text, rate) in items().items():
@@ -460,7 +474,10 @@ async def main() -> None:
         voice = EN_VOICE if key.startswith("en_") else VOICE
         if key in OVERRIDES:
             voice, text, rate = OVERRIDES[key]
-        await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
+        if voice == VOICE:
+            kateryna(text, rate, path)
+        else:
+            await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
         trim_tail(path)
         print("ok", key)
     keys = sorted(p.stem for p in OUT.glob("*.mp3"))

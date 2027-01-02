@@ -68,7 +68,7 @@ function matchRound(c: Chart, grade4: boolean): Omit<Round<Payload, Answer>, 'id
     if (!r.some((x, k) => k !== i && x === r[i])) variants[2] = r;
   }
   const order = shuffle(variants);
-  const letters = ['A', 'B', 'C'];
+  const letters = ['А', 'Б', 'В'];
   const charts: Record<string, number[]> = {};
   order.forEach((js, k) => { charts[letters[k]] = js.map((j) => j * c.step); });
   const top = Math.max(...order.flat()) * c.step;

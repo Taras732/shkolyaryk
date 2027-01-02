@@ -1,3 +1,5 @@
+import { setChildItem } from '@/utils/child-storage';
+
 /**
  * Альбом друга (модель «результат живе», 10.10.2026): що дитина правильно знайшла в іграх — лишається наліпкою.
  * Розділи: звірята («Де живе»), символи України, знахідки («Тоне чи плаває»); речі — з шафи (wardrobe.ts).
@@ -22,9 +24,9 @@ export function addSticker(profileId: string | undefined, section: AlbumSection,
   if (a[section].includes(id)) return false;
   a[section] = [...a[section], id];
   try {
-    localStorage.setItem(key(profileId), JSON.stringify(a));
+    setChildItem(profileId, key(profileId), JSON.stringify(a));
   } catch {
-    // без пам'яті наліпка не збережеться
+    // без памʼяті наліпка не збережеться
   }
   return true;
 }

@@ -111,7 +111,7 @@ export interface InsightsInput {
 
 /**
  * Головний інсайт для батька. Повертає рівно один — найкорисніший: батько не
- * читатиме список із п'яти порад, він хоче знати, що робити СЬОГОДНІ.
+ * читатиме список із пʼяти порад, він хоче знати, що робити СЬОГОДНІ.
  */
 export function buildParentInsight(input: InsightsInput): ParentInsight {
   const { skills, mastery, prereqs, attempts, gamesBySkill } = input;

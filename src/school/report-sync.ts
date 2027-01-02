@@ -1,6 +1,7 @@
 import { HOMEWORK_API } from './homework';
 import { workerAuthHeaders } from './worker-auth';
 import { localDay } from './game-log';
+import { childOnDevice } from '@/utils/child-storage';
 
 /**
  * Відправка подій для вечірнього звіту батькам у Telegram (воркер `worker/homework`,
@@ -25,6 +26,7 @@ function post(body: unknown): void {
 }
 
 export function sendGameEvent(kid: Kid, game: { id: string; title: string; icon: string }, difficulty: number, mistakes: number): void {
+  if (!childOnDevice(kid.id)) return; // дитину видалили, поки гра була відкрита
   post({
     kid: { id: kid.id, name: kid.nickname.slice(0, 40) },
     day: localDay(Date.now()),
@@ -34,6 +36,7 @@ export function sendGameEvent(kid: Kid, game: { id: string; title: string; icon:
 }
 
 export function sendDaySummary(kid: Kid, summary: { afterSchoolDone: boolean; shaky: string[]; sticker?: string }): void {
+  if (!childOnDevice(kid.id)) return;
   post({
     kid: { id: kid.id, name: kid.nickname.slice(0, 40) },
     day: localDay(Date.now()),

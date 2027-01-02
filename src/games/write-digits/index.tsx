@@ -52,6 +52,13 @@ export function advance(cps: Pt[], next: number, p: Pt): number {
   return next;
 }
 
+/** Рух пальця від точки до точки: повільний планшет віддає рідкі точки, тож проміжок проходимо дрібними кроками. */
+export function advanceAlong(cps: Pt[], next: number, from: Pt, to: Pt): number {
+  const n = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / STEP));
+  for (let k = 1; k <= n; k++) next = advance(cps, next, [from[0] + ((to[0] - from[0]) * k) / n, from[1] + ((to[1] - from[1]) * k) / n]);
+  return next;
+}
+
 interface Payload {
   digit: number;
   guide: 'thick' | 'faint' | 'start';
@@ -79,7 +86,9 @@ function Component({ round, disabled, onAnswer }: GameComponentProps<Payload, An
   const [{ stroke }, setProg] = useState({ stroke: 0, next: 0 });
   const [trail, setTrail] = useState<Pt[][]>([[]]);
   const svg = useRef<SVGSVGElement>(null);
-  const drawing = useRef(false);
+  // який палець пише: долоня, що лягла поруч, ліній не тягне
+  const drawing = useRef<number | null>(null);
+  const last = useRef<Pt>([0, 0]);
   const done = stroke >= strokes.length;
 
   const phrase = { key: 'p_write_digit', text: 'Обведи цифру' };
@@ -99,12 +108,14 @@ function Component({ round, disabled, onAnswer }: GameComponentProps<Payload, An
     const r = svg.current!.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 140];
   };
-  const feed = (p: Pt) => {
+  const feed = (p: Pt, touch?: boolean) => {
+    const from = touch ? p : last.current;
+    last.current = p;
     if (done) return;
     setTrail((t) => { const c = t.slice(); c[c.length - 1] = [...c[c.length - 1], p]; return c; });
     const g = prog.current;
     if (g.stroke >= cps.length) return;
-    const nn = advance(cps[g.stroke], g.next, p);
+    const nn = advanceAlong(cps[g.stroke], g.next, from, p);
     // штрих готовий — наступний з нуля (палець можна відірвати)
     prog.current = nn >= cps[g.stroke].length ? { stroke: g.stroke + 1, next: 0 } : { stroke: g.stroke, next: nn };
     setProg(prog.current);
@@ -119,10 +130,10 @@ function Component({ round, disabled, onAnswer }: GameComponentProps<Payload, An
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <svg ref={svg} viewBox="0 0 100 140" width={200} height={280}
             style={{ background: '#fff', borderRadius: 16, touchAction: 'none', boxShadow: 'inset 0 0 0 2px #E5E7EB', cursor: 'crosshair' }}
-            onPointerDown={(e) => { if (disabled) return; drawing.current = true; try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* без захоплення теж працює */ } setTrail((t) => [...t, []]); feed(local(e)); }}
-            onPointerMove={(e) => { if (drawing.current) feed(local(e)); }}
-            onPointerUp={() => { drawing.current = false; }}
-            onPointerCancel={() => { drawing.current = false; }}>
+            onPointerDown={(e) => { if (disabled || drawing.current !== null) return; drawing.current = e.pointerId; try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* без захоплення теж працює */ } setTrail((t) => [...t, []]); feed(local(e), true); }}
+            onPointerMove={(e) => { if (drawing.current === e.pointerId) feed(local(e)); }}
+            onPointerUp={(e) => { if (drawing.current === e.pointerId) drawing.current = null; }}
+            onPointerCancel={(e) => { if (drawing.current === e.pointerId) drawing.current = null; }}>
             {/* клітинка-опора, як у зошиті */}
             <line x1={0} y1={15} x2={100} y2={15} stroke="#DBEAFE" />
             <line x1={0} y1={125} x2={100} y2={125} stroke="#DBEAFE" />

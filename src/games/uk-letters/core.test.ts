@@ -4,6 +4,7 @@ import {
   GROUPS, KNOWN_STREAK, QUICK_PASS, QUIZ_LEN, buildCheck, buildQuiz, currentGroup, dueLetters, isFresh, isKnown,
   newLetters, open, passGroup, record, statusOf, type LetterProgress,
 } from './core';
+import { sessionStars } from '../english-words/core';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -123,5 +124,23 @@ describe('uk-letters: питання', () => {
         if (q.mode !== 'same') expect(new Set(q.options.map((o) => o.word[0])).size).toBe(q.options.length);
       }
     }
+  });
+});
+
+describe('uk-letters: морквинки сесії', () => {
+  it('після помилок черга довшає, але морквинки не зменшуються', () => {
+    // 8 питань, помилка на 3-му: черга стає 9 довгою
+    let prev = 0;
+    for (let idx = 0; idx <= 9; idx++) {
+      const s = sessionStars(idx, 8);
+      expect(s).toBeGreaterThanOrEqual(prev);
+      prev = s;
+    }
+    // старий розрахунок від довжини черги давав менше: round(4/9*5)=2 проти round(4/8*5)=3
+    expect(sessionStars(4, 8)).toBe(3);
+  });
+  it('п’ята — лише на фініші', () => {
+    expect(sessionStars(7, 8)).toBeLessThanOrEqual(4);
+    expect(sessionStars(8, 8)).toBe(4);
   });
 });
