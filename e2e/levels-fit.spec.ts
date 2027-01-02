@@ -22,6 +22,14 @@ for (const [cl, level] of [['preschool', 1], ['preschool', 3], ['grade1', 2], ['
   });
 }
 
+test('big-numbers: знаки порівняння великі, не менші за цифри завдання', async ({ page }) => {
+  await openGame(page, 'grade4', 'big-numbers');
+  await page.getByTitle('Рівень 2').click();
+  const sign = page.locator('button.g-choice span').filter({ hasText: /^[<>=]$/ });
+  await expect(sign).toHaveCount(3);
+  expect(await sign.first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(30);
+});
+
 test('pz-jugs, рівень 3: усі три банки цілком на екрані', async ({ page }) => {
   await openGame(page, 'grade1', 'pz-jugs');
   await page.getByTitle('Рівень 3').click();

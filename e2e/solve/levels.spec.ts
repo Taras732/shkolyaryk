@@ -394,7 +394,7 @@ const SOLVERS: Record<string, Solver> = {
       await page.waitForTimeout(300);
       if (await next.isVisible()) {
         const shown = (await page.locator('body').innerText()).split('\n').map((t) => t.trim());
-        known.set(ask, labels.find((l) => l && shown.some((t) => t.includes(' — ') && t.endsWith(l))) ?? '');
+        known.set(ask, labels.find((l) => l && shown.some((t) => t.includes(' — ') && t.split(' — ').pop() === l)) ?? '');
         await next.tap();
       } else {
         known.set(ask, labels[want === undefined ? 0 : Math.max(0, labels.indexOf(want))]);

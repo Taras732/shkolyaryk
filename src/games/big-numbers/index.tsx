@@ -173,7 +173,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
     <>
       <PromptCard question={q} answerState={answerState} say={say} sayKey={round.id}>{body}</PromptCard>
       <ChoiceGrid
-        options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: 18, fontWeight: 800 }}>{o}</span> }))}
+        options={p.options.map((o) => ({ value: o, node: <span style={{ fontSize: p.mode === 'cmp' ? 34 : 18, fontWeight: 800 }}>{o}</span> }))}
         correct={round.answer}
         disabled={disabled}
         answerState={answerState}

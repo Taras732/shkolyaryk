@@ -127,7 +127,8 @@ export function generate(
 
 /** Ряд завжди в один рядок: на вузькому екрані картки вужчають, а не переносяться. */
 const cardStyle: CSSProperties = {
-  flex: '0 1 64px',
+  width: 64, // саме width: картка-обгортка міряє ряд за ним, а не за flex-basis
+  flexShrink: 1,
   minWidth: 0,
   padding: '10px 0',
   textAlign: 'center',
