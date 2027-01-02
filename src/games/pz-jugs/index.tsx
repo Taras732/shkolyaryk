@@ -45,7 +45,7 @@ function Component({ round, onAnswer }: GameComponentProps<JugTask, Answer>) {
         done={done}
         doneText={`Є ${t.target} л! 🎉 Ходів: ${moves}`}
       />
-      <div className={t.caps.length > 2 ? 'jugs-3' : undefined} style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: t.caps.length > 2 ? 8 : 18, minHeight: 240 }}>
+      <div className={t.caps.length > 2 ? 'jugs-3' : undefined} style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: t.caps.length > 2 ? 8 : 18, minHeight: 240, flexShrink: 0 }}>
         {t.caps.map((cap, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <Jug cap={cap} amount={s[i]} max={max} selected={sel === i} onTap={() => (sel === null ? setSel(i) : sel === i ? setSel(null) : act(pour(t, s, sel, i)))} />

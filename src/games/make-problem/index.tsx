@@ -71,7 +71,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
 function Picture({ e, a, op, b }: { e: string; a: number; op: '+' | '−'; b: number }) {
   const total = op === '+' ? a + b : a;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, auto)', gap: 6, justifyContent: 'center', fontSize: 36 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, auto)', gap: 6, justifyContent: 'center', fontSize: 'min(36px, 6.4vw)' }}>
       {Array.from({ length: total }, (_, k) => {
         const added = op === '+' && k >= a;
         const gone = op === '−' && k >= a - b;

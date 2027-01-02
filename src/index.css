@@ -741,7 +741,8 @@ html.app {
 }
 /* вміст гри — по центру вільного місця, а не притиснутий догори */
 .kids .g-body { justify-content: safe center; }
-.kids .pk-card { zoom: 1.45; }
+.kids .pk-card { --pk-zoom: 1.45; zoom: 1.45; grid-template-columns: minmax(0, auto); }
+.kids .pk-card > * { max-width: 100%; }
 /* довгі відповіді: великий шрифт на всю кнопку */
 .kids .pk-long button, .kids .pk-long button span { font-size: 25px !important; line-height: 1.25; }
 /* ігри зі своїм полем, намальовані під телефон */
@@ -754,9 +755,13 @@ html.app {
 .kids[data-game="en-reading"] .g-body > * { zoom: 1.25; }
 /* телефон: унизу є ще рядок «Не виходить?», тож поле менше — усі кнопки гри видно без прокрутки */
 @media (max-width: 599px) {
+  /* картка завдання: 1.45 розраховано на планшет, на телефоні числа й малюнки ховались за край */
+  .kids .pk-card { --pk-zoom: 1.2; zoom: 1.2; min-height: 96px !important; }
   .kids[data-game="pz-sort"] .g-body > * { zoom: 1.2; }
   .kids[data-game="pz-path"] .g-body > *, .kids[data-game="pz-scales"] .g-body > * { zoom: 1.15; }
   .kids[data-game="pz-river"] .g-body > * { zoom: 1.1; }
+  /* високі банки не налазять на умову, а кнопки лишаються на екрані */
+  .kids[data-game="pz-jugs"] .g-body > * { zoom: 1.2; }
   /* три банки: крайні не ховаються за край */
   .kids[data-game="pz-jugs"] .g-body > .jugs-3 { zoom: 1.15; }
   /* дошкілля: усі пробірки в один ряд — другий ряд і кнопки «назад» різав край сцени */

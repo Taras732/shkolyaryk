@@ -99,7 +99,7 @@ function Component({ round, roundIndex, disabled, answerState, onAnswer }: GameC
 
   const cells = phase === 'answer' ? changed : initial;
   const cols = columnsFor(cells.length);
-  const size = cols === 2 ? 110 : 86;
+  const size = Math.floor(Math.min(cols === 2 ? 110 : 86, (window.innerWidth - 56 - 12 * (cols - 1)) / cols)); // на телефоні чотири в ряд
 
   return (
     <TaskBubble text={phase === 'answer' ? 'Що змінилось? Натисни!' : 'Запамʼятай!'}

@@ -99,7 +99,7 @@ if (LEVEL) for (const [id, cl] of GAMES) {
     await expect(page.getByRole('button').nth(1)).toBeVisible();
     const button = page.getByTitle(`Рівень ${LEVEL}`);
     const hasLevel = (await button.count()) > 0;
-    let r = { done: false, clicks: 0, wrong: 0, round: 0, total: 0, outside: [] as string[], error: '' };
+    let r = { done: false, clicks: 0, wrong: 0, round: 0, total: 0, outside: [] as string[], cut: [] as string[], error: '' };
     if (hasLevel) {
       await button.click();
       r = await playLevel(page, 95_000, () => shot('start'));
@@ -109,6 +109,7 @@ if (LEVEL) for (const [id, cl] of GAMES) {
     test.skip(!hasLevel, 'такого рівня в грі немає');
     expect(r.error).toBe('');
     expect(r.outside, 'кнопки за краєм екрана').toEqual([]);
+    expect(r.cut, 'завдання обрізане').toEqual([]);
     expect(r.done, `зупинився на завданні ${r.round + 1} з ${r.total}`).toBe(true);
   });
 }

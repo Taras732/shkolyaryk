@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from './app';
+import { cut } from './play-state';
 import { openGame } from './solve/helpers';
 
 // Дрібниці з проходу рівнів 2–3 (ніч 9): на телефоні ряд ламався на два рядки, крайні банки ховались за край.
@@ -25,8 +26,13 @@ for (const [cl, level] of [['preschool', 1], ['preschool', 3], ['grade1', 2], ['
 test('big-numbers: знаки порівняння великі, не менші за цифри завдання', async ({ page }) => {
   await openGame(page, 'grade4', 'big-numbers');
   await page.getByTitle('Рівень 2').click();
-  const sign = page.locator('button.g-choice span').filter({ hasText: /^[<>=]$/ });
-  await expect(sign).toHaveCount(3);
+  const sign = page.getByRole('button', { name: /^[<>=]$/ }).locator('span');
+  // завдання йдуть упереміш: перезавантажуємо, доки першим не стане порівняння
+  await expect(async () => {
+    await page.reload();
+    await page.getByTitle('Рівень 2').click();
+    await expect(sign).toHaveCount(3, { timeout: 1000 });
+  }).toPass({ timeout: 25_000 });
   expect(await sign.first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(30);
 });
 
@@ -46,6 +52,55 @@ test('pz-jugs, рівень 3: усі три банки цілком на екр
   }
   await expect(page.getByRole('button', { name: /Почати спочатку/ })).toBeVisible();
 });
+
+test('pz-jugs, рівень 2: банки не закривають умову, «Почати спочатку» на екрані', async ({ page }) => {
+  await openGame(page, 'grade1', 'pz-jugs');
+  await page.getByTitle('Рівень 2').click();
+  const jugs = page.getByRole('button', { name: /^Банка \d+ л/ });
+  await expect(jugs).toHaveCount(2);
+  const sub = (await page.getByText(/Ходів: 0/).boundingBox())!;
+  for (const b of await jugs.all()) expect((await b.boundingBox())!.y).toBeGreaterThanOrEqual(sub.y + sub.height);
+  const again = (await page.getByRole('button', { name: /Почати спочатку/ }).boundingBox())!;
+  expect(again.y + again.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+});
+
+test('make-problem, рівень 3: малюнок і речення не вилазять з картки', async ({ page }) => {
+  await openGame(page, 'grade1', 'make-problem');
+  await page.getByTitle('Рівень 3').click();
+  await page.getByRole('button', { name: /^(На гілці|В акваріумі|На|У|В) / }).first().click();
+  await expect(page.getByText('2. Що сталося?')).toBeVisible();
+  expect(await cut(page)).toEqual([]);
+});
+
+for (const level of [2, 3]) {
+  test(`sorting-game (дошкілля, рівень ${level}): усі предмети й сходинки на екрані`, async ({ page }) => {
+    await openGame(page, 'preschool', 'sorting-game');
+    await page.getByTitle(`Рівень ${level}`).click();
+    await expect(page.getByRole('button', { name: /^Предмет / }).first()).toBeVisible();
+    await page.waitForTimeout(800); // картинки долетіли на місця
+    expect(await cut(page)).toEqual([]);
+    const steps = await boxes(page.locator('.g-body div[style*="border-radius: 10px"]'));
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    for (const b of steps) {
+      expect(b.l).toBeGreaterThanOrEqual(16);
+      expect(b.r).toBeLessThanOrEqual(page.viewportSize()!.width - 16);
+    }
+  });
+}
+
+// телефон: числа й предмети ховались за край картки, порахувати їх було не можна
+for (const [id, cl, level] of [['addition', 'preschool', 2], ['addition', 'preschool', 3], ['addition', 'grade1', 3], ['counting', 'preschool', 3], ['math-compare', 'preschool', 3], ['math-compare', 'grade3', 3], ['math-examples', 'preschool', 3], ['uk-syllables', 'preschool', 3], ['pictograms', 'grade1', 3], ['whats-changed', 'grade1', 3], ['ua-symbols', 'grade1', 3]] as const) {
+  test(`${id} (${cl}, рівень ${level}): завдання видно цілком`, async ({ page }) => {
+    await openGame(page, cl, id);
+    await page.getByTitle(`Рівень ${level}`).click();
+    for (let i = 0; i < 4; i++) { // завдання випадкові: дивимось кілька
+      await page.waitForTimeout(500);
+      expect(await cut(page)).toEqual([]);
+      await page.reload();
+      await page.getByTitle(`Рівень ${level}`).click();
+    }
+  });
+}
 
 test('pz-hanoi: «Почати спочатку» прибирає напис про велике кільце', async ({ page }) => {
   await openGame(page, 'grade1', 'pz-hanoi');

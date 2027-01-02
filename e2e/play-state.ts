@@ -66,12 +66,34 @@ const outside = (page: Page) => page.evaluate(() => [...document.querySelectorAl
   })
   .map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 24)));
 
+/** Обрізане: текст чи малюнок завдання вилазить за картку, кнопку, сцену або екран. Саме так ховались числа на телефоні. */
+export const cut = (page: Page) => page.evaluate(() => {
+  const out: string[] = [];
+  const leaves = [...document.querySelectorAll<HTMLElement>('.kids[data-game] .g-body *')]
+    .filter((e) => !e.closest('.pk-anim, [aria-hidden="true"] *') && (e.matches('img, svg') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())));
+  for (const e of leaves) {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const r = e.matches('img, svg') ? e.getBoundingClientRect() : range.getBoundingClientRect();
+    if (!r.width || getComputedStyle(e).visibility === 'hidden') continue;
+    const slack = 3;
+    let bad = r.left < -slack || r.right > window.innerWidth + slack;
+    for (let p = e.parentElement; p && !p.classList.contains('g-body') && !bad; p = p.parentElement) {
+      const c = getComputedStyle(p), b = p.getBoundingClientRect();
+      if (p.matches('.pk-card, button') || c.overflowX === 'hidden') bad = r.left < b.left - slack || r.right > b.right + slack;
+      if (!bad && c.overflowY === 'hidden') bad = r.top < b.top - slack || r.bottom > b.bottom + slack;
+    }
+    if (bad) out.push((e.textContent?.trim() || e.getAttribute('src') || e.tagName).slice(0, 30));
+  }
+  return [...new Set(out)];
+});
+
 /** Грає відкритий рівень до фінішу: спершу кнопка з текстом відповіді, далі решта по черзі. */
 export async function playLevel(page: Page, ms: number, onStart: () => Promise<void>) {
   const until = Date.now() + ms;
   const finish = page.getByRole('button', { name: /^(Ще раз|Зіграти ще раз)/ });
   const all = page.locator('.kids[data-game] button, .kids[data-game] [role="button"]');
-  const r = { done: false, clicks: 0, wrong: 0, round: 0, total: 0, outside: [] as string[], error: '' };
+  const r = { done: false, clicks: 0, wrong: 0, round: 0, total: 0, outside: [] as string[], cut: [] as string[], error: '' };
   let tried = new Set<string>(), at = -1, started = false, idle = 0, lastSight = '';
   try {
     while (Date.now() < until) {
@@ -80,7 +102,11 @@ export async function playLevel(page: Page, ms: number, onStart: () => Promise<v
       if (!s) { await page.waitForTimeout(150); continue; }
       r.total = s.total;
       if (!started) { started = true; await page.waitForTimeout(700); await onStart(); r.outside = await outside(page); continue; }
-      if (s.round !== at) { at = s.round; r.round = at; tried = new Set(); }
+      if (s.round !== at) {
+        at = s.round; r.round = at; tried = new Set();
+        await page.waitForTimeout(350); // нове завдання вʼїжджає
+        r.cut = [...new Set([...r.cut, ...await cut(page)])];
+      }
       if (s.answerState !== 'idle') { await page.waitForTimeout(120); continue; }
       if (!s.buttons.length) { if (++idle > 60) break; await page.waitForTimeout(200); continue; }
       idle = 0;

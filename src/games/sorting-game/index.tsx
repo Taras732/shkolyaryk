@@ -140,7 +140,9 @@ function PreschoolSort({ round, disabled, onAnswer, onMistake }: GameComponentPr
   const key = cycle ? 'p_sort_cycle' : 'p_sort_size';
   const say = (again?: boolean) => (again || round.id === 'r0') && sayUk(key, prompt);
   const n = items.length;
-  const box = n <= 3 ? 104 : 82;
+  // на телефоні картинки менші: усі предмети й сходинки мають влізти в екран
+  const room = (window.innerWidth - 48 - (cycle ? 24 : 10) * (n - 1)) / n - 8;
+  const box = Math.floor(Math.min(n <= 3 ? 104 : 82, room));
   const byId = new Map(items.map((it) => [it.id, it]));
 
   const tap = (id: string) => {

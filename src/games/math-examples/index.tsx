@@ -46,7 +46,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
   return (
     <>
       <PromptCard question="Розвʼяжи приклад" answerState={answerState}>
-        <div style={{ fontSize: 44, fontWeight: 900, color: 'var(--c-ink)', fontFamily: 'var(--font-round)' }}>
+        <div style={{ fontSize: 'min(44px, 7.6vw)', whiteSpace: 'nowrap', fontWeight: 900, color: 'var(--c-ink)', fontFamily: 'var(--font-round)' }}>
           {a} {op} {b} = ?
         </div>
       </PromptCard>

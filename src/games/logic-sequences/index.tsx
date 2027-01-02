@@ -170,9 +170,9 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
             display: 'flex',
             justifyContent: 'center',
             gap: 6,
-            fontSize: sequence.length > 4 ? 22 : 28,
+            fontSize: sequence.length > 4 ? 'min(22px, 5vw)' : 28,
             margin: '8px auto',
-            maxWidth: 340,
+            maxWidth: 'min(340px, 100%)',
           }}
         >
           {sequence.map((n, idx) => (

@@ -15,10 +15,10 @@ export const itemFor = (seed: number): CountItem => COUNT_ITEMS[Math.abs(seed) %
 export function Objects({ n, emoji, img, size = 44 }: { n: number; emoji?: string; img?: CountItem; size?: number }) {
   const rows: number[] = [];
   for (let left = n; left > 0; left -= 5) rows.push(Math.min(5, left));
-  // На телефоні картка в дитячому вигляді збільшена zoom-ом 1.45 (index.css, .pk-card) з полями 26 px:
+  // Картка в дитячому вигляді збільшена zoom-ом (--pk-zoom, index.css, .pk-card) з полями 26 px:
   // ряд із 5 предметів по 52 px вилазив за край картки й третій-п'ятий предмет не було видно.
   const per = Math.min(5, n);
-  const fit = `min(${size}px, calc(((100vw - 32px) / 1.45 - 56px) / ${per + 0.12 * (per - 1)}))`;
+  const fit = `min(${size}px, calc(((100vw - 56px) / var(--pk-zoom, 1.45) - 56px) / ${per + 0.12 * (per - 1)}))`;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.16), alignItems: 'flex-start', maxWidth: '100%' }}>
       {rows.map((c, r) => (
