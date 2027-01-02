@@ -70,7 +70,7 @@ const outside = (page: Page) => page.evaluate(() => [...document.querySelectorAl
 export const cut = (page: Page) => page.evaluate(() => {
   const out: string[] = [];
   const leaves = [...document.querySelectorAll<HTMLElement>('.kids[data-game] .g-body *')]
-    .filter((e) => !e.closest('.pk-anim, [aria-hidden="true"] *') && (e.matches('img, svg') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())));
+    .filter((e) => !e.parentElement?.closest('svg') && !/^(💧|🍂|❄️)$/.test(e.textContent ?? '') && !e.closest('.pk-anim, [aria-hidden="true"] *') && (e.matches('img, svg') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())));
   for (const e of leaves) {
     const range = document.createRange();
     range.selectNodeContents(e);

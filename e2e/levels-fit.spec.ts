@@ -89,7 +89,7 @@ for (const level of [2, 3]) {
 }
 
 // телефон: числа й предмети ховались за край картки, порахувати їх було не можна
-for (const [id, cl, level] of [['addition', 'preschool', 2], ['addition', 'preschool', 3], ['addition', 'grade1', 3], ['counting', 'preschool', 3], ['math-compare', 'preschool', 3], ['math-compare', 'grade3', 3], ['math-examples', 'preschool', 3], ['uk-syllables', 'preschool', 3], ['pictograms', 'grade1', 3], ['whats-changed', 'grade1', 3], ['ua-symbols', 'grade1', 3]] as const) {
+for (const [id, cl, level] of [['addition', 'preschool', 2], ['addition', 'preschool', 3], ['addition', 'grade1', 3], ['counting', 'preschool', 3], ['math-compare', 'preschool', 3], ['math-compare', 'grade3', 3], ['math-examples', 'preschool', 3], ['uk-syllables', 'preschool', 3], ['pictograms', 'grade1', 3], ['whats-changed', 'grade1', 3], ['ua-symbols', 'grade1', 3], ['word-parts', 'grade3', 3], ['dress-weather', 'preschool', 3]] as const) {
   test(`${id} (${cl}, рівень ${level}): завдання видно цілком`, async ({ page }) => {
     await openGame(page, cl, id);
     await page.getByTitle(`Рівень ${level}`).click();

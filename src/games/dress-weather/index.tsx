@@ -95,7 +95,7 @@ function Component({ round, disabled, answerState, onAnswer }: GameComponentProp
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', justifyContent: 'center', gap: 10 }}>
           {options.map((id) => (
             <motion.button key={id} type="button" aria-label={id} disabled={disabled} whileTap={{ scale: 0.9 }} onClick={() => pick(id)}
-              style={{ width: 72, height: 72, border: 0, borderRadius: 20, background: '#fff', boxShadow: '0 5px 0 rgba(0,0,0,.15)', cursor: 'pointer', display: 'grid', placeItems: 'center', padding: 8 }}>
+              style={{ width: 72, height: 72, border: 0, borderRadius: 20, background: '#fff', boxShadow: '0 5px 0 rgba(0,0,0,.15)', cursor: 'pointer', display: 'grid', gridTemplateRows: '100%', placeItems: 'center', padding: 8 }}>
               <img src={`/count/${id}.webp`} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </motion.button>
           ))}
