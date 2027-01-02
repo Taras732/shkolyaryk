@@ -23,6 +23,7 @@ const srv = vi.hoisted(() => ({
   calls: [] as string[],
   onInsert: null as null | (() => Promise<void>),
   onSelect: null as null | (() => Promise<void>),
+  onGetUser: null as null | (() => Promise<void>),
 }));
 
 vi.mock('@/utils/supabase', () => {
@@ -64,7 +65,11 @@ vi.mock('@/utils/supabase', () => {
       auth: {
         storageKey: 'sb-auth',
         getSession: async () => ({ data: { session: session() }, error: null }),
-        getUser: async () => (srv.db !== 'ok' ? { error: down } : { error: srv.account ? null : { code: 'user_not_found', message: '' } }),
+        getUser: async () => {
+          const answer = srv.db !== 'ok' ? { error: down } : { error: srv.account ? null : { code: 'user_not_found', message: '' } };
+          await srv.onGetUser?.();
+          return answer;
+        },
         signOut: async () => {
           if (srv.db !== 'ok') return { error: down };
           localStorage.removeItem('sb-auth');
@@ -481,6 +486,27 @@ describe('видалити акаунт', () => {
     expect(srv.workerAccount).toBe(true);
     expect(mem.has(QUEUE)).toBe(false);
     expect(listed(mem)).toEqual([KID, SIS]);
+  });
+
+  it('«Видалити» натиснули, поки стара спроба ще питала, чи акаунт живий: блок не знято', async () => {
+    const mem = device();
+    const first = await open(mem);
+    srv.db = 'down';
+    await first.auth.getState().deleteAccount();
+    srv.db = 'ok';
+    const app = await open(mem);
+    let go = () => {};
+    srv.onGetUser = () => new Promise<void>((r) => { go = r; });
+    const old = app.finishErasing();
+    await settle();
+    srv.onGetUser = null;
+    srv.calls.length = 0;
+    const del = app.auth.getState().deleteAccount();
+    go();
+    expect(await del).toBe(true);
+    await old;
+    expect(srv.calls).not.toContain('worker:/account/restore');
+    expect(srv.workerAccount).toBe(false);
   });
 
   it('збірка без адреси воркера: одразу база', async () => {

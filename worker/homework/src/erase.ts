@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addDeleted, listKeys, markGone, recentlyGone, removeKeys, unmarkGone } from './erased';
+import { addDeleted, keepDeleted, listKeys, markGone, recentlyGone, removeKeys, unmarkGone } from './erased';
 import { eraseFromReports, isReportAccount, kyivNow, reportKeys, type ReportEnv } from './report';
 import { eraseFromDocs, syncKeys, type SyncEnv } from './sync';
 
@@ -16,16 +16,17 @@ async function wipeChild(env: EraseEnv, account: string, child: string): Promise
   await eraseFromReports(env, account, child);
 }
 
-/** `final` — нічне прибирання. До нього список видалених дітей лишається: якщо акаунт живий, вони не повернуться. */
+/** `final` — нічне прибирання: список видалених дітей дістає строк. Одразу не стираємо: якщо акаунт насправді живий, діти не повернуться. */
 async function wipeAccount(env: EraseEnv, account: string, final = false): Promise<void> {
   await removeKeys(env, [
     ...syncKeys(env, account),
     ...reportKeys(env, account),
     // лічильник фото стираємо лише вночі (він і сам зникає за 2 доби): інакше «видалити й відновити» знімало б добову межу
-    ...(final ? [`deleted:${account}`, ...(await listKeys(env, `limit:${account}:`))] : []),
+    ...(final ? (await listKeys(env, `limit:${account}:`)) : []),
     ...(await listKeys(env, `gone:${account}:`)),
     ...(await listKeys(env, `day:${account}:`)),
   ]);
+  if (final) await keepDeleted(env, account, true);
 }
 
 export async function deleteChild(env: EraseEnv, account: string, child: string): Promise<void> {
@@ -41,6 +42,7 @@ export async function deleteAccount(env: EraseEnv, account: string): Promise<voi
 
 /** База відмовилась видаляти акаунт: він живий, тож знову приймаємо його дані. Стерте пристрої надішлють самі. */
 export async function restoreAccount(env: EraseEnv, account: string): Promise<void> {
+  await keepDeleted(env, account, false);
   await unmarkGone(env, account);
 }
 

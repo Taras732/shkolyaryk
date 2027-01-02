@@ -93,6 +93,7 @@ async function settleAccount({ account, started }: EraseIntent): Promise<boolean
   if (storedSession()?.user?.id !== account) return false;
   try {
     const { error } = await within(supabase.auth.getUser());
+    if (deleting.has(account)) return false; // поки питали, батьки натиснули «Видалити»: блок знімати вже не можна
     // акаунт живий: видалення не відбулось, батьки можуть натиснути ще раз
     if (!error) return !started || (await fromWorker('/account/restore', account, {}));
     if (error.code !== 'user_not_found') return false;

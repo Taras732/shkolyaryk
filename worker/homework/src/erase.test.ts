@@ -230,6 +230,18 @@ describe('/account/delete', () => {
     expect(env.REPORTS.m.get('sync:v1:acc-a') ?? '').not.toContain('"kid1":');
   });
 
+  it('акаунт живий, а блок зняли вже після нічного прибирання: видалена раніше дитина не повертається', async () => {
+    const env = await seed();
+    await req(env, '/account/delete', A);
+    await sweep(env, night);
+    expect(env.REPORTS.m.get('deleted:acc-a')).toBe('["kid10"]');
+    expect(env.REPORTS.ttl.get('deleted:acc-a')).toBe(90 * 24 * 3600);
+    await req(env, '/account/restore', A);
+    expect(env.REPORTS.ttl.get('deleted:acc-a')).toBeUndefined();
+    await req(env, '/sync', A, 'POST', syncBody('kid10', 'x'));
+    expect(env.REPORTS.m.get('sync:v1:acc-a') ?? '').not.toContain('"kid10":');
+  });
+
   it('видалити й відновити акаунт — не спосіб обнулити добову межу фото', async () => {
     const env = await seed();
     await req(env, '/account/delete', A);

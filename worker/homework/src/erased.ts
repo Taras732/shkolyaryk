@@ -1,7 +1,7 @@
 /**
  * Позначки про стерте, щоб пізній запит з іншого пристрою не повернув дитину чи акаунт.
  * Тут лише випадкові номери, без імен. Ключі:
- *   `deleted:<акаунт>` — id видалених дітей, назавжди (є ще й у документі сім'ї, звідти його бачать пристрої).
+ *   `deleted:<акаунт>` — id видалених дітей, доки живий акаунт; після його видалення ще 90 діб (є ще й у документі сім'ї, звідти його бачать пристрої).
  *     Окремий ключ, бо документ сім'ї щоразу переписує /sync: запит, що йшов під час видалення, загубив би позначку.
  *   `gone:<акаунт>` — акаунт видалено; `gone:<акаунт>:<дитина>` — дитину щойно видалено. Живуть 2 доби:
  *     токен діє до години, а нічне прибирання (sweep) за цей час ще раз стирає те, що могло проскочити.
@@ -12,6 +12,8 @@ export interface KvEnv {
 }
 
 const GONE_TTL = 2 * 24 * 3600;
+/** Скільки ще пам'ятати видалених дітей акаунта, який видалено: раптом він насправді живий. */
+const DELETED_TTL = 90 * 24 * 3600;
 const deletedKey = (account: string) => `deleted:${account}`;
 const goneKey = (account: string, child?: string) => (child === undefined ? `gone:${account}` : `gone:${account}:${child}`);
 
@@ -26,6 +28,12 @@ export async function addDeleted(env: KvEnv, account: string, child: string): Pr
   const next = [...list, child];
   await env.REPORTS.put(deletedKey(account), JSON.stringify(next));
   return next;
+}
+
+/** Список видалених дітей не стираємо, а дочасуємо (`expire`) чи знову робимо безстроковим. */
+export async function keepDeleted(env: KvEnv, account: string, expire: boolean): Promise<void> {
+  const list = await readDeleted(env, account);
+  if (list.length) await env.REPORTS.put(deletedKey(account), JSON.stringify(list), expire ? { expirationTtl: DELETED_TTL } : undefined);
 }
 
 export async function isAccountGone(env: KvEnv, account: string): Promise<boolean> {
