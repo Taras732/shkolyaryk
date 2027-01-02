@@ -25,6 +25,9 @@ describe('geo-2', () => {
       });
     }
   });
+  it('d3: пʼять завдань підряд — пʼять різних прямокутників', () => {
+    for (let k = 0; k < 60; k++) expect(new Set(generate(3).rounds.map((r) => r.answer)).size).toBe(5);
+  });
   it('d3: прямокутник зараховується в обох орієнтаціях, інший розмір — ні', () => {
     const r = generate(3).rounds[0];
     const p = r.payload as { w: number; h: number };

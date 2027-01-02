@@ -22,6 +22,8 @@ const randInt = (a: number, b: number) => a + Math.floor(Math.random() * (b - a 
 const POLY: Record<number, string> = { 3: 'трикутник', 4: 'чотирикутник', 5: 'пʼятикутник', 6: 'шестикутник' };
 
 export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
+  // п'ять різних прямокутників: той самий двічі поспіль виглядав, ніби відповідь не зарахували
+  const sizes = shuffle([2, 3, 4, 5].flatMap((w) => [1, 2, 3, 4].map((h) => [w, h])));
   const rounds: Round<Payload, Answer>[] = Array.from({ length: ROUNDS }, (_, i) => {
     if (difficulty === 1) {
       if (i % 2 === 0) {
@@ -40,7 +42,7 @@ export function generate(difficulty: Difficulty): LevelData<Payload, Answer> {
       const opts = shuffle([...new Set([sum, lens[0] + lens[n - 1], sum + 1, sum - 1])].filter((x) => x > 0)).slice(0, 3);
       return { id: `r${i}`, payload: { mode: 'polyline', lens, options: opts.includes(sum) ? opts : [sum, ...opts.slice(0, 2)] }, answer: sum };
     }
-    const w = randInt(2, 5), h = randInt(1, 4);
+    const [w, h] = sizes[i];
     return { id: `r${i}`, payload: { mode: 'grid', w, h }, answer: `${w}x${h}` };
   });
   return { difficulty, rounds };

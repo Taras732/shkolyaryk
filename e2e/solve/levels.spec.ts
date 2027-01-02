@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test, type ClassLevel } from '../app';
-import { payloadOf } from '../play-state';
+import { payloadOf, roundOf } from '../play-state';
 import { cross, isDone, startState, trouble, type RiverState, type RiverTask } from '../../src/games/pz-river/core';
 import { canAdd, type PathTask } from '../../src/games/pz-path/core';
 import { step, type Dir } from '../../src/games/pz-maze/core';
@@ -49,16 +49,16 @@ function bfs<S, M>(start: S, done: (s: S) => boolean, next: (s: S) => [S, M][], 
   throw new Error(`розв'язку немає: ${JSON.stringify(start)}`);
 }
 
-/** Чекаємо наступного завдання: payload змінився або гра скінчилась. */
-async function untilNext(page: Page, before: string) {
-  await expect.poll(async () => (await finishButton(page).isVisible()) || JSON.stringify(await payloadOf(page).catch(() => null)) !== before, { timeout: 12_000, message: 'правильну відповідь не зараховано' }).toBe(true);
+/** Чекаємо наступного завдання: номер раунду змінився або гра скінчилась. */
+async function untilNext(page: Page, before: number) {
+  await expect.poll(async () => (await finishButton(page).isVisible()) || (await roundOf(page)) !== before, { timeout: 12_000, message: 'правильну відповідь не зараховано' }).toBe(true);
 }
 /** Ігри з кількома завданнями: розв'язати кожне. */
 const rounds = (one: (page: Page, p: never, mid: () => Promise<void>) => Promise<void>): Solver => async (page, _level, mid) => {
   for (let i = 0; i < 12 && !(await finishButton(page).isVisible()); i++) {
-    const p = await payloadOf<never>(page);
-    await one(page, p, mid);
-    await untilNext(page, JSON.stringify(p));
+    const at = await roundOf(page);
+    await one(page, await payloadOf<never>(page), mid);
+    await untilNext(page, at);
   }
 };
 /** Що щойно прозвучало: файл `/audio/uk/<ключ>.mp3`. */
@@ -315,7 +315,8 @@ const SOLVERS: Record<string, Solver> = {
   }),
   'xylophone-repeat': rounds(async (page, p: { seq: number[] }, mid) => {
     await mid();
-    await page.waitForTimeout(2600 + p.seq.length * 700); // друг грає
+    // друг грає: доки мелодія звучить, пластинки не натискаються
+    await expect.poll(() => btn(page, 'Пластинка 1').evaluate((e) => (e as HTMLElement).style.cursor), { timeout: 15_000 }).toBe('pointer');
     for (const n of p.seq) { await btn(page, `Пластинка ${n + 1}`).tap(); await page.waitForTimeout(120); }
   }),
   'pour-kids': async (page, _level, mid) => {

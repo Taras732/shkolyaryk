@@ -40,6 +40,9 @@ async function read(page: Page): Promise<State | null> {
   });
 }
 
+/** Номер поточного раунду: завдання може випасти таким самим, а номер — ні. */
+export const roundOf = async (page: Page) => (await read(page))?.round ?? -1;
+
 /** Завдання поточного раунду (payload): для розв'язувачів, яким екран показує його не весь (звук, памʼять). */
 export async function payloadOf<T>(page: Page): Promise<T> {
   return page.evaluate(() => {
